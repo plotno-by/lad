@@ -155,7 +155,7 @@ func collectTabs() -> Report {
         let files = sessionFiles()
         let parsed = files?.map { try? parseSession(Data(contentsOf: $0)) }
         if files == nil || files?.isEmpty == true {
-            notices.append(accessNotice)
+            notices.append(tr("Finding forgotten tabs needs full disk access.", "Каб знайсці забытыя ўкладкі, патрэбны поўны доступ да дыска.", "Чтобы найти забытые вкладки, нужен полный доступ к диску."))
         } else if parsed?.contains(where: { $0 == nil }) == true {
             notices.append(tr("Chrome does not show forgotten tabs.", "Забытыя ўкладкі Chrome не паказвае.", "Забытые вкладки Chrome не показывает."))
         }

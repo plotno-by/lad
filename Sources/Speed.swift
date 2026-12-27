@@ -103,7 +103,7 @@ func collectBackground() -> Report {
     for (title, names) in services {
         let value = load(names)
         report.rows.append(
-            Row(title: title, detail: tr("load \(Int(value))%", "нагрузка \(Int(value)) %", "нагрузка \(Int(value)) %"), value: value >= busyLoad ? tr("may slow the Mac down", "можа запавольваць Mac", "может замедлять Mac") : tr("does not slow the Mac down", "не запавольвае Mac", "не замедляет Mac"), warning: value >= busyLoad))
+            Row(title: title, value: tr("load \(Int(value))%", "нагрузка \(Int(value)) %", "нагрузка \(Int(value)) %"), warning: value >= busyLoad))
     }
     let backup = run("/usr/bin/tmutil", ["status"], timeout: 10).output
     let hasDisk = run("/usr/bin/tmutil", ["destinationinfo"], timeout: 10).output.contains("ID")
@@ -146,25 +146,18 @@ func collectStartup() -> Report {
     } else if items != nil {
         report.notice = tr("Part of the list is hidden. Turn on System Events for \(appName) in the settings: \(SettingsPage.automation.path).\n", "Частка спіса схаваная. Уключыце System Events для \(appName) у наладах: \(SettingsPage.automation.path).\n", "Часть списка скрыта. Включите System Events для \(appName) в Настройках: \(SettingsPage.automation.path).\n")
     }
-    var services: [String: Set<String>] = [:]
-    let folders = [
-        (home + "/Library/LaunchAgents", tr("background service of an app", "фонавая служба праграмы", "фоновая служба программы")), ("/Library/LaunchAgents", tr("background service of an app", "фонавая служба праграмы", "фоновая служба программы")),
-        ("/Library/LaunchDaemons", tr("background service of an app", "фонавая служба праграмы", "фоновая служба программы")),
-    ]
-    for (folder, kind) in folders {
+    var services: Set<String> = []
+    for folder in [home + "/Library/LaunchAgents", "/Library/LaunchAgents", "/Library/LaunchDaemons"] {
         for file in (try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? [] where file.hasSuffix(".plist") {
             let job = NSDictionary(contentsOfFile: folder + "/" + file)
             let program = job?["Program"] as? String ?? (job?["ProgramArguments"] as? [String])?.first ?? ""
-            let title = applicationName(program) ?? String(file.dropLast(6))
-            services[title, default: []].insert(kind)
+            services.insert(applicationName(program) ?? String(file.dropLast(6)))
         }
     }
-    report.rows += services.sorted { $0.key.lowercased() < $1.key.lowercased() }.map {
-        Row(title: $0.key, detail: $0.value.sorted().joined(separator: ", "))
-    }
+    report.rows += services.sorted { $0.lowercased() < $1.lowercased() }.map { Row(title: $0) }
     report.verdict = report.rows.isEmpty
         ? report.notice == nil ? tr("Nothing starts with the Mac.", "Разам з Mac нічога не запускаецца.", "Вместе с Mac ничего не запускается.") : tr("Nothing found, but part of the list is hidden.", "Нічога не знайшлі, але частка спіса схаваная.", "Ничего не нашли, но часть списка скрыта.")
-        : tr("Starts with the Mac: \(report.rows.count). Turn off only what you know.", "Разам з Mac запускаецца: \(report.rows.count). Адключайце толькі тое, што ведаеце.", "Вместе с Mac запускается: \(report.rows.count). Отключайте только то, что знаете.")
+        : tr("Total: \(report.rows.count). Turn off only what you know.", "Усяго: \(report.rows.count). Адключайце толькі тое, што ведаеце.", "Всего: \(report.rows.count). Отключайте только то, что знаете.")
     report.notice = (report.notice ?? "") + tr("See the full list and turn items off in the settings: \(SettingsPage.login.path).", "Паглядзець увесь спіс і адключыць лішняе можна ў наладах: \(SettingsPage.login.path).", "Посмотреть весь список и отключить лишнее можно в Настройках: \(SettingsPage.login.path).")
     return report
 }
@@ -207,7 +200,7 @@ func collectExtensions() -> Report {
             total += names.count
             report.rows += names.sorted().map { Row(title: $0, value: "Chrome") }
         } else {
-            report.notice = accessNotice
+            report.notice = tr("Seeing Chrome extensions needs full disk access.", "Каб убачыць пашырэнні Chrome, патрэбны поўны доступ да дыска.", "Чтобы увидеть расширения Chrome, нужен полный доступ к диску.")
         }
     }
     var safari = Set<String>()
@@ -221,7 +214,7 @@ func collectExtensions() -> Report {
     total += safari.count
     report.rows += safari.sorted().map { Row(title: $0, value: "Safari") }
     if total > 0 {
-        report.verdict = tr("\(plural(total, "extension is", "extensions are")) installed. Many can see the pages you open. Remove the ones you do not need.", "Усталявана \(count(total, "пашырэнне", "пашырэнні", "пашырэнняў")). Многія бачаць старонкі, якія вы адкрываеце. Непатрэбныя выдаліце.", "Установлено \(count(total, "расширение", "расширения", "расширений")). Многие видят страницы, которые вы открываете. Ненужные удалите.")
+        report.verdict = tr("\(plural(total, "extension is", "extensions are")) installed.", "Усталявана \(count(total, "пашырэнне", "пашырэнні", "пашырэнняў")).", "Установлено \(count(total, "расширение", "расширения", "расширений")).")
     } else {
         report.verdict = report.notice == nil ? tr("There are no extensions in Chrome and Safari.", "У Chrome і Safari пашырэнняў няма.", "В Chrome и Safari расширений нет.") : tr("There are no Safari extensions.", "Пашырэнняў Safari няма.", "Расширений Safari нет.")
     }

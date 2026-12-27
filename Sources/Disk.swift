@@ -237,7 +237,6 @@ func collectLeftovers() -> Report {
         ? tr("No leftovers of removed apps.", "Рэшткаў выдаленых праграм не знайшлі.", "Остатков удалённых программ не нашли.")
         : tr("Removed apps seem to have left \(formatSize(leftoverTotal)). The folders may hold your data: if you are not sure, do not delete them.", "Падобна, ад выдаленых праграм засталося \(formatSize(leftoverTotal)). У папках могуць быць вашы даныя: не ўпэўненыя, не выдаляйце.", "Похоже, от удалённых программ осталось \(formatSize(leftoverTotal)). В папках могут быть ваши данные: не уверены, не удаляйте.")
     report.size = leftoverTotal
-    report.notice = tr("The list may contain mistakes.", "У спісе могуць быць памылкі.", "В списке могут быть ошибки.")
     return report
 }
 
@@ -420,7 +419,7 @@ func collectDuplicates() -> Report {
     let counted = groups.filter { group in group.paths.contains { protectingKeys($0, in: excluded).isEmpty } }
     let waste = counted.map { $0.size * ($0.paths.count - 1) }.reduce(0, +)
     report.verdict = closed.count == folders.count
-        ? tr("Could not check: no access to the folders.", "Праверыць не ўдалося: няма доступу да папак.", "Проверить не удалось: нет доступа к папкам.")
+        ? tr("Could not check: no access to the folders.", "Праверыць не ўдалося: няма доступу да папак.", "Проверить не получилось: нет доступа к папкам.")
         : counted.isEmpty ? tr("No duplicate files over \(formatSize(Int64(duplicateFileSize))).", "Аднолькавых файлаў большых за \(formatSize(Int64(duplicateFileSize))) не знайшлі.", "Одинаковых файлов больше \(formatSize(Int64(duplicateFileSize))) не нашли.") : tr("Keep one of each to free up to \(formatSize(Int64(waste))). Before you delete a copy, make sure you do not need it.", "Калі пакінуць па адным, вызваліцца да \(formatSize(Int64(waste))). Перад выдаленнем праверце, што копія не патрэбная.", "Если оставить по одному, освободится до \(formatSize(Int64(waste))). Перед удалением проверьте, что копия не нужна.")
     report.size = Int64(waste)
     report.state = closed.count == folders.count ? .closed : nil
