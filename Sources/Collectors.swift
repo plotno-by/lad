@@ -21,6 +21,8 @@ struct Row: Identifiable {
     var title: String
     var detail: String = ""
     var value: String = ""
+    /** State shown right after the title. */
+    var state: String = ""
     /** Marks a value that needs attention. */
     var warning = false
     /** Marks personal text that a snapshot hides. */
@@ -53,6 +55,8 @@ enum ReportState {
 struct Report {
     /** State in a few words that do not repeat the title of the section. */
     var verdict = ""
+    /** Tells that the rows show the verdict too, so the open section leaves it out of its title. */
+    var isVerdictInRows = false
     /** Tells what the state means and what to do. The open section shows it. */
     var advice: String?
     /** Marks a verdict that needs attention. */
@@ -187,6 +191,7 @@ func managedVpnNames() -> Set<String> {
  * - lists the profiles with their states
  * - marks the profiles that the user can remove
  * - tells whether the internet goes through a VPN
+ * - chooses one piece of advice
  */
 func collectVpn() -> Report {
     var report = Report()
@@ -199,7 +204,7 @@ func collectVpn() -> Report {
         let isOn = line.contains("(Connected)")
         connected = connected || isOn
         let name = String(parts[1])
-        report.rows.append(Row(title: name, value: isOn ? tr("on", "уключаны", "включён") : tr("off", "выключаны", "выключен"), profile: VpnProfile(name: name, isOn: isOn)))
+        report.rows.append(Row(title: name, state: isOn ? tr("On", "Уключаны", "Включён") : tr("Off", "Выключаны", "Выключен"), profile: VpnProfile(name: name, isOn: isOn)))
     }
     if !report.rows.isEmpty {
         let managed = managedVpnNames()
@@ -208,18 +213,19 @@ func collectVpn() -> Report {
         }
     }
     if report.rows.count > 1, report.rows.contains(where: { $0.profile != nil }) {
-        report.notice = tr("The fewer extra profiles, the more predictable the network.", "Чым менш лішніх профіляў, тым больш прадказальна працуе сетка.", "Чем меньше лишних профилей, тем предсказуемее работает сеть.")
+        report.advice = tr("The fewer extra profiles, the more predictable the network.", "Чым менш лішніх профіляў, тым больш прадказальна працуе сетка.", "Чем меньше лишних профилей, тем предсказуемее работает сеть.")
     }
     if isVpnActive() {
         report.verdict = tr("On", "Уключаны", "Включён")
-        report.advice = tr("Sites see the address of the VPN, not yours.", "Сайты бачаць адрас VPN, а не ваш.", "Сайты видят адрес VPN, а не ваш.")
+        report.isVerdictInRows = connected
     } else if connected {
         report.verdict = tr("On, your address may be visible", "Уключаны, ваш адрас можа быць бачны", "Включён, ваш адрес может быть виден")
         report.advice = tr("For a work VPN this is normal.", "Для працоўнага VPN гэта нармальна.", "Для рабочего VPN это нормально.")
         report.state = .advising
     } else {
         report.verdict = tr("Off", "Выключаны", "Выключен")
-        report.advice = tr("Sites see your country and roughly your city.", "Сайты бачаць вашу краіну і прыкладна горад.", "Сайты видят вашу страну и примерно город.")
+        report.isVerdictInRows = !report.rows.isEmpty
+        report.advice = report.advice ?? tr("Sites see your country and roughly your city.", "Сайты бачаць вашу краіну і прыкладна горад.", "Сайты видят вашу страну и примерно город.")
     }
     return report
 }
@@ -258,7 +264,11 @@ func dnsServers() -> [String] {
 func collectNetwork() -> Report {
     var report = Report()
     if let address = externalAddress() {
-        report.rows = [Row(title: tr("External IP address", "Знешні IP-адрас", "Внешний IP-адрес"), value: address, personal: !isVpnActive())]
+        let isVpn = isVpnActive()
+        report.rows = [Row(
+            title: tr("External IP address", "Знешні IP-адрас", "Внешний IP-адрес"),
+            detail: isVpn ? tr("This is the address of the VPN, not yours", "Гэта адрас VPN, а не ваш", "Это адрес VPN, а не ваш") : "",
+            value: address, personal: !isVpn)]
     } else {
         report.isBad = !hasInternet()
         report.verdict = tr("Address not found", "Адрас не вызначаны", "Адрес не определён")

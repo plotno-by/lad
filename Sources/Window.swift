@@ -761,7 +761,7 @@ struct SectionView: View {
         if isWaiting {
             return isActing ? tr("Starting, this may take a couple of minutes…", "Запускаю, гэта можа заняць пару хвілін…", "Запускаю, это может занять пару минут…") : tr("Checking…", "Правяраю…", "Проверяю…")
         }
-        return report?.verdict ?? ""
+        return isShowingAll && report?.isVerdictInRows == true ? "" : report?.verdict ?? ""
     }
 
     /** Mark of the state, nil when the state only informs. */
@@ -851,7 +851,7 @@ struct SectionView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(EdgeInsets(top: -4, leading: 20, bottom: 16, trailing: 20))
+        .padding(EdgeInsets(top: kind.isFixed ? -4 : 16, leading: 20, bottom: 16, trailing: 20))
     }
 
     /** Button that excludes a row from the cleaning or returns it. */
@@ -869,9 +869,8 @@ struct SectionView: View {
     /** Button that asks about the removal of a VPN profile. */
     private func removalButton(_ profile: VpnProfile) -> some View {
         Button(tr("Remove…", "Выдаліць…", "Удалить…")) { remove(profile) }
-            .buttonStyle(ControlStyle(isQuiet: true))
+            .buttonStyle(ControlStyle())
             .accessibilityLabel(tr("Remove \(profile.name)", "Выдаліць \(profile.name)", "Удалить \(profile.name)"))
-            .padding(.vertical, -6)
     }
 
     /** Button under a row that shows or hides the items it sums up. */
@@ -889,10 +888,16 @@ struct SectionView: View {
         return HStack(alignment: .firstTextBaseline, spacing: 16) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text(row.title).typography(14).foregroundStyle(isExcluded ? Palette.muted : Palette.text)
-                        .lineLimit(1).truncationMode(.middle)
-                        .blur(radius: isHidden && !row.detail.isEmpty ? 4 : 0)
-                        .help(row.title)
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(row.title).typography(14).foregroundStyle(isExcluded ? Palette.muted : Palette.text)
+                            .lineLimit(1).truncationMode(.middle)
+                            .blur(radius: isHidden && !row.detail.isEmpty ? 4 : 0)
+                            .help(row.title)
+                        if !row.state.isEmpty {
+                            Text(row.state).typography(14).foregroundStyle(Palette.muted).fixedSize()
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
                     if let process = row.process {
                         ExplanationButton(title: row.title, process: process, isOpen: explained == row.title) { explain(row.title) }
                             .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
@@ -930,6 +935,7 @@ struct SectionView: View {
                     .frame(minWidth: 80, alignment: .trailing)
             }
         }
+        .frame(minHeight: row.state.isEmpty ? nil : 36)
     }
 
     private var largestSize: Int64 {
@@ -979,7 +985,7 @@ struct Content: View {
 
     /** Ranges of the sections after the first one that share a panel. */
     private var groups: [Range<Int>] {
-        let starts = [1] + sections.indices.filter { sections[$0].headingPhrase != nil }
+        let starts = sections.indices.dropFirst().filter { sections[$0].headingPhrase != nil || sections[$0 - 1].isFixed }
         return zip(starts, starts.dropFirst() + [sections.count]).map { $0..<$1 }
     }
 
