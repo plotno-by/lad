@@ -80,11 +80,11 @@ let pictureHeight = 16000.0
 /** Sections in the order of display. */
 let sections = [
     SectionKind(name: Phrase("My Mac", "Мой Mac", "Мой Mac"), purpose: .health, collect: collectMac),
-    SectionKind(name: Phrase("VPN", "VPN", "VPN"), purpose: .advice, collect: collectVpn, headingPhrase: Phrase("Network", "Сетка", "Сеть"), settings: "x-apple.systempreferences:com.apple.NetworkExtensionSettingsUI.NESettingsUIExtension"),
+    SectionKind(name: Phrase("VPN", "VPN", "VPN"), purpose: .advice, collect: collectVpn, headingPhrase: Phrase("Network", "Сетка", "Сеть"), isFixed: true, settings: "x-apple.systempreferences:com.apple.NetworkExtensionSettingsUI.NESettingsUIExtension"),
     SectionKind(name: Phrase("Network configuration", "Канфігурацыя сеткі", "Конфигурация сети"), purpose: .advice, collect: collectNetwork, isFixed: true),
-    SectionKind(name: Phrase("Wi-Fi", "Wi-Fi", "Wi-Fi"), purpose: .health, collect: collectWifi),
-    SectionKind(name: Phrase("Response time (ping)", "Час водгуку (пінг)", "Время отклика (пинг)"), purpose: .health, collect: collectResponse),
-    SectionKind(name: Phrase("Internet speed", "Хуткасць інтэрнэту", "Скорость интернета"), purpose: .health, collect: collectSpeed, buttonPhrase: Phrase("Check", "Праверыць", "Проверить"), introPhrase: Phrase("The check may use several hundred megabytes.", "На праверку можа пайсці некалькі сотняў мегабайтаў.", "На проверку может уйти несколько сотен мегабайт.")),
+    SectionKind(name: Phrase("Wi-Fi", "Wi-Fi", "Wi-Fi"), purpose: .health, collect: collectWifi, isFixed: true),
+    SectionKind(name: Phrase("Response time (ping)", "Час водгуку (пінг)", "Время отклика (пинг)"), purpose: .health, collect: collectResponse, isFixed: true),
+    SectionKind(name: Phrase("Internet speed", "Хуткасць інтэрнэту", "Скорость интернета"), purpose: .health, collect: collectSpeed, buttonPhrase: Phrase("Check", "Праверыць", "Проверить"), introPhrase: Phrase("The check may use several hundred megabytes.", "На праверку можа пайсці некалькі сотняў мегабайтаў.", "На проверку может уйти несколько сотен мегабайт."), isFixed: true),
     SectionKind(name: cleanablePhrase, purpose: .space, collect: collectCleanable, headingPhrase: Phrase("What fills the disk", "Што займае дыск", "Что забивает диск"), isHeavy: true),
     SectionKind(name: Phrase("Old files in Downloads", "Даўно ляжыць у «Загрузках»", "Давно лежит в «Загрузках»"), purpose: .space, collect: collectDownloads),
     SectionKind(name: Phrase("Large files", "Вялікія файлы", "Большие файлы"), purpose: .space, collect: collectLargeFiles),
