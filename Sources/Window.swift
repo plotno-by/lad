@@ -342,12 +342,19 @@ struct QuestionView: View {
             .buttonStyle(ControlStyle(isDanger: true))
             .disabled(model.isCleaning)
             .opacity(model.isCleaning ? 0.5 : 1)
+        case .removeVpn:
+            Button(tr("Open Settings", "Адкрыць налады", "Открыть Настройки")) {
+                model.question = nil
+                model.openVpnSettings()
+            }
+            .buttonStyle(ControlStyle(isMain: true)).keyboardShortcut(.defaultAction)
         }
     }
 
     private var title: String {
         switch question {
         case .reset: return ResetText.title
+        case .removeVpn(let profile): return tr("Remove the profile “\(profile.name)”?", "Выдаліць профіль «\(profile.name)»?", "Удалить профиль «\(profile.name)»?")
         case .background: return tr("Allow \(appName) to work in the background?", "Дазволіць \(appName) працаваць у фоне?", "Разрешить \(appName) работать в фоне?")
         case .clean: return tr("Clean \(formatSize(model.cleanable))?", "Ачысціць \(formatSize(model.cleanable))?", "Очистить \(formatSize(model.cleanable))?")
         }
@@ -356,6 +363,9 @@ struct QuestionView: View {
     private var message: String {
         switch question {
         case .reset: return ResetText.message
+        case .removeVpn(let profile):
+            let steps = tr("In the settings, click ⓘ next to the profile, then \(vpnRemovalCommand).", "У наладах націсніце ⓘ побач з профілем, затым \(vpnRemovalCommand).", "В Настройках нажмите ⓘ рядом с профилем, затем \(vpnRemovalCommand).")
+            return profile.isOn ? steps + tr(" The VPN is on now and will disconnect.", " VPN зараз уключаны і адключыцца.", " VPN сейчас включён и отключится.") : steps
         case .clean:
             return tr("Deleted forever: \(model.cleanableNames). Your own files stay.", "Выдаліцца назаўсёды: \(model.cleanableNames). Вашы файлы застануцца.", "Удалится навсегда: \(model.cleanableNames). Ваши файлы останутся.")
         case .background:
@@ -699,6 +709,7 @@ struct SectionView: View {
     let toggleExclusion: (Row) -> Void
     let toggleRow: (String) -> Void
     let allow: (Access) -> Void
+    let remove: (VpnProfile) -> Void
     /** Title of the row whose process is explained. */
     let explained: String?
     let explain: (String) -> Void
@@ -855,6 +866,14 @@ struct SectionView: View {
         .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
     }
 
+    /** Button that asks about the removal of a VPN profile. */
+    private func removalButton(_ profile: VpnProfile) -> some View {
+        Button(tr("Remove…", "Выдаліць…", "Удалить…")) { remove(profile) }
+            .buttonStyle(ControlStyle(isQuiet: true))
+            .accessibilityLabel(tr("Remove \(profile.name)", "Выдаліць \(profile.name)", "Удалить \(profile.name)"))
+            .padding(.vertical, -6)
+    }
+
     /** Button under a row that shows or hides the items it sums up. */
     private func childrenButton(_ row: Row) -> some View {
         let isShown = openedRows.contains(row.keys.first ?? "")
@@ -891,6 +910,9 @@ struct SectionView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             if !row.keys.isEmpty, !isInherited {
                 exclusionButton(row, isExcluded: isExcluded)
+            }
+            if let profile = row.profile {
+                removalButton(profile)
             }
             if let size = row.size {
                 Capsule().fill(Palette.border).frame(width: 64, height: 4)
@@ -991,6 +1013,6 @@ struct Content: View {
             isOpen: model.opened.contains(index), hidesPersonal: hidesPersonal,
             excluded: model.excluded, openedRows: model.openedRows, toggle: { model.opened.formSymmetricDifference([index]) }, press: { model.load(index, pressing: true) },
             toggleExclusion: { model.toggleExclusion($0, in: index) }, toggleRow: { model.openedRows.formSymmetricDifference([$0]) },
-            allow: { model.openSteps([$0]) }, explained: model.explained, explain: { model.explained = model.explained == $0 ? nil : $0 })
+            allow: { model.openSteps([$0]) }, remove: { model.question = .removeVpn($0) }, explained: model.explained, explain: { model.explained = model.explained == $0 ? nil : $0 })
     }
 }

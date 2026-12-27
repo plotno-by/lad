@@ -112,12 +112,15 @@ enum Question: Identifiable {
     case background(Schedule)
     /** Return to the state before the first launch. */
     case reset
+    /** Removal of a VPN profile in the settings of macOS. */
+    case removeVpn(VpnProfile)
 
     var id: String {
         switch self {
         case .clean: return "clean"
         case .background: return "background"
         case .reset: return "reset"
+        case .removeVpn: return "removeVpn"
         }
     }
 }
@@ -133,6 +136,8 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
     private var running = Set<Int>()
     /** Sections to collect once more when their check ends. */
     private var stale = Set<Int>()
+    /** Sections to collect every time the user returns to the window, because the user changes their data in the settings. */
+    private var followed = Set<Int>()
     /** Keys of the items that the cleaning skips. */
     @Published private(set) var excluded = excludedKeys()
     /** Keys of the rows that show their items. */
@@ -317,7 +322,7 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
     /**
      * Checks the permissions again when the user returns to the window.
      *
-     * - collects the incomplete sections again
+     * - collects the incomplete sections and the followed sections again
      * - collects every section when the full disk access appears
      */
     @objc private func checkAccess() {
@@ -325,6 +330,7 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
         for (index, report) in reports where report.isIncomplete {
             load(index)
         }
+        followed.forEach(reload)
         guard !hasAccess, hasFullAccess() else {
             return
         }
@@ -364,6 +370,14 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
         if let url = URL(string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_AllFiles") {
             NSWorkspace.shared.open(url)
             needsRestart = true
+        }
+    }
+
+    /** Opens the VPN page of the settings and follows the VPN section from then on. */
+    func openVpnSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.NetworkExtensionSettingsUI.NESettingsUIExtension") {
+            NSWorkspace.shared.open(url)
+            followed.formUnion(sections.indices.filter { sections[$0].name.en == "VPN" })
         }
     }
 

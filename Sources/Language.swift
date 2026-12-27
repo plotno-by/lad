@@ -60,6 +60,17 @@ struct Phrase: Decodable {
     }
 }
 
+/** Tells that macOS is in Russian. */
+private var isMacRussian: Bool {
+    Locale.preferredLanguages.first?.hasPrefix("ru") == true
+}
+
+/** Command of the macOS settings that removes a VPN profile, in Russian when macOS is in Russian, otherwise in English. */
+var vpnRemovalCommand: String {
+    let name = isMacRussian ? "Удалить конфигурацию" : "Remove Configuration"
+    return tr("“\(name)”", "«\(name)»", "«\(name)»")
+}
+
 /** Page of the macOS settings that a text mentions. */
 enum SettingsPage {
     case location
@@ -76,7 +87,7 @@ enum SettingsPage {
      * - puts them in the quotation marks of the current language
      */
     var path: String {
-        let isRussian = Locale.preferredLanguages.first?.hasPrefix("ru") == true
+        let isRussian = isMacRussian
         let names: [String]
         switch self {
         case .location: names = isRussian ? ["Конфиденциальность и безопасность", "Службы геолокации"] : ["Privacy & Security", "Location Services"]
