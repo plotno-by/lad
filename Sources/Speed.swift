@@ -41,15 +41,15 @@ func collectMemory() -> Report {
     sysctlbyname("vm.swapusage", &swap, &size, nil, 0)
     report.rows.append(
         Row(
-            title: tr("Swap file", "Файл падпампоўкі", "Файл подкачки"), detail: tr("What did not fit in memory and is kept on the disk. The larger it is, the slower the Mac", "Тое, што не змясцілася ў памяць і ляжыць на дыску. Чым ён большы, тым павольней працуе Mac", "То, что не поместилось в память и лежит на диске. Чем он больше, тем медленнее Mac"),
+            title: tr("Swap file", "Файл падпампоўкі", "Файл подкачки"), detail: tr("Memory that did not fit and is kept on the disk. The larger it is, the slower the Mac", "Тое, што не змясцілася ў памяць. Чым ён большы, тым павольней Mac", "То, что не поместилось в память. Чем он больше, тем медленнее Mac"),
             value: formatMemory(Int64(swap.xsu_used)), warning: Int64(swap.xsu_used) > total / 4))
     let pressure = kernelValue("kern.memorystatus_vm_pressure_level")
     report.isBad = pressure >= 2
     if pressure >= 4 {
-        report.verdict = tr("There is not enough memory, so the Mac is slow. Close the apps and tabs that you do not need.", "Памяці не хапае, таму Mac тармозіць. Закрыйце праграмы і ўкладкі, якія не патрэбныя.", "Памяти не хватает, поэтому Mac тормозит. Закройте программы и вкладки, которые не нужны.")
+        report.verdict = tr("There is not enough memory, so the Mac is slow. Close the apps and tabs you do not need.", "Памяці не хапае, таму Mac тармозіць. Закрыйце непатрэбныя праграмы і ўкладкі.", "Памяти не хватает, поэтому Mac тормозит. Закройте ненужные программы и вкладки.")
     } else {
-        report.verdict = report.isBad ? tr("Memory is almost full. Close what you do not use.", "Памяць амаль скончылася. Закрыйце тое, чым не карыстаецеся.", "Память почти закончилась. Закройте то, чем не пользуетесь.") : Int64(swap.xsu_used) > total / 4
-            ? tr("There is enough memory now, but some apps may open slower.", "Зараз памяці хапае, але частка праграм можа адкрывацца павольней.", "Сейчас памяти хватает, но часть программ может открываться медленнее.") : tr("There is enough memory, no need to close apps.", "Памяці хапае, закрываць праграмы не трэба.", "Памяти хватает, закрывать программы не нужно.")
+        report.verdict = report.isBad ? tr("Memory is almost full. Close what you do not need.", "Памяць амаль скончылася. Закрыйце лішняе.", "Память почти закончилась. Закройте лишнее.") : Int64(swap.xsu_used) > total / 4
+            ? tr("There is enough memory now, but some apps may open slower.", "Зараз памяці хапае, але частка праграм можа адкрывацца павольней.", "Сейчас памяти хватает, но часть программ может открываться медленнее.") : tr("There is enough memory.", "Памяці хапае.", "Памяти хватает.")
     }
     return report
 }
@@ -77,9 +77,9 @@ func collectHeat() -> Report {
     ]
     report.isBad = heat.1 || saving
     if heat.1 {
-        report.verdict = tr("The Mac is very hot and may slow down. Take it off the blanket and out of the sun, close heavy apps.", "Mac моцна нагрэўся і можа працаваць павольней. Прыбярыце яго з коўдры і сонца, закрыйце цяжкія праграмы.", "Mac сильно нагрелся и может работать медленнее. Уберите его с одеяла и солнца, закройте тяжёлые программы.")
+        report.verdict = tr("The Mac is very hot and may slow down. Take it out of the sun and close heavy apps.", "Mac моцна нагрэўся і можа тармазіць. Прыбярыце яго з сонца, закрыйце цяжкія праграмы.", "Mac сильно нагрелся и может тормозить. Уберите его с солнца, закройте тяжёлые программы.")
     } else {
-        report.verdict = saving ? tr("The Mac saves power and therefore works slower. You can turn this off in the settings: \(SettingsPage.battery.path).", "Mac беражэ зарад і таму працуе павольней. Гэта можна выключыць у наладах: \(SettingsPage.battery.path).", "Mac бережёт заряд и поэтому работает медленнее. Это можно выключить в Настройках: \(SettingsPage.battery.path).") : tr("The Mac is not overheated and does not limit its speed.", "Mac не перагрэты і не абмяжоўвае хуткасць.", "Mac не перегрет и не ограничивает скорость.")
+        report.verdict = saving ? tr("The Mac saves power and works slower. You can turn this off in the settings: \(SettingsPage.battery.path).", "Mac беражэ зарад і працуе павольней. Гэта можна выключыць у наладах: \(SettingsPage.battery.path).", "Mac бережёт заряд и работает медленнее. Это можно выключить в Настройках: \(SettingsPage.battery.path).") : tr("The Mac is not overheated and does not limit its speed.", "Mac не перагрэты і не абмяжоўвае хуткасць.", "Mac не перегрет и не ограничивает скорость.")
     }
     return report
 }
@@ -110,12 +110,12 @@ func collectBackground() -> Report {
     let isRunning = backup.contains("Running = 1")
     report.rows.insert(
         Row(
-            title: tr("Time Machine backup", "Рэзервовая копія Time Machine", "Резервная копия Time Machine"), detail: hasDisk ? "" : tr("If the Mac breaks, you may lose your files. Connect an external disk and turn on the backup in the settings", "Калі Mac зламаецца, файлы можна страціць. Падключыце знешні дыск і ўключыце копію ў наладах", "Если Mac сломается, файлы можно потерять. Подключите внешний диск и включите копию в Настройках"),
+            title: tr("Time Machine backup", "Рэзервовая копія Time Machine", "Резервная копия Time Machine"), detail: hasDisk ? "" : tr("Without it you may lose your files. Connect an external disk and turn on the backup in the settings", "Без яе файлы можна страціць. Падключыце знешні дыск і ўключыце яе ў наладах", "Без неё файлы можно потерять. Подключите внешний диск и включите её в Настройках"),
             value: isRunning ? tr("in progress", "ствараецца", "создаётся") : hasDisk ? tr("set up", "наладжана", "настроена") : tr("not set up", "не наладжана", "не настроена"), warning: isRunning), at: 1)
     let isBusy = report.rows.contains(where: \.warning)
     report.state = isBusy ? .informing : nil
     report.verdict = isBusy
-        ? tr("macOS is busy with its own work and may slow the Mac down. It usually passes by itself.", "macOS занятая сваёй працай і можа запавольваць Mac. Звычайна гэта праходзіць само.", "macOS занята своей работой и может замедлять Mac. Обычно это проходит само.") : tr("macOS is not doing anything heavy and does not slow the Mac down.", "macOS не занятая нічым цяжкім і Mac не запавольвае.", "macOS не занята ничем тяжёлым и Mac не замедляет.")
+        ? tr("macOS is busy and may slow the Mac down. It usually passes by itself.", "macOS занятая і можа запавольваць Mac. Звычайна гэта праходзіць само.", "macOS занята и может замедлять Mac. Обычно это проходит само.") : tr("macOS does not slow the Mac down.", "macOS не запавольвае Mac.", "macOS не замедляет Mac.")
     return report
 }
 
@@ -164,8 +164,8 @@ func collectStartup() -> Report {
     }
     report.verdict = report.rows.isEmpty
         ? report.notice == nil ? tr("Nothing starts with the Mac.", "Разам з Mac нічога не запускаецца.", "Вместе с Mac ничего не запускается.") : tr("Nothing found, but part of the list is hidden.", "Нічога не знайшлі, але частка спіса схаваная.", "Ничего не нашли, но часть списка скрыта.")
-        : tr("Starts with the Mac: \(report.rows.count). Turn off only what you know and do not use: the rest may handle updates and the VPN.", "Разам з Mac запускаецца: \(report.rows.count). Адключайце толькі тое, што ведаеце і чым не карыстаецеся: астатняе можа адказваць за абнаўленні і VPN.", "Вместе с Mac запускается: \(report.rows.count). Отключайте только то, что знаете и чем не пользуетесь: остальное может отвечать за обновления и VPN.")
-    report.notice = (report.notice ?? "") + tr("You can turn items off in the settings: \(SettingsPage.login.path). The rest is listed there too.", "Адключыць можна ў наладах: \(SettingsPage.login.path). Там жа відаць астатняе.", "Отключить можно в Настройках: \(SettingsPage.login.path). Там же видно остальное.")
+        : tr("Starts with the Mac: \(report.rows.count). Turn off only what you know.", "Разам з Mac запускаецца: \(report.rows.count). Адключайце толькі тое, што ведаеце.", "Вместе с Mac запускается: \(report.rows.count). Отключайте только то, что знаете.")
+    report.notice = (report.notice ?? "") + tr("See the full list and turn items off in the settings: \(SettingsPage.login.path).", "Паглядзець увесь спіс і адключыць лішняе можна ў наладах: \(SettingsPage.login.path).", "Посмотреть весь список и отключить лишнее можно в Настройках: \(SettingsPage.login.path).")
     return report
 }
 
@@ -207,7 +207,7 @@ func collectExtensions() -> Report {
             total += names.count
             report.rows += names.sorted().map { Row(title: $0, value: "Chrome") }
         } else {
-            report.notice = tr("Chrome extensions ", "Пашырэнні Chrome ", "Расширения Chrome ") + accessNotice
+            report.notice = accessNotice
         }
     }
     var safari = Set<String>()
@@ -221,7 +221,7 @@ func collectExtensions() -> Report {
     total += safari.count
     report.rows += safari.sorted().map { Row(title: $0, value: "Safari") }
     if total > 0 {
-        report.verdict = tr("\(plural(total, "extension is", "extensions are")) installed. Many can see the pages you open. If you do not remember why you have one, turn it off first, and remove it if nothing breaks.", "Усталявана \(count(total, "пашырэнне", "пашырэнні", "пашырэнняў")). Многія бачаць старонкі, якія вы адкрываеце. Не памятаеце, навошта пашырэнне: спачатку адключыце яго, і калі нічога не зламалася, выдаліце.", "Установлено \(count(total, "расширение", "расширения", "расширений")). Многие видят страницы, которые вы открываете. Не помните, зачем расширение: сначала отключите его, и если ничего не сломалось, удалите.")
+        report.verdict = tr("\(plural(total, "extension is", "extensions are")) installed. Many can see the pages you open. Remove the ones you do not need.", "Усталявана \(count(total, "пашырэнне", "пашырэнні", "пашырэнняў")). Многія бачаць старонкі, якія вы адкрываеце. Непатрэбныя выдаліце.", "Установлено \(count(total, "расширение", "расширения", "расширений")). Многие видят страницы, которые вы открываете. Ненужные удалите.")
     } else {
         report.verdict = report.notice == nil ? tr("There are no extensions in Chrome and Safari.", "У Chrome і Safari пашырэнняў няма.", "В Chrome и Safari расширений нет.") : tr("There are no Safari extensions.", "Пашырэнняў Safari няма.", "Расширений Safari нет.")
     }

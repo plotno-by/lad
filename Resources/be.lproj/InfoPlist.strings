@@ -1,6 +1,6 @@
-NSLocationWhenInUseUsageDescription = "macOS аддае імя сеткі Wi-Fi толькі з гэтым дазволам. Само месцазнаходжанне Lad не чытае.";
+NSLocationWhenInUseUsageDescription = "Патрэбна, каб паказаць імя сеткі Wi-Fi.";
 NSLocalNetworkUsageDescription = "Lad вымерае, як хутка адказвае роўтар.";
-NSDownloadsFolderUsageDescription = "Lad пакажа, якія файлы даўно ляжаць у «Загрузках». Адтуль ён нічога не выдаляе.";
-NSAppleEventsUsageDescription = "Lad прачытае спіс адкрытых укладак і праграм, якія запускаюцца разам з Mac. Ён нічога не змяняе.";
-"NSDesktopFolderUsageDescription" = "Lad шукае файлы, якія ляжаць у некалькіх месцах. Адтуль ён нічога не выдаляе.";
-"NSDocumentsFolderUsageDescription" = "Lad шукае файлы, якія ляжаць у некалькіх месцах. Адтуль ён нічога не выдаляе.";
+NSDownloadsFolderUsageDescription = "Lad пакажа файлы, якія даўно ляжаць у «Загрузках».";
+NSAppleEventsUsageDescription = "Lad пакажа адкрытыя ўкладкі і праграмы, якія запускаюцца разам з Mac.";
+"NSDesktopFolderUsageDescription" = "Lad шукае аднолькавыя файлы.";
+"NSDocumentsFolderUsageDescription" = "Lad шукае аднолькавыя файлы.";

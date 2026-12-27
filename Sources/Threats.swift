@@ -175,11 +175,11 @@ func collectThreats() -> Report {
     let found = findThreats(items: items, processes: processes)
     report.isBad = !found.isEmpty
     report.verdict = found.isEmpty
-        ? tr("None of the \(threats.count) malicious programs that \(appName) knows were found.", "Ніводнай з \(threats.count) шкодных праграм, якія ведае \(appName), не знайшлі.", "Ни одной из \(threats.count) вредоносных программ, которые знает \(appName), не нашли.")
+        ? tr("No malware from the \(appName) list was found.", "Шкодных праграм са спіса \(appName) не знайшлі.", "Вредоносных программ из списка \(appName) не нашли.")
         : tr("There seems to be malware on the Mac. Do not enter passwords here, check the Mac with an antivirus. If the malware steals passwords, change them on another device.", "Падобна, на Mac шкодная праграма. Не ўводзьце тут паролі, праверце Mac антывірусам. Калі яна крадзе паролі, змяніце іх з іншай прылады.", "Похоже, на Mac вредоносная программа. Не вводите здесь пароли, проверьте Mac антивирусом. Если она крадёт пароли, смените их с другого устройства.")
     report.rows = found.map {
         Row(title: tr("Looks like \($0.threat.name)", "Падобна на \($0.threat.name)", "Похоже на \($0.threat.name)"), detail: "\($0.threat.kind.text); \($0.traces.joined(separator: ", "))", value: tr("check it", "праверце", "проверьте"), warning: true)
     }
-    report.notice = tr("\(appName) may miss new malware and does not replace an antivirus.", "Новыя шкодныя праграмы \(appName) можа не заўважыць, антывірус ён не замяняе.", "Новые вредоносные программы \(appName) может не заметить, антивирус он не заменяет.")
+    report.notice = tr("\(appName) does not replace an antivirus.", "\(appName) не замяняе антывірус.", "\(appName) не заменяет антивирус.")
     return report
 }

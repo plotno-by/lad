@@ -185,7 +185,7 @@ func cleanableKinds() -> [CleanableKind] {
             paths: items(home + "/Library/Developer/Xcode/DerivedData"),
             isUnused: { path, activity in !activity.runs(["Xcode", "xcodebuild"]) && !activity.uses(path) && isSettled(path) }),
         CleanableKind(
-            key: "kind:logs", title: tr("App logs", "Журналы праграм (логі)", "Журналы программ (логи)"), detail: tr("Needed only to find the cause of an error", "Патрэбныя, толькі калі шукаюць прычыну памылкі", "Нужны, только когда ищут причину ошибки"),
+            key: "kind:logs", title: tr("App logs", "Журналы праграм (логі)", "Журналы программ (логи)"), detail: tr("Needed only to find errors", "Патрэбныя толькі для пошуку памылак", "Нужны только для поиска ошибок"),
             paths: items(home + "/Library/Logs"), isUnused: { path, _ in isSettled(path) }),
     ].map { kind in
         var kind = kind

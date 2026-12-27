@@ -155,9 +155,9 @@ func collectTabs() -> Report {
         let files = sessionFiles()
         let parsed = files?.map { try? parseSession(Data(contentsOf: $0)) }
         if files == nil || files?.isEmpty == true {
-            notices.append(tr("Tabs you have not opened for a long time ", "Укладкі, якія даўно не адкрывалі, ", "Вкладки, которые давно не открывали, ") + accessNotice)
+            notices.append(accessNotice)
         } else if parsed?.contains(where: { $0 == nil }) == true {
-            notices.append(tr("Chrome does not show which tabs you have not opened for a long time.", "Якія ўкладкі даўно не адкрывалі, Chrome не паказвае.", "Какие вкладки давно не открывали, Chrome не показывает."))
+            notices.append(tr("Chrome does not show forgotten tabs.", "Забытыя ўкладкі Chrome не паказвае.", "Забытые вкладки Chrome не показывает."))
         }
         let idle = (parsed ?? []).compactMap { $0 }.flatMap { $0 }
             .filter { $0.active.map { Date().timeIntervalSince($0) > idleTabAge } ?? false }
@@ -189,7 +189,7 @@ func collectTabs() -> Report {
     } else if forgotten > 0 {
         report.verdict = tr("You have not opened \(plural(forgotten, "tab", "tabs")) for a long time. Close the ones you do not need to free memory.", "\(count(forgotten, "укладку", "укладкі", "укладак")) вы даўно не адкрывалі. Закрыйце непатрэбныя, каб вызваліць памяць.", "\(count(forgotten, "вкладку", "вкладки", "вкладок")) вы давно не открывали. Закройте ненужные, чтобы освободить память.")
     } else if total > 0 {
-        report.verdict = tr("\(plural(total, "tab is", "tabs are")) open. Each takes memory, you can close the ones you do not need.", "Адкрыта \(count(total, "укладка", "укладкі", "укладак")). Кожная займае памяць, непатрэбныя можна закрыць.", "\(total % 10 == 1 && total % 100 != 11 ? "Открыта" : "Открыто") \(count(total, "вкладка", "вкладки", "вкладок")). Каждая занимает память, ненужные можно закрыть.")
+        report.verdict = tr("\(plural(total, "tab is", "tabs are")) open. You can close the ones you do not need.", "Адкрыта \(count(total, "укладка", "укладкі", "укладак")). Непатрэбныя можна закрыць.", "\(total % 10 == 1 && total % 100 != 11 ? "Открыта" : "Открыто") \(count(total, "вкладка", "вкладки", "вкладок")). Ненужные можно закрыть.")
     } else if isHidden {
         report.verdict = tr("\(appName) cannot see the tabs. Allow it in the settings: \(SettingsPage.automation.path).", "\(appName) не бачыць укладкі. Дазвольце ў наладах: \(SettingsPage.automation.path).", "\(appName) не видит вкладки. Разрешите в Настройках: \(SettingsPage.automation.path).")
     }

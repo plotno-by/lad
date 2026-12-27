@@ -240,9 +240,9 @@ struct QuestionView: View {
     private var message: String {
         switch question {
         case .clean:
-            return tr("Deleted forever: \(model.cleanableNames). The Trash and your own files stay.", "Выдаліцца назаўсёды: \(model.cleanableNames). Сметніца і вашы файлы застануцца.", "Удалится навсегда: \(model.cleanableNames). Корзина и ваши файлы останутся.")
+            return tr("Deleted forever: \(model.cleanableNames). Your own files stay.", "Выдаліцца назаўсёды: \(model.cleanableNames). Вашы файлы застануцца.", "Удалится навсегда: \(model.cleanableNames). Ваши файлы останутся.")
         case .background:
-            return tr("\(appName) will start with the Mac, work with its window closed and delete everything in “\(cleanableTitle)” without asking. The Trash and your own files stay.", "\(appName) будзе запускацца разам з Mac, працаваць з закрытым акном і сам выдаляць усё з раздзела «\(cleanableTitle)», без пытанняў. Сметніца і вашы файлы застануцца.", "\(appName) будет запускаться вместе с Mac, работать с закрытым окном и сам удалять всё из раздела «\(cleanableTitle)», без вопросов. Корзина и ваши файлы останутся.")
+            return tr("\(appName) will start with the Mac and permanently delete everything in “\(cleanableTitle)” without asking. Your own files stay.", "\(appName) будзе запускацца разам з Mac і без пытанняў выдаляць назаўсёды ўсё з раздзела «\(cleanableTitle)». Вашы файлы застануцца.", "\(appName) будет запускаться вместе с Mac и без вопросов удалять навсегда всё из раздела «\(cleanableTitle)». Ваши файлы останутся.")
         }
     }
 }
@@ -711,7 +711,7 @@ struct SectionView: View {
                 .frame(width: 24, height: 20).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(isExcluded ? tr("Remove from exclusions", "Вярнуць з выключэнняў", "Вернуть из исключений") : tr("Exclude: the cleaning will skip it", "Дадаць у выключэнні: ачыстка гэта прапусціць", "Добавить в исключения: очистка это пропустит"))
+        .help(isExcluded ? tr("Remove from exclusions", "Вярнуць з выключэнняў", "Вернуть из исключений") : tr("Exclude from cleaning", "Не ачышчаць", "Не очищать"))
         .accessibilityLabel((isExcluded ? tr("Remove from exclusions: ", "Вярнуць з выключэнняў: ", "Вернуть из исключений: ") : tr("Exclude: ", "Дадаць у выключэнні: ", "Добавить в исключения: ")) + row.title)
         .offset(x: 28)
     }
@@ -829,7 +829,7 @@ struct Content: View {
     /** Request for the full disk access. */
     private var access: some View {
         HStack(spacing: 12) {
-            Text(model.needsRestart ? tr("Turn on \(appName) in the list, come back and press “Restart”", "Уключыце \(appName) у спісе, вярніцеся сюды і націсніце «Перазапусціць»", "Включите \(appName) в списке, вернитесь сюда и нажмите «Перезапустить»") : tr("A deep check needs full disk access: \(appName) will show attachments and forgotten tabs", "Для глыбокай праверкі патрэбны поўны доступ да дыска: \(appName) пакажа ўкладанні і забытыя ўкладкі", "Для глубокой проверки нужен полный доступ к диску: \(appName) покажет вложения и забытые вкладки"))
+            Text(model.needsRestart ? tr("Turn on \(appName) in the list and press “Restart”", "Уключыце \(appName) у спісе і націсніце «Перазапусціць»", "Включите \(appName) в списке и нажмите «Перезапустить»") : tr("A full check needs full disk access", "Для поўнай праверкі патрэбны поўны доступ да дыска", "Для полной проверки нужен полный доступ к диску"))
                 .typography(14).fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Button(tr("Request access", "Запытаць доступ", "Запросить доступ"), action: model.openAccessSettings).buttonStyle(ControlStyle(isMain: !model.needsRestart))

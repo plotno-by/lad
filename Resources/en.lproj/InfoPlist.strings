@@ -1,6 +1,6 @@
-NSLocationWhenInUseUsageDescription = "macOS gives the name of the Wi-Fi network only with this permission. Lad does not read the location itself.";
+NSLocationWhenInUseUsageDescription = "Needed to show the name of the Wi-Fi network.";
 NSLocalNetworkUsageDescription = "Lad measures how fast the router answers.";
-NSDownloadsFolderUsageDescription = "Lad shows which files have been in Downloads for a long time. It deletes nothing there.";
-NSAppleEventsUsageDescription = "Lad reads the list of open tabs and of the apps that start with the Mac. It changes nothing.";
-"NSDesktopFolderUsageDescription" = "Lad looks for files that are stored in several places. It deletes nothing there.";
-"NSDocumentsFolderUsageDescription" = "Lad looks for files that are stored in several places. It deletes nothing there.";
+NSDownloadsFolderUsageDescription = "Lad shows files that have been in Downloads for a long time.";
+NSAppleEventsUsageDescription = "Lad shows open tabs and the apps that start with the Mac.";
+"NSDesktopFolderUsageDescription" = "Lad looks for duplicate files.";
+"NSDocumentsFolderUsageDescription" = "Lad looks for duplicate files.";

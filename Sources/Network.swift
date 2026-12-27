@@ -143,24 +143,24 @@ func hasInternet() -> Bool {
 /** Explains the probes in words. */
 func describeResponse(router: Probe?, sites: [Probe]) -> (text: String, isBad: Bool) {
     guard let fastest = sites.compactMap(\.time).min() else {
-        return (tr("None of the checked sites answered. If other sites do not open either, check the Wi-Fi or the cable.", "Ніводны з правераных сайтаў не адказаў. Калі не адкрываюцца і іншыя, праверце Wi-Fi або кабель.", "Ни один из проверенных сайтов не ответил. Если не открываются и другие, проверьте Wi-Fi или кабель."), true)
+        return (tr("The checked sites did not answer. Check the Wi-Fi or the cable.", "Правераныя сайты не адказалі. Праверце Wi-Fi або кабель.", "Проверенные сайты не ответили. Проверьте Wi-Fi или кабель."), true)
     }
     if let router, let time = router.time, time > slowRouter || router.lost > 1 {
-        return (tr("The router seems to answer slowly. Move closer to it or restart it.", "Падобна, павольна адказвае роўтар. Сядзьце бліжэй да яго або перазагрузіце яго.", "Похоже, медленно отвечает роутер. Сядьте ближе к нему или перезагрузите его."), true)
+        return (tr("The router seems to answer slowly. Move closer or restart it.", "Падобна, роўтар адказвае павольна. Сядзьце бліжэй або перазагрузіце яго.", "Похоже, роутер отвечает медленно. Сядьте ближе или перезагрузите его."), true)
     }
     let answered = sites.filter { $0.time != nil }
     if answered.count < sites.count {
-        return (tr("The internet works, but some sites do not open. They may be blocked or down.", "Інтэрнэт працуе, але частка сайтаў не адкрываецца. Магчыма, яны заблакаваныя або не працуюць.", "Интернет работает, но часть сайтов не открывается. Возможно, они заблокированы или не работают."), false)
+        return (tr("The internet works, but some sites do not open.", "Інтэрнэт працуе, але частка сайтаў не адкрываецца.", "Интернет работает, но часть сайтов не открывается."), false)
     }
     if fastest > slowSite {
-        let reason = isVpnActive() ? tr("Try turning off the VPN: answers take longer through it.", "Паспрабуйце выключыць VPN: праз яго адказ ідзе даўжэй.", "Попробуйте выключить VPN: через него ответ идёт дольше.") : tr("It does not look like a Wi-Fi problem. If it does not pass, ask your provider.", "Падобна, справа не ў Wi-Fi. Калі не пройдзе, спытайце правайдара.", "Похоже, дело не в Wi-Fi. Если не пройдёт, спросите провайдера.")
+        let reason = isVpnActive() ? tr("Try turning off the VPN.", "Паспрабуйце выключыць VPN.", "Попробуйте выключить VPN.") : tr("It does not look like a Wi-Fi problem, ask your provider.", "Падобна, справа не ў Wi-Fi, спытайце правайдара.", "Похоже, дело не в Wi-Fi, спросите провайдера.")
         return (tr("Sites answer slowly, calls may have pauses. ", "Сайты адказваюць павольна, у званках магчымыя паўзы. ", "Сайты отвечают медленно, в звонках возможны паузы. ") + (router?.time == nil && !isVpnActive() ? "" : reason), true)
     }
     if answered.allSatisfy({ $0.lost > 0 }) {
-        return (tr("Sites answer quickly but not every time. The sound may drop in calls.", "Сайты адказваюць хутка, але не кожны раз. У званках можа прападаць гук.", "Сайты отвечают быстро, но не каждый раз. В звонках может пропадать звук."), true)
+        return (tr("Sites do not answer every time, the sound may drop in calls.", "Сайты адказваюць не кожны раз, у званках можа прападаць гук.", "Сайты отвечают не каждый раз, в звонках может пропадать звук."), true)
     }
     if answered.contains(where: { $0.lost > 0 || ($0.time ?? 0) > slowSite }) {
-        return (tr("Some sites answer slowly or not every time. The sites themselves are most likely the cause.", "Частка сайтаў адказвае павольна або не кожны раз. Справа, хутчэй за ўсё, у саміх сайтах.", "Часть сайтов отвечает медленно или не каждый раз. Дело, скорее всего, в самих сайтах."), false)
+        return (tr("Some sites answer slowly or not every time. The sites themselves are most likely the cause.", "Частка сайтаў адказвае павольна або не кожны раз. Хутчэй за ўсё, справа ў іх.", "Часть сайтов отвечает медленно или не каждый раз. Скорее всего, дело в них."), false)
     }
     return (tr("Sites answer quickly enough for calls.", "Сайты адказваюць хутка, для званкоў гэтага дастаткова.", "Сайты отвечают быстро, для звонков этого достаточно."), false)
 }
@@ -200,7 +200,7 @@ func collectResponse() -> Report {
     report.rows += zip(probedSites, sites).map { row($0.0, $1, limit: slowSite) }
     (report.verdict, report.isBad) = describeResponse(router: router, sites: sites)
     if router != nil, router?.time == nil {
-        report.notice = tr("\(appName) could not check the router. Turn on \(appName) in the settings: \(SettingsPage.localNetwork.path).", "\(appName) не змог праверыць роўтар. Уключыце \(appName) у наладах: \(SettingsPage.localNetwork.path).", "\(appName) не смог проверить роутер. Включите \(appName) в Настройках: \(SettingsPage.localNetwork.path).")
+        report.notice = tr("To check the router, turn on \(appName) in the settings: \(SettingsPage.localNetwork.path).", "Каб праверыць роўтар, уключыце \(appName) у наладах: \(SettingsPage.localNetwork.path).", "Чтобы проверить роутер, включите \(appName) в Настройках: \(SettingsPage.localNetwork.path).")
         report.isIncomplete = true
     }
     return report
@@ -218,7 +218,7 @@ func describeSpeed(down: Double, up: Double) -> (text: String, isBad: Bool) {
     if down >= callSpeed {
         return (tr("The internet is slow: movies may stop, but it is enough for pages\(calls.isEmpty ? " and a video call." : "." + calls)", "Інтэрнэт павольны: фільмы могуць спыняцца, але для старонак\(calls.isEmpty ? " і відэазванка хопіць." : " хопіць." + calls)", "Интернет медленный: фильмы могут останавливаться, но для страниц\(calls.isEmpty ? " и видеозвонка хватит." : " хватит." + calls)"), true)
     }
-    return (down >= pageSpeed ? tr("The internet is poor: not enough for movies and video calls, but pages and mail will open.", "Інтэрнэт дрэнны: для фільмаў і відэазванкоў не хопіць, але старонкі і пошта адкрыюцца.", "Интернет плохой: для фильмов и видеозвонков не хватит, но страницы и почта откроются.") : tr("The internet is very poor: even pages will take long to open.", "Інтэрнэт вельмі дрэнны: нават старонкі будуць адкрывацца доўга.", "Интернет очень плохой: даже страницы будут открываться долго."), true)
+    return (down >= pageSpeed ? tr("The internet is poor: enough only for pages and mail.", "Інтэрнэт дрэнны: хопіць толькі для старонак і пошты.", "Интернет плохой: хватит только для страниц и почты.") : tr("The internet is very poor: even pages will take long to open.", "Інтэрнэт вельмі дрэнны: нават старонкі будуць адкрывацца доўга.", "Интернет очень плохой: даже страницы будут открываться долго."), true)
 }
 
 /** Measures the speed of the internet with the tool of macOS. */
@@ -231,7 +231,7 @@ func collectSpeed() -> Report {
     else {
         report.isBad = !hasInternet()
         report.verdict = report.isBad
-            ? tr("Could not check. Make sure you are online and try again.", "Праверыць не ўдалося. Пераканайцеся, што інтэрнэт ёсць, і паспрабуйце яшчэ раз.", "Проверить не получилось. Убедитесь, что интернет есть, и попробуйте ещё раз.")
+            ? tr("Could not measure the speed. Check your internet connection.", "Вымераць хуткасць не ўдалося. Праверце інтэрнэт.", "Измерить скорость не получилось. Проверьте интернет.")
             : tr("Could not measure the speed. The internet works.", "Вымераць хуткасць не ўдалося. Інтэрнэт працуе.", "Измерить скорость не получилось. Интернет работает.")
         return report
     }

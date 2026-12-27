@@ -9,15 +9,15 @@
 <key>CFBundleExecutable</key><string>Lad</string>
 <key>CFBundleIconFile</key><string>icon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.2.0</string>
-<key>CFBundleVersion</key><string>3</string>
+<key>CFBundleShortVersionString</key><string>0.2.1</string>
+<key>CFBundleVersion</key><string>4</string>
 <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSHighResolutionCapable</key><true/>
-<key>NSLocationWhenInUseUsageDescription</key><string>macOS gives the name of the Wi-Fi network only with this permission. Lad does not read the location itself.</string>
+<key>NSLocationWhenInUseUsageDescription</key><string>Needed to show the name of the Wi-Fi network.</string>
 <key>NSLocalNetworkUsageDescription</key><string>Lad measures how fast the router answers.</string>
-<key>NSDesktopFolderUsageDescription</key><string>Lad looks for files that are stored in several places. It deletes nothing there.</string>
-<key>NSDocumentsFolderUsageDescription</key><string>Lad looks for files that are stored in several places. It deletes nothing there.</string>
-<key>NSDownloadsFolderUsageDescription</key><string>Lad shows which files have been in Downloads for a long time. It deletes nothing there.</string>
-<key>NSAppleEventsUsageDescription</key><string>Lad reads the list of open tabs and of the apps that start with the Mac. It changes nothing.</string>
+<key>NSDesktopFolderUsageDescription</key><string>Lad looks for duplicate files.</string>
+<key>NSDocumentsFolderUsageDescription</key><string>Lad looks for duplicate files.</string>
+<key>NSDownloadsFolderUsageDescription</key><string>Lad shows files that have been in Downloads for a long time.</string>
+<key>NSAppleEventsUsageDescription</key><string>Lad shows open tabs and the apps that start with the Mac.</string>
 </dict></plist>

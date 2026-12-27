@@ -99,7 +99,7 @@ func collectMac() -> Report {
     if let hardware = (json?["SPHardwareDataType"] as? [[String: Any]])?.first {
         report.rows.append(Row(title: tr("Model", "Мадэль", "Модель"), value: hardware["machine_name"] as? String ?? "Mac"))
         report.rows.append(Row(title: tr("Chip", "Чып", "Чип"), value: hardware["chip_type"] as? String ?? ""))
-        report.rows.append(Row(title: tr("Memory", "Аператыўная памяць", "Оперативная память"), detail: tr("For open apps, not for files", "Для адкрытых праграм, не для файлаў", "Для открытых программ, не для файлов"), value: formatBytes(Int64(ProcessInfo.processInfo.physicalMemory), .memory)))
+        report.rows.append(Row(title: tr("Memory", "Аператыўная памяць", "Оперативная память"), detail: tr("For open apps", "Для адкрытых праграм", "Для открытых программ"), value: formatBytes(Int64(ProcessInfo.processInfo.physicalMemory), .memory)))
     }
     let version = ProcessInfo.processInfo.operatingSystemVersion
     report.rows.append(
@@ -111,7 +111,7 @@ func collectMac() -> Report {
         report.disk = (free, Int64(total))
         report.isBad = free * 10 < Int64(total)
         report.verdict = report.isBad
-            ? tr("The disk is almost full. Free some space, or the Mac may slow down and updates may fail to install.", "Месца на дыску мала. Вызваліце яго, інакш Mac можа працаваць павольней, а абнаўленні могуць не ўсталявацца.", "Места на диске мало. Освободите его, иначе Mac может работать медленнее, а обновления могут не установиться.") : tr("There is enough disk space.", "Месца на дыску дастаткова.", "Места на диске достаточно.")
+            ? tr("The disk is almost full. Free some space, or the Mac may slow down.", "Месца на дыску мала. Вызваліце яго, інакш Mac можа тармазіць.", "Места на диске мало. Освободите его, иначе Mac может тормозить.") : tr("There is enough disk space.", "Месца на дыску дастаткова.", "Места на диске достаточно.")
     }
     var started = timeval()
     var size = MemoryLayout<timeval>.size
@@ -123,7 +123,7 @@ func collectMac() -> Report {
             let capacity = health["sppower_battery_health_maximum_capacity"] as? String ?? ""
             let percent = Int(capacity.filter(\.isNumber))
             let isWorn = percent.map { $0 < wornBattery } ?? false
-            let state = isWorn ? tr("Drains faster than a new one. If it bothers you, replace it at a service center", "Разраджаецца хутчэй за новую. Калі замінае, замяніце яе ў сэрвісе", "Разряжается быстрее новой. Если мешает, замените её в сервисе") : tr("Holds almost like new", "Трымае амаль як новая", "Держит почти как новая")
+            let state = isWorn ? tr("Drains faster than a new one", "Разраджаецца хутчэй за новую", "Разряжается быстрее новой") : tr("Holds almost like new", "Трымае амаль як новая", "Держит почти как новая")
             report.rows.append(
                 Row(
                     title: tr("Battery", "Батарэя", "Батарея"), detail: percent.map { "\(state): \(formatPercent($0))" } ?? "",
@@ -155,9 +155,9 @@ func collectVpn() -> Report {
         report.rows.append(Row(title: String(parts[1]), value: isOn ? tr("on", "уключаны", "включён") : tr("off", "выключаны", "выключен")))
     }
     if isVpnActive() {
-        report.verdict = tr("The VPN is on: sites see the address of the VPN, not where you really are.", "VPN уключаны: сайты бачаць адрас VPN, а не тое, адкуль вы насамрэч.", "VPN включён: сайты видят адрес VPN, а не то, откуда вы на самом деле.")
+        report.verdict = tr("The VPN is on: sites see the address of the VPN, not yours.", "VPN уключаны: сайты бачаць адрас VPN, а не ваш.", "VPN включён: сайты видят адрес VPN, а не ваш.")
     } else {
-        report.verdict = connected ? tr("The VPN is on, but the internet goes around it: sites may see where you are. For a work VPN this is normal.", "VPN уключаны, але інтэрнэт ідзе міма яго: сайты могуць бачыць, адкуль вы. Для працоўнага VPN гэта нармальна.", "VPN включён, но интернет идёт мимо него: сайты могут видеть, откуда вы. Для рабочего VPN это нормально.") : tr("The VPN is off: sites see your country and roughly your city. That is normal for everyday use.", "VPN выключаны: сайты бачаць, з якой вы краіны і прыкладна з якога горада. Для звычайнай працы гэта нармальна.", "VPN выключен: сайты видят, из какой вы страны и примерно из какого города. Для обычной работы это нормально.")
+        report.verdict = connected ? tr("The VPN is on, but sites may see where you are. For a work VPN this is normal.", "VPN уключаны, але сайты могуць бачыць, адкуль вы. Для працоўнага VPN гэта нармальна.", "VPN включён, но сайты могут видеть, откуда вы. Для рабочего VPN это нормально.") : tr("The VPN is off: sites see your country and roughly your city.", "VPN выключаны: сайты бачаць вашу краіну і прыкладна горад.", "VPN выключен: сайты видят вашу страну и примерно город.")
         report.isBad = connected
     }
     return report
@@ -201,8 +201,8 @@ func collectNetwork() -> Report {
     } else {
         report.isBad = !hasInternet()
         report.verdict = report.isBad
-            ? tr("Could not get the external IP address. Check your internet connection.", "Знешні IP-адрас даведацца не ўдалося. Праверце, ці ёсць інтэрнэт.", "Внешний IP-адрес узнать не получилось. Проверьте, есть ли интернет.")
-            : tr("Could not get the external IP address: Cloudflare does not answer. The internet works.", "Знешні IP-адрас даведацца не ўдалося: Cloudflare не адказвае. Інтэрнэт працуе.", "Внешний IP-адрес узнать не получилось: Cloudflare не отвечает. Интернет работает.")
+            ? tr("Could not get the external IP address. Check your internet connection.", "Знешні IP-адрас даведацца не ўдалося. Праверце інтэрнэт.", "Внешний IP-адрес узнать не получилось. Проверьте интернет.")
+            : tr("Could not get the external IP address. The internet works.", "Знешні IP-адрас даведацца не ўдалося. Інтэрнэт працуе.", "Внешний IP-адрес узнать не получилось. Интернет работает.")
     }
     let servers = dnsServers()
     if !servers.isEmpty {
@@ -215,7 +215,7 @@ func collectNetwork() -> Report {
 func collectWifi() -> Report {
     var report = Report()
     guard let wifi = CWWiFiClient.shared().interface(), wifi.powerOn() else {
-        report.verdict = tr("Wi-Fi is off. Turn it on unless you use a cable.", "Wi-Fi выключаны. Калі інтэрнэт не па кабелі, уключыце яго.", "Wi-Fi выключен. Если интернет не по кабелю, включите его.")
+        report.verdict = tr("Wi-Fi is off.", "Wi-Fi выключаны.", "Wi-Fi выключен.")
         report.state = .unchecked
         return report
     }
@@ -234,21 +234,21 @@ func collectWifi() -> Report {
     let signal = wifi.rssiValue()
     report.isBad = signal <= -75
     if signal > -60 {
-        report.verdict = tr("The signal is good, no need to move closer to the router.", "Сігнал добры, перасаджвацца бліжэй да роўтара не трэба.", "Сигнал хороший, пересаживаться ближе к роутеру не нужно.")
+        report.verdict = tr("The signal is good.", "Сігнал добры.", "Сигнал хороший.")
     } else {
         report.verdict = report.isBad ? tr("The signal is weak, the internet may drop. Move closer to the router.", "Сігнал слабы, інтэрнэт можа прападаць. Сядзьце бліжэй да роўтара.", "Сигнал слабый, интернет может пропадать. Сядьте ближе к роутеру.") : tr("The signal is fair. It may be faster closer to the router.", "Сігнал сярэдні. Бліжэй да роўтара можа быць хутчэй.", "Сигнал средний. Ближе к роутеру может быть быстрее.")
     }
     report.rows.append(
         Row(title: tr("Signal", "Сігнал", "Сигнал"), value: signal > -60 ? tr("good", "добры", "хороший") : signal > -75 ? tr("fair", "сярэдні", "средний") : tr("weak", "слабы", "слабый"), warning: report.isBad))
     let bands: [CWChannelBand: (String, String)] = [
-        .band2GHz: (tr("2.4 GHz", "2,4 ГГц", "2,4 ГГц"), tr("reaches farther but slower", "ловіць далей, але павольней", "ловит дальше, но медленнее")), .band5GHz: (tr("5 GHz", "5 ГГц", "5 ГГц"), tr("fast but works only near the router", "хуткі, але ловіць толькі недалёка ад роўтара", "быстрый, но ловит только недалеко от роутера")),
-        .band6GHz: (tr("6 GHz", "6 ГГц", "6 ГГц"), tr("the fastest but works only next to the router", "самы хуткі, але ловіць толькі побач з роўтарам", "самый быстрый, но ловит только рядом с роутером")),
+        .band2GHz: (tr("2.4 GHz", "2,4 ГГц", "2,4 ГГц"), tr("reaches farther but slower", "ловіць далей, але павольней", "ловит дальше, но медленнее")), .band5GHz: (tr("5 GHz", "5 ГГц", "5 ГГц"), tr("fast but only near the router", "хуткі, але толькі недалёка ад роўтара", "быстрый, но только недалеко от роутера")),
+        .band6GHz: (tr("6 GHz", "6 ГГц", "6 ГГц"), tr("the fastest but only next to the router", "самы хуткі, але толькі побач з роўтарам", "самый быстрый, но только рядом с роутером")),
     ]
     if let band = bands[channel.channelBand] {
         report.rows.append(Row(title: tr("Wi-Fi band", "Дыяпазон Wi-Fi", "Диапазон Wi-Fi"), detail: band.1, value: band.0))
     }
     report.rows.append(
-        Row(title: tr("Wi-Fi speed", "Хуткасць Wi-Fi", "Скорость Wi-Fi"), detail: tr("Between the Mac and the router. Check the internet speed below", "Паміж Mac і роўтарам. Хуткасць інтэрнэту праверце ніжэй", "Между Mac и роутером. Скорость интернета проверьте ниже"), value: tr("\(Int(wifi.transmitRate())) Mbps", "\(Int(wifi.transmitRate())) Мбіт/с", "\(Int(wifi.transmitRate())) Мбит/с")))
+        Row(title: tr("Wi-Fi speed", "Хуткасць Wi-Fi", "Скорость Wi-Fi"), detail: tr("Between the Mac and the router", "Паміж Mac і роўтарам", "Между Mac и роутером"), value: tr("\(Int(wifi.transmitRate())) Mbps", "\(Int(wifi.transmitRate())) Мбіт/с", "\(Int(wifi.transmitRate())) Мбит/с")))
     return report
 }
 
@@ -277,8 +277,8 @@ func collectCleanable() -> Report {
     }.sorted { $0.size! > $1.size! }
     let total = report.rows.map { cleanableSize($0, excluding: excluded) }.reduce(0, +)
     report.size = total
-    report.verdict = total == 0 ? tr("Nothing to clean.", "Ачышчаць няма чаго.", "Чистить нечего.") : tr("You can free up to \(formatSize(total)). Apps create temporary files again.", "Можна вызваліць да \(formatSize(total)). Часовыя файлы праграмы створаць зноў.", "Можно освободить до \(formatSize(total)). Временные файлы программы создадут снова.")
-    report.notice = tr("Without caches of open apps and projects built in the last day. \(appName) does not touch the Trash.", "Без кэшу адкрытых праграм і без праектаў, якія збіралі за апошнія суткі. Сметніцу \(appName) не чапае.", "Без кэша открытых программ и без проектов, которые собирали за последние сутки. Корзину \(appName) не трогает.")
+    report.verdict = total == 0 ? tr("Nothing to clean.", "Ачышчаць няма чаго.", "Чистить нечего.") : tr("You can free up to \(formatSize(total)).", "Можна вызваліць да \(formatSize(total)).", "Можно освободить до \(formatSize(total)).")
+    report.notice = tr("Caches of open apps are not included.", "Кэш адкрытых праграм не ўлічаны.", "Кэш открытых программ не учтён.")
     return report
 }
 
@@ -328,8 +328,8 @@ func collectDownloads() -> Report {
     let counted = old.filter { protectingKeys($0.path, in: excluded).isEmpty }
     let days = Int(oldDownloadAge / 86400)
     report.verdict = counted.isEmpty
-        ? tr("Nothing has been unused for over \(days) days.", "Нічога не ляжыць без справы больш за \(days) дзён.", "Ничего не лежит без дела больше \(days) дней.")
-        : tr("You have not opened \(plural(counted.count, "file", "files")) for over \(days) days. Delete the ones you do not need to free up to \(formatSize(counted.map(\.size).reduce(0, +))).", "\(count(counted.count, "файл", "файлы", "файлаў")) вы не адкрывалі больш за \(days) дзён. Калі выдаліць непатрэбныя, вызваліцца да \(formatSize(counted.map(\.size).reduce(0, +))).", "\(count(counted.count, "файл", "файла", "файлов")) вы не открывали больше \(days) дней. Если удалить ненужные, освободится до \(formatSize(counted.map(\.size).reduce(0, +))).")
+        ? tr("There are no old files.", "Старых файлаў няма.", "Старых файлов нет.")
+        : tr("You have not opened \(plural(counted.count, "file", "files")) for over \(days) days. You can free up to \(formatSize(counted.map(\.size).reduce(0, +))).", "\(count(counted.count, "файл", "файлы", "файлаў")) вы не адкрывалі больш за \(days) дзён. Можна вызваліць да \(formatSize(counted.map(\.size).reduce(0, +))).", "\(count(counted.count, "файл", "файла", "файлов")) вы не открывали больше \(days) дней. Можно освободить до \(formatSize(counted.map(\.size).reduce(0, +))).")
     report.rows = old.map {
         Row(
             title: ($0.path as NSString).lastPathComponent, detail: tr("not opened for \(formatAge($0.used))", "не адкрывалі \(formatAge($0.used))", "не открывали \(formatAge($0.used))"),
@@ -355,14 +355,14 @@ func collectLargeFiles() -> Report {
     let counted = files.filter { protectingKeys($0.path, in: excluded).isEmpty }
     report.verdict = counted.isEmpty
         ? tr("There are no very large files.", "Вельмі вялікіх файлаў няма.", "Очень больших файлов нет.")
-        : tr("\(plural(counted.count, "file takes", "files take")) \(formatSize(counted.map(\.size).reduce(0, +))). Delete only your own files: movies, recordings, archives. Leave the files in the Library folder, apps need them.", "\(count(counted.count, "файл займае", "файлы займаюць", "файлаў займаюць")) \(formatSize(counted.map(\.size).reduce(0, +))). Выдаляйце толькі свае файлы: фільмы, запісы, архівы. Файлы з папкі Library не чапайце, яны патрэбныя праграмам.", "\(count(counted.count, "файл занимает", "файла занимают", "файлов занимают")) \(formatSize(counted.map(\.size).reduce(0, +))). Удаляйте только свои файлы: фильмы, записи, архивы. Файлы из папки Library не трогайте, они нужны программам.")
+        : tr("\(plural(counted.count, "file takes", "files take")) \(formatSize(counted.map(\.size).reduce(0, +))). Delete only your own and leave the Library folder alone.", "\(count(counted.count, "файл займае", "файлы займаюць", "файлаў займаюць")) \(formatSize(counted.map(\.size).reduce(0, +))). Выдаляйце толькі свае, папку Library не чапайце.", "\(count(counted.count, "файл занимает", "файла занимают", "файлов занимают")) \(formatSize(counted.map(\.size).reduce(0, +))). Удаляйте только свои, папку Library не трогайте.")
     report.rows = files.map {
         Row(
             title: ($0.path as NSString).lastPathComponent,
             detail: shortPath(($0.path as NSString).deletingLastPathComponent), value: formatSize($0.size), size: $0.size, keys: [$0.path])
     }
     report.size = counted.map(\.size).reduce(0, +)
-    report.notice = tr("Files over \(formatSize(largeFileSize)) are shown. Hidden folders may hold more.", "Паказаны файлы большыя за \(formatSize(largeFileSize)). У схаваных папках могуць быць яшчэ.", "Показаны файлы больше \(formatSize(largeFileSize)). В скрытых папках могут быть ещё.")
+    report.notice = tr("Only files over \(formatSize(largeFileSize)) are shown. Hidden folders are not checked.", "Паказаны толькі файлы большыя за \(formatSize(largeFileSize)). Схаваныя папкі не правяраюцца.", "Показаны только файлы больше \(formatSize(largeFileSize)). Скрытые папки не проверяются.")
     return report
 }
 
@@ -393,12 +393,12 @@ func collectDocker() -> Report {
     var report = Report()
     let paths = ["/usr/local/bin/docker", "/opt/homebrew/bin/docker"]
     guard let docker = paths.first(where: { FileManager.default.isExecutableFile(atPath: $0) }) else {
-        report.verdict = tr("Docker is not installed, nothing to check.", "Docker не ўсталяваны, правяраць няма чаго.", "Docker не установлен, проверять нечего.")
+        report.verdict = tr("Docker is not installed.", "Docker не ўсталяваны.", "Docker не установлен.")
         return report
     }
     let list = run(docker, ["image", "ls", "--format", "json"], timeout: 20)
     guard list.status == 0 else {
-        report.verdict = tr("Docker is closed. Start it, and \(appName) will show which old images take up space.", "Docker закрыты. Запусціце яго, і \(appName) пакажа, якія старыя вобразы займаюць месца.", "Docker закрыт. Запустите его, и \(appName) покажет, какие старые заготовки программ (образы) занимают место.")
+        report.verdict = tr("Docker is closed. Start it to see old images.", "Docker закрыты. Запусціце яго, каб убачыць старыя вобразы.", "Docker закрыт. Запустите его, чтобы увидеть старые образы.")
         report.isIncomplete = true
         report.state = .unchecked
         if FileManager.default.fileExists(atPath: dockerPath) {
@@ -430,8 +430,8 @@ func collectDocker() -> Report {
     }
     images.sort { $0.0 < $1.0 }
     report.verdict = images.isEmpty
-        ? tr("There are no old images, nothing to clean.", "Старых вобразаў няма, ачышчаць няма чаго.", "Старых образов нет, чистить нечего.")
-        : tr("\(plural(images.count, "image is", "images are")) older than \(Int(oldImageAge / 86400)) days. Docker starts programs from them. You can delete the unused ones if you can download or build them again.", "\(count(images.count, "вобраз старэйшы", "вобразы старэйшыя", "вобразаў старэйшыя")) за \(Int(oldImageAge / 86400)) дзён. Гэта нарыхтоўкі, з якіх Docker запускае праграмы. Непатрэбныя можна выдаліць, калі вы зможаце спампаваць або сабраць іх зноў.", "\(count(images.count, "образ старше", "образа старше", "образов старше")) \(Int(oldImageAge / 86400)) дней. Это заготовки, из которых Docker запускает программы. Неиспользуемые можно удалить, если вы сможете скачать или собрать их снова.")
+        ? tr("There are no old images.", "Старых вобразаў няма.", "Старых образов нет.")
+        : tr("\(plural(images.count, "image is", "images are")) older than \(Int(oldImageAge / 86400)) days. Delete the unused ones only if you can download or build them again.", "\(count(images.count, "вобраз старэйшы", "вобразы старэйшыя", "вобразаў старэйшыя")) за \(Int(oldImageAge / 86400)) дзён. Выдаляйце тыя, што не выкарыстоўваюцца, толькі калі зможаце спампаваць або сабраць іх зноў.", "\(count(images.count, "образ старше", "образа старше", "образов старше")) \(Int(oldImageAge / 86400)) дней. Удаляйте неиспользуемые, только если сможете скачать или собрать их снова.")
     report.rows = images.map(\.1)
     return report
 }
@@ -506,7 +506,7 @@ func collectProcesses() -> Report {
     let loudest = busy.filter { $0.value.contains { $0.load >= greedyLoad } }
         .max { $0.value.map(\.load).reduce(0, +) < $1.value.map(\.load).reduce(0, +) }
     report.verdict = busy.isEmpty
-        ? tr("No app loads the Mac heavily right now.", "Зараз ніводная праграма не нагружае Mac моцна.", "Сейчас ни одна программа не нагружает Mac сильно.")
-        : tr("\(loudest.map { "\($0.key) loads the processor the most" } ?? "\(busy[0].key) uses the most memory"). If the Mac is slow, close the apps that you opened yourself. Leave unfamiliar ones alone.", "\(loudest.map { "Найбольш працэсар нагружае \($0.key)" } ?? "Найбольш памяці займае \(busy[0].key)"). Калі Mac тармозіць, закрыйце праграмы, якія самі адкрывалі. Незнаёмае не чапайце.", "\(loudest.map { "Сильнее всего процессор нагружает \($0.key)" } ?? "Больше всего памяти занимает \(busy[0].key)"). Если Mac тормозит, закройте программы, которые сами открывали. Незнакомое не трогайте.")
+        ? tr("There is no heavy load right now.", "Зараз моцнай нагрузкі няма.", "Сейчас сильной нагрузки нет.")
+        : tr("\(loudest.map { "\($0.key) loads the processor the most" } ?? "\(busy[0].key) uses the most memory"). If the Mac is slow, close the apps you do not need, but leave unfamiliar ones alone.", "\(loudest.map { "Найбольш працэсар нагружае \($0.key)" } ?? "Найбольш памяці займае \(busy[0].key)"). Калі Mac тармозіць, закрыйце лішняе, незнаёмае не чапайце.", "\(loudest.map { "Сильнее всего процессор нагружает \($0.key)" } ?? "Больше всего памяти занимает \(busy[0].key)"). Если Mac тормозит, закройте лишнее, незнакомое не трогайте.")
     return report
 }

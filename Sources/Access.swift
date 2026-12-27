@@ -97,14 +97,14 @@ enum Access: String, CaseIterable, Identifiable {
     /** Explains what the permission gives to the user. */
     var reason: String {
         switch self {
-        case .downloads: return tr("\(appName) will find files you have not opened for a long time and show how much space they take. It deletes nothing there.", "\(appName) знойдзе файлы, якія вы даўно не адкрывалі, і пакажа, колькі месца яны займаюць. Адтуль ён нічога не выдаляе.", "\(appName) найдёт файлы, которые вы давно не открывали, и покажет, сколько места они занимают. Оттуда он ничего не удаляет.")
-        case .localNetwork: return tr("\(appName) will check the router and tell whether the Wi-Fi or the provider is slow.", "\(appName) праверыць роўтар і падкажа, што тармозіць: Wi-Fi ці правайдар.", "\(appName) проверит роутер и подскажет, что тормозит: Wi-Fi или провайдер.")
-        case .location: return tr("macOS shows it only with access to your location. \(appName) does not read the location itself.", "macOS паказвае яго толькі з доступам да геалакацыі. Само месцазнаходжанне \(appName) не чытае.", "macOS показывает его только с доступом к геолокации. Само местоположение \(appName) не читает.")
-        case .startup: return tr("\(appName) will show what opens at login. macOS will ask about controlling System Events, but \(appName) only reads the list.", "\(appName) пакажа, што адкрываецца пры ўваходзе. macOS спытае пра кіраванне System Events, але \(appName) толькі прачытае спіс.", "\(appName) покажет, что открывается при входе. macOS спросит про управление System Events, но \(appName) только прочитает список.")
+        case .downloads: return tr("\(appName) will show files you have not opened for a long time.", "\(appName) пакажа файлы, якія вы даўно не адкрывалі.", "\(appName) покажет файлы, которые вы давно не открывали.")
+        case .localNetwork: return tr("\(appName) will tell whether the Wi-Fi or the provider is slow.", "\(appName) падкажа, што тармозіць: Wi-Fi ці правайдар.", "\(appName) подскажет, что тормозит: Wi-Fi или провайдер.")
+        case .location: return tr("macOS shows it only with access to your location.", "macOS паказвае яго толькі з доступам да геалакацыі.", "macOS показывает его только с доступом к геолокации.")
+        case .startup: return tr("\(appName) will show what opens at login.", "\(appName) пакажа, што адкрываецца пры ўваходзе.", "\(appName) покажет, что открывается при входе.")
         case .chrome, .safari:
             let name = self == .chrome ? "Chrome" : "Safari"
-            return tr("\(appName) will show how many tabs are open and taking memory. macOS will ask about controlling \(name), but \(appName) only counts the tabs.", "\(appName) пакажа, колькі ўкладак адкрыта і займае памяць. macOS спытае пра кіраванне \(name), але \(appName) толькі палічыць укладкі.", "\(appName) покажет, сколько вкладок открыто и занимает память. macOS спросит про управление \(name), но \(appName) только посчитает вкладки.")
-        case .disk: return tr("\(appName) will show how much space Messages and Mail attachments take. Turn on \(appName) in the list that opens, then come back here.", "\(appName) пакажа, колькі месца займаюць укладанні «Паведамленняў» і «Пошты». Уключыце \(appName) у спісе, які адкрыецца, і вярніцеся сюды.", "\(appName) покажет, сколько места занимают вложения «Сообщений» и «Почты». Включите \(appName) в списке, который откроется, и вернитесь сюда.")
+            return tr("\(appName) will show how many tabs are open in \(name).", "\(appName) пакажа, колькі ўкладак адкрыта ў \(name).", "\(appName) покажет, сколько вкладок открыто в \(name).")
+        case .disk: return tr("Needed for a full check. Turn on \(appName) in the list, then come back here.", "Патрэбны для поўнай праверкі. Уключыце \(appName) у спісе і вярніцеся сюды.", "Нужен для полной проверки. Включите \(appName) в списке и вернитесь сюда.")
         }
     }
 
@@ -210,7 +210,7 @@ struct AccessView: View {
                 Text(needsRestart ? tr("Turned on \(appName)? Restart it to apply the access.", "Уключылі \(appName)? Перазапусціце яго, каб доступ запрацаваў.", "Включили \(appName)? Перезапустите его, чтобы доступ заработал.") : access.reason)
                     .typography(14).foregroundStyle(Palette.muted)
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(minHeight: 60, alignment: .top)
+                    .frame(minHeight: 40, alignment: .top)
             }
             HStack(spacing: 8) {
                 Button(label, action: needsRestart ? model.restart : model.requestAccess)
