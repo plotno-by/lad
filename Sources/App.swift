@@ -543,7 +543,7 @@ struct LadApp: App {
             .frame(minWidth: 560, minHeight: 480)
             .modifier(Questions(model: model))
             .sheet(isPresented: .constant(model.needsAgreement)) {
-                AgreementView(model: model).frame(width: 512, height: 448).preferredColorScheme(.dark).interactiveDismissDisabled()
+                AgreementView(model: model).frame(width: 448, height: 624).preferredColorScheme(.dark).interactiveDismissDisabled()
             }
         }
         .windowStyle(.hiddenTitleBar)

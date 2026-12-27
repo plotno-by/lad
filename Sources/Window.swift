@@ -18,7 +18,7 @@ enum Palette {
     static let hover = pair(0x0A0A0A, 0x262626, 0.05, 0.6)
     static let selected = pair(0x0A0A0A, 0x262626, 0.05, 1)
     static let warning = pair(0xC10007, 0xFF6467)
-    static let changes = pair(0xD08700, 0xD08700)
+    static let changes = pair(0xF0B100, 0xF0B100)
     static let changesText = pair(0x0A0A0A, 0x0A0A0A)
     static let good = pair(0x497D00, 0x9AE600)
     static let cleanable = pair(0x9AE600, 0x9AE600)
@@ -187,22 +187,22 @@ extension Model {
 /** Page of the source code. */
 let sourceUrl = URL(string: "https://github.com/plotno-by/lad")!
 
-/** Strip at the end of the window with the author, the version, the languages and the source code. */
+/** Strip at the end of the window with the author, the version, the source code and the languages. */
 struct WindowFooter: View {
     @ObservedObject var model: Model
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 16) {
-                Text("by Plotno").typography(14, .semibold)
+                StudioLink().typography(12).foregroundStyle(Palette.muted)
                 Text(tr("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")", "Версія \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")", "Версия \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")"))
                     .typography(12).foregroundStyle(Palette.muted)
-                Spacer(minLength: 0)
-                LanguageButtons(model: model)
                 Link(destination: sourceUrl) {
-                    Text("GitHub").typography(14, .medium).underline().foregroundStyle(Palette.text)
+                    Text("GitHub").typography(12).underline().foregroundStyle(Palette.muted)
                 }
                 .buttonStyle(.plain)
+                Spacer(minLength: 0)
+                LanguageButtons(model: model)
             }
             Text(tr("The app is free and open source, so anyone can verify that it is safe.", "Праграма распаўсюджваецца бясплатна і з адкрытым зыходным кодам, каб кожны мог пераканацца ў яе бяспецы.", "Программа распространяется бесплатно и с открытым исходным кодом, чтобы любой мог убедиться в её безопасности."))
                 .typography(12).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
@@ -216,20 +216,37 @@ struct WindowFooter: View {
     }
 }
 
-/** Button of the products, filled when it is the main one. */
+/** Content that knows whether the pointer is over it. */
+struct Hover<Content: View>: View {
+    @ViewBuilder let content: (Bool) -> Content
+    private var isHovered = State(initialValue: false)
+
+    init(@ViewBuilder content: @escaping (Bool) -> Content) {
+        self.content = content
+    }
+
+    var body: some View {
+        content(isHovered.wrappedValue).onHover { isHovered.wrappedValue = $0 }
+    }
+}
+
+/** Button of the products: filled when it is the main one, without a border when it is quiet. */
 struct ControlStyle: ButtonStyle {
     var isMain = false
+    var isQuiet = false
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .typography(14, isMain ? .semibold : .medium).lineLimit(1).fixedSize()
-            .foregroundStyle(isMain ? Palette.background : Palette.text)
-            .padding(.horizontal, 12)
-            .frame(height: 36)
-            .background(isMain ? Palette.text : Palette.card, in: RoundedRectangle(cornerRadius: 8))
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(isMain ? Palette.text : Palette.control))
-            .opacity(configuration.isPressed ? 0.7 : 1)
-            .contentShape(Rectangle())
+        Hover { isHovered in
+            configuration.label
+                .typography(14, isMain ? .semibold : .medium).lineLimit(1).fixedSize()
+                .foregroundStyle(isMain ? Palette.background : isQuiet && !isHovered ? Palette.muted : Palette.text)
+                .padding(.horizontal, 12)
+                .frame(height: 36)
+                .background(isMain ? Palette.text : !isQuiet ? Palette.card : isHovered ? Palette.hover : Color.clear, in: RoundedRectangle(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(isMain ? Palette.text : isQuiet ? Color.clear : Palette.control))
+                .opacity(configuration.isPressed ? 0.7 : 1)
+                .contentShape(Rectangle())
+        }
     }
 }
 

@@ -1,5 +1,7 @@
 /**
  * @see https://developer.apple.com/documentation/foundation/jsondecoder
+ * @see https://developer.apple.com/documentation/swiftui/view/scrollindicatorsflash(onappear:)
+ * @see https://developer.apple.com/documentation/swiftui/view/accessibilitylabel(_:)
  * @see https://developer.apple.com/documentation/swiftui/view/interactivedismissdisabled(_:)
  */
 import SwiftUI
@@ -41,11 +43,13 @@ struct Agreement: Decodable {
         UserDefaults.standard.integer(forKey: "agreement")
     }
 
-    /** Day of the version in the current language. */
+    /** Day of the version in the current language, written as on the legal pages of the products. */
     var day: String {
+        let locale = Language.current == .en ? Locale(identifier: "en_GB") : Language.current.locale
         let style = Date.ISO8601FormatStyle().year().month().day()
         return (try? Date(date, strategy: style))
-            .map { $0.formatted(Date.FormatStyle(date: .long, time: .omitted, locale: Language.current.locale, timeZone: .gmt)) } ?? date
+            .map { $0.formatted(Date.FormatStyle(date: .long, time: .omitted, locale: locale, timeZone: .gmt)) }?
+            .replacingOccurrences(of: "\\sг\\.$", with: " года", options: .regularExpression) ?? date
     }
 }
 
@@ -60,31 +64,32 @@ struct AgreementView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 16) {
-                Text("by Plotno").typography(12).foregroundStyle(Palette.muted)
-                Spacer(minLength: 0)
-                LanguageButtons(model: model)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(isUpdate ? tr("The agreement has changed", "Пагадненне змянілася", "Соглашение изменилось") : tr("User agreement", "Карыстальніцкае пагадненне", "Пользовательское соглашение"))
+                    .typography(18, .semibold).accessibilityAddTraits(.isHeader)
+                HStack(spacing: 0) {
+                    StudioLink()
+                    Text(tr(" · Version \(agreement.version), effective from \(agreement.day)", " · Версія \(agreement.version), дзейнічае з \(agreement.day)", " · Версия \(agreement.version), действует с \(agreement.day)"))
+                }
+                    .typography(12).foregroundStyle(Palette.muted)
             }
-            .padding(.horizontal, 24).padding(.top, 20)
-            Text(isUpdate ? tr("The agreement has changed", "Пагадненне змянілася", "Соглашение изменилось") : tr("User agreement", "Карыстальніцкае пагадненне", "Пользовательское соглашение"))
-                .typography(24, .semibold).padding(.horizontal, 24).padding(.top, 16)
-            Text(tr("Version \(agreement.version), \(agreement.day)", "Версія \(agreement.version), \(agreement.day)", "Версия \(agreement.version), \(agreement.day)"))
-                .typography(12).foregroundStyle(Palette.muted).padding(.horizontal, 24).padding(.top, 4).padding(.bottom, 16)
+            .padding(.horizontal, 24).padding(.top, 24).padding(.bottom, 20)
             Palette.border.frame(height: 1)
             if isWhole {
                 text
             } else {
-                ScrollView { text }
+                ScrollView { text }.scrollIndicatorsFlash(onAppear: true)
             }
             Palette.border.frame(height: 1)
             HStack(spacing: 8) {
-                Spacer()
-                Button(tr("Quit", "Выйсці", "Выйти")) { NSApp.terminate(nil) }
-                    .buttonStyle(ControlStyle()).keyboardShortcut(.cancelAction)
                 Button(tr("I agree", "Згодны", "Согласен"), action: model.acceptAgreement)
                     .buttonStyle(ControlStyle(isMain: true)).keyboardShortcut(.return, modifiers: .command)
+                Button(tr("Quit", "Выйсці", "Выйти")) { NSApp.terminate(nil) }
+                    .buttonStyle(ControlStyle(isQuiet: true)).keyboardShortcut(.cancelAction)
+                Spacer(minLength: 16)
+                LanguageButtons(model: model)
             }
-            .padding(.horizontal, 24).padding(.vertical, 16)
+            .padding(.horizontal, 24).padding(.top, 16).padding(.bottom, 24)
         }
         .foregroundStyle(Palette.text)
         .background(Palette.card)
@@ -94,66 +99,109 @@ struct AgreementView: View {
         accepted > 0
     }
 
-    /** Changes since the accepted version, then the agreement. */
+    /** Changes since the accepted version, then the sections with the first one emphasized. */
     private var text: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: 0) {
             if isUpdate {
                 changes
             }
-            ForEach(agreement.sections.indices, id: \.self) { index in
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(agreement.sections[index].title.text).typography(14, .semibold)
-                    ForEach(agreement.sections[index].text.text.components(separatedBy: "\n"), id: \.self) { paragraph in
-                        Text(paragraph).typography(14).fixedSize(horizontal: false, vertical: true)
-                    }
+            VStack(alignment: .leading, spacing: 20) {
+                ForEach(agreement.sections.indices, id: \.self) { index in
+                    section(index)
+                }
+            }
+            .padding(.horizontal, 24).padding(.vertical, 32)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /** Draws a section, the first one with a bold first paragraph. */
+    private func section(_ index: Int) -> some View {
+        let isMain = index == 0
+        let paragraphs = agreement.sections[index].text.text.components(separatedBy: "\n")
+        return VStack(alignment: .leading, spacing: 4) {
+            Text(agreement.sections[index].title.text).typography(14, .semibold)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(paragraphs.indices, id: \.self) { position in
+                    Text(paragraphs[position]).typography(14, isMain && position == 0 ? .semibold : .regular)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 24).padding(.vertical, 20)
     }
 
-    /** Differences that the user has not seen, by kind. */
+    /** Differences that the user has not seen, by kind, on a filled strip. */
     private var changes: some View {
         let unseen = agreement.changes.filter { $0.version > accepted }
-        return VStack(alignment: .leading, spacing: 16) {
-            changeList(tr("Pay attention", "Звярніце ўвагу", "Обратите внимание"), unseen.flatMap(\.attention))
-            changeList(tr("Added", "Дададзена", "Добавилось"), unseen.flatMap(\.added))
-            changeList(tr("Removed", "Выдалена", "Удалилось"), unseen.flatMap(\.removed))
+        return VStack(alignment: .leading, spacing: 12) {
+            changeList(tr("Pay attention", "Звярніце ўвагу", "Обратите внимание"), unseen.flatMap(\.attention), symbol: "exclamationmark.triangle.fill")
+            changeList(tr("Added", "Дададзена", "Добавилось"), unseen.flatMap(\.added), symbol: "plus.circle.fill")
+            changeList(tr("Removed", "Выдалена", "Удалилось"), unseen.flatMap(\.removed), symbol: "minus.circle.fill")
         }
+        .padding(.horizontal, 24).padding(.vertical, 20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
         .foregroundStyle(Palette.changesText)
-        .background(Palette.changes, in: RoundedRectangle(cornerRadius: 12))
+        .background(Palette.changes)
     }
 
+    /** Draws the changes of one kind, nothing when there are none. */
     @ViewBuilder
-    private func changeList(_ title: String, _ items: [Phrase]) -> some View {
+    private func changeList(_ title: String, _ items: [Phrase], symbol: String) -> some View {
         if !items.isEmpty {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title).typography(14, .semibold)
-                ForEach(items.indices, id: \.self) { index in
-                    Text(items[index].text).typography(14).fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .top, spacing: 8) {
+                Mark(symbol: symbol, color: Palette.changesText)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title).typography(14, .semibold).accessibilityAddTraits(.isHeader)
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(items.indices, id: \.self) { index in
+                            Text(items[index].text).typography(14).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
                 }
             }
         }
     }
 }
 
-/** Names of the languages, the current one highlighted. */
+/** Name of the studio with a link to its site in the current language. */
+struct StudioLink: View {
+    var body: some View {
+        HStack(spacing: 0) {
+            Text("by ")
+            Link(destination: URL(string: "https://plotno.by" + (Language.current == .en ? "" : "/" + Language.current.rawValue))!) {
+                Text("plotno").underline()
+            }
+            .buttonStyle(.plain)
+        }
+    }
+}
+
+/** Codes of the languages, the current one underlined. */
 struct LanguageButtons: View {
     @ObservedObject var model: Model
 
     var body: some View {
-        HStack(spacing: 16) {
+        HStack(spacing: 12) {
             ForEach(Language.allCases, id: \.self) { language in
+                let isCurrent = model.language == language
                 Button { model.choose(language) } label: {
-                    Text(language.title).typography(14, model.language == language ? .semibold : .medium)
-                        .foregroundStyle(model.language == language ? Palette.text : Palette.muted)
+                    Hover { isHovered in
+                        Text(language.rawValue).typography(12)
+                            .foregroundStyle(isCurrent || isHovered ? Palette.text : Palette.muted)
+                            .overlay(alignment: .bottom) {
+                                (isCurrent ? Palette.text : Color.clear).frame(height: 1)
+                            }
+                            .padding(.vertical, 8)
+                            .contentShape(Rectangle())
+                    }
                 }
                 .buttonStyle(.plain)
-                .accessibilityAddTraits(model.language == language ? .isSelected : [])
+                .accessibilityLabel(language.title)
+                .accessibilityAddTraits(isCurrent ? .isSelected : [])
             }
         }
+        .padding(.vertical, -8)
     }
 }

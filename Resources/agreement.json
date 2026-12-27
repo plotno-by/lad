@@ -4,6 +4,18 @@
   "sections": [
     {
       "title": {
+        "en": "The cleaning deletes files forever",
+        "be": "Ачыстка выдаляе файлы назаўсёды",
+        "ru": "Очистка удаляет файлы навсегда"
+      },
+      "text": {
+        "en": "They do not go to the Trash, and Lad cannot restore them.\nThe cleaning deletes app caches, old builds of projects, package caches, temporary Xcode files and app logs.\n“Clean now” shows what will be deleted and asks you first. The automatic cleaning deletes without asking. It is off until you turn it on.\nExclude everything that you want to keep, and have a backup of important files.",
+        "be": "Яны не трапляюць у Сметніцу, і аднавіць іх Lad не можа.\nВыдаляюцца кэш праграм, старыя зборкі праектаў, кэш пакетаў, часовыя файлы Xcode і журналы праграм.\n«Ачысціць зараз» паказвае, што выдаліцца, і спачатку пытаецца. Аўтаачыстка выдаляе без пытанняў. Яна выключана, пакуль вы яе не ўключыце.\nДадайце ў выключэнні ўсё, што хочаце пакінуць, і майце рэзервовую копію важных файлаў.",
+        "ru": "Они не попадают в Корзину, и восстановить их Lad не может.\nУдаляются кэш программ, старые сборки проектов, кэш пакетов, временные файлы Xcode и журналы программ.\n«Очистить сейчас» показывает, что удалится, и сначала спрашивает. Автоочистка удаляет без вопросов. Она выключена, пока вы её не включите.\nДобавьте в исключения всё, что хотите оставить, и имейте резервную копию важных файлов."
+      }
+    },
+    {
+      "title": {
         "en": "The app",
         "be": "Праграма",
         "ru": "Программа"
@@ -12,18 +24,6 @@
         "en": "Lad is free and is in beta, so it may contain errors. The source code is open under the PolyForm Strict 1.0.0 license with additional permissions.",
         "be": "Lad бясплатны і знаходзіцца ў бэта-версіі, таму ў ім могуць быць памылкі. Зыходны код адкрыты паводле ліцэнзіі PolyForm Strict 1.0.0 з дадатковымі дазволамі.",
         "ru": "Lad бесплатен и находится в бета-версии, поэтому в нём могут быть ошибки. Исходный код открыт по лицензии PolyForm Strict 1.0.0 с дополнительными разрешениями."
-      }
-    },
-    {
-      "title": {
-        "en": "What Lad deletes",
-        "be": "Што Lad выдаляе",
-        "ru": "Что Lad удаляет"
-      },
-      "text": {
-        "en": "The cleaning deletes files forever, not to the Trash. It deletes app caches, old builds of projects, package caches, temporary Xcode files and app logs. Lad cannot restore them.\n“Clean now” shows what will be deleted and asks you first. The automatic cleaning deletes without asking. It is off until you turn it on.\nExclude everything that you want to keep, and have a backup of important files.",
-        "be": "Ачыстка выдаляе файлы назаўсёды, а не ў Сметніцу. Яна выдаляе кэш праграм, старыя зборкі праектаў, кэш пакетаў, часовыя файлы Xcode і журналы праграм. Аднавіць іх Lad не можа.\n«Ачысціць зараз» паказвае, што выдаліцца, і спачатку пытаецца. Аўтаачыстка выдаляе без пытанняў. Яна выключана, пакуль вы яе не ўключыце.\nДадайце ў выключэнні ўсё, што хочаце пакінуць, і майце рэзервовую копію важных файлаў.",
-        "ru": "Очистка удаляет файлы навсегда, а не в Корзину. Она удаляет кэш программ, старые сборки проектов, кэш пакетов, временные файлы Xcode и журналы программ. Восстановить их Lad не может.\n«Очистить сейчас» показывает, что удалится, и сначала спрашивает. Автоочистка удаляет без вопросов. Она выключена, пока вы её не включите.\nДобавьте в исключения всё, что хотите оставить, и имейте резервную копию важных файлов."
       }
     },
     {
@@ -58,7 +58,7 @@
       },
       "text": {
         "en": "Lad is provided “as is”. Its advice may be wrong, and it does not replace an antivirus. You decide what to delete. To the extent that the law allows, we are not liable for lost data and other losses from the use of Lad.",
-        "be": "Lad прадастаўляецца «як ёсць». Яго парады могуць быць памылковымі, і антывірус ён не замяняе. Што выдаляць, вырашаеце вы. У межах, дазволеных законам, мы не адказваем за страту даных і іншыя страты ад выкарыстання Lad.",
+        "be": "Lad прадастаўляецца «як ёсць». Яго парады могуць быць памылковымі, і антывірус ён не замяняе. Што выдаляць, вырашаеце вы. У межах, дазволеных законам, мы не адказваем за страту даных і іншую шкоду ад выкарыстання Lad.",
         "ru": "Lad предоставляется «как есть». Его советы могут быть ошибочными, и антивирус он не заменяет. Что удалять, решаете вы. В пределах, разрешённых законом, мы не отвечаем за потерю данных и другие убытки от использования Lad."
       }
     },
@@ -70,7 +70,7 @@
       },
       "text": {
         "en": "When the agreement changes, Lad shows what has changed and does not work until you agree to the new version. Write to us at github.com/plotno-by/lad/issues. Everyone can see the messages there, so do not include personal data.",
-        "be": "Калі пагадненне зменіцца, Lad пакажа, што змянілася, і не будзе працаваць, пакуль вы не згодныя з новай версіяй. Пішыце нам на github.com/plotno-by/lad/issues. Звароты там бачныя ўсім, таму не ўстаўляйце асабістыя даныя.",
+        "be": "Калі пагадненне зменіцца, Lad пакажа, што змянілася, і не будзе працаваць, пакуль вы не згадзіцеся з новай версіяй. Пішыце нам на github.com/plotno-by/lad/issues. Звароты там бачныя ўсім, таму не ўстаўляйце асабістыя даныя.",
         "ru": "Когда соглашение изменится, Lad покажет, что поменялось, и не будет работать, пока вы не согласитесь с новой версией. Пишите нам на github.com/plotno-by/lad/issues. Обращения там видны всем, поэтому не вставляйте личные данные."
       }
     }
