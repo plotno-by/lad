@@ -758,7 +758,25 @@ struct SectionView: View {
 
     /** Tells whether the section has more to show than its state. */
     private var hasDetails: Bool {
-        !isWaiting && (!rows.isEmpty || report?.advice != nil || report?.tip != nil || report?.notice != nil)
+        !isWaiting && ((kind.isFixed && intro != nil) || !rows.isEmpty || report?.advice != nil || report?.tip != nil || report?.notice != nil)
+    }
+
+    /** Text shown until the first check, nil after it starts. */
+    private var intro: String? {
+        report == nil && !isWaiting ? kind.introPhrase?.text : nil
+    }
+
+    /** Extra space between the rows and the text next to them in a section that is always open. */
+    private var textGap: CGFloat {
+        kind.isFixed && !rows.isEmpty ? 4 : 0
+    }
+
+    /** Space under the details, smaller when the last line holds a button. */
+    private var bottomPadding: CGFloat {
+        guard kind.isFixed else {
+            return 16
+        }
+        return !rows.isEmpty && report?.access != nil && report?.notice == nil ? 12 : 20
     }
 
     /** Tells whether a click opens and closes the section. */
@@ -808,11 +826,11 @@ struct SectionView: View {
                         chevron
                     }
                 }
-                if report == nil, !isWaiting, let intro = kind.introPhrase?.text {
-                    Text(intro).typography(12).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                if !kind.isFixed, let intro {
+                    introText(intro)
                 }
             }
-            .padding(.vertical, 4)
+            .padding(.vertical, kind.isFixed ? 8 : 4)
             if !isWaiting, rows.isEmpty, let access = report?.access {
                 accessButton(access)
             }
@@ -825,8 +843,8 @@ struct SectionView: View {
             }
         }
         .padding(.horizontal, 20)
-        .padding(.vertical, 8)
-        .frame(minHeight: 52)
+        .padding(.vertical, kind.isFixed ? 12 : 8)
+        .frame(minHeight: kind.isFixed ? 60 : 52)
         .background(folds && isHovered.wrappedValue ? Palette.hover : .clear)
         .contentShape(Rectangle())
         .onHover { isHovered.wrappedValue = $0 }
@@ -835,6 +853,11 @@ struct SectionView: View {
                 toggle()
             }
         }
+    }
+
+    /** Draws the text shown until the first check. */
+    private func introText(_ text: String) -> some View {
+        Text(text).typography(12).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
     }
 
     /** Button that points right when the section is closed and down when it is open. */
@@ -855,8 +878,12 @@ struct SectionView: View {
 
     private var details: some View {
         VStack(alignment: .leading, spacing: 12) {
+            if kind.isFixed, let intro {
+                introText(intro)
+            }
             if let advice = report?.advice {
                 Text(advice).typography(14).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, textGap)
             }
             if let tip = report?.tip {
                 Tip(text: tip).padding(.bottom, rows.isEmpty ? 0 : 4)
@@ -871,16 +898,18 @@ struct SectionView: View {
                 HStack(spacing: 16) {
                     Text(access.gap).typography(14).foregroundStyle(Palette.muted)
                         .fixedSize(horizontal: false, vertical: true)
+                        .padding(.vertical, kind.isFixed ? 8 : 0)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     accessButton(access)
                 }
             }
             if let notice = report?.notice {
                 Text(notice).typography(14).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, textGap)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(EdgeInsets(top: kind.isFixed ? -4 : 8, leading: 20, bottom: 16, trailing: 20))
+        .padding(EdgeInsets(top: kind.isFixed ? 0 : 8, leading: 20, bottom: bottomPadding, trailing: 20))
     }
 
     /** Button that excludes a row from the cleaning or returns it. */
