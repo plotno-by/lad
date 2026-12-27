@@ -277,10 +277,10 @@ func collectWifi() -> Report {
         .band6GHz: tr("6 GHz", "6 ГГц", "6 ГГц"),
     ]
     if let band = bands[channel.channelBand] {
-        report.rows.append(Row(title: tr("Wi-Fi band", "Дыяпазон Wi-Fi", "Диапазон Wi-Fi"), value: band))
+        report.rows.append(Row(title: tr("Band", "Дыяпазон", "Диапазон"), value: band))
     }
     report.rows.append(
-        Row(title: tr("Wi-Fi speed", "Хуткасць Wi-Fi", "Скорость Wi-Fi"), value: tr("\(Int(wifi.transmitRate())) Mbps", "\(Int(wifi.transmitRate())) Мбіт/с", "\(Int(wifi.transmitRate())) Мбит/с")))
+        Row(title: tr("Speed", "Хуткасць", "Скорость"), value: tr("\(Int(wifi.transmitRate())) Mbps", "\(Int(wifi.transmitRate())) Мбіт/с", "\(Int(wifi.transmitRate())) Мбит/с")))
     return report
 }
 
