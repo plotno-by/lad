@@ -82,7 +82,7 @@ struct UpdateMessage: View {
             }
             .padding(.top, 4)
         case .latest:
-            Text("\(appName) \(Version.current?.text ?? "")").typography(14).foregroundStyle(Palette.muted)
+            Note(text: "\(appName) \(Version.current?.text ?? "")")
         case .downloading(let percent):
             Palette.border.frame(height: 4)
                 .overlay(alignment: .leading) { Palette.text.frame(width: 288 * Double(percent) / 100) }
@@ -92,7 +92,7 @@ struct UpdateMessage: View {
                 .accessibilityLabel(title)
                 .accessibilityValue(formatPercent(percent))
         case .failed(_, let failure):
-            Text(reason(failure)).typography(14).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+            Note(text: reason(failure))
         case .checking, .installing:
             EmptyView()
         }
@@ -100,7 +100,7 @@ struct UpdateMessage: View {
 
     private func version(_ name: String, _ version: Version?, _ weight: Font.Weight) -> some View {
         HStack(spacing: 16) {
-            Text(name).typography(14).foregroundStyle(Palette.muted)
+            Note(text: name)
             Spacer(minLength: 0)
             Text(version?.text ?? "").typography(14, weight).monospacedDigit().textSelection(.enabled)
         }

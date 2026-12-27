@@ -14,8 +14,7 @@ struct WindowFooter: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 16) {
                 StudioLink().typography(12).foregroundStyle(Palette.muted)
-                Text(tr("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")", "Версія \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")", "Версия \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")"))
-                    .typography(12).foregroundStyle(Palette.muted)
+                Note(text: tr("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")", "Версія \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")", "Версия \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")"), size: 12)
                 Link(destination: sourceUrl) {
                     Text("GitHub").typography(12).underline().foregroundStyle(Palette.muted)
                 }
@@ -23,8 +22,7 @@ struct WindowFooter: View {
                 Spacer(minLength: 0)
                 LanguageButtons(model: model)
             }
-            Text(tr("The app is free and open source, so anyone can verify that it is safe.", "Праграма распаўсюджваецца бясплатна і з адкрытым зыходным кодам, каб кожны мог пераканацца ў яе бяспецы.", "Программа распространяется бесплатно и с открытым исходным кодом, чтобы любой мог убедиться в её безопасности."))
-                .typography(12).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+            Note(text: tr("The app is free and open source, so anyone can verify that it is safe.", "Праграма распаўсюджваецца бясплатна і з адкрытым зыходным кодам, каб кожны мог пераканацца ў яе бяспецы.", "Программа распространяется бесплатно и с открытым исходным кодом, чтобы любой мог убедиться в её безопасности."), size: 12)
         }
         .foregroundStyle(Palette.text)
         .padding(.horizontal, 44)

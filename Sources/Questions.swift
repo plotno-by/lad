@@ -13,7 +13,7 @@ struct QuestionView: View {
         VStack(alignment: .leading, spacing: 24) {
             VStack(alignment: .leading, spacing: 8) {
                 Text(title).typography(18, .semibold).accessibilityAddTraits(.isHeader)
-                Text(message).typography(14).foregroundStyle(Palette.muted)
+                Note(text: message)
             }
             .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {

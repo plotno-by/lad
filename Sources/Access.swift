@@ -207,9 +207,7 @@ struct AccessView: View {
         VStack(alignment: .leading, spacing: 24) {
             VStack(alignment: .leading, spacing: 8) {
                 Text(access.title).typography(18, .semibold).accessibilityAddTraits(.isHeader)
-                Text(needsRestart ? tr("Turned on \(appName)? Restart it to apply the access.", "Уключылі \(appName)? Перазапусціце яго, каб доступ запрацаваў.", "Включили \(appName)? Перезапустите его, чтобы доступ заработал.") : access.reason)
-                    .typography(14).foregroundStyle(Palette.muted)
-                    .fixedSize(horizontal: false, vertical: true)
+                Note(text: needsRestart ? tr("Turned on \(appName)? Restart it to apply the access.", "Уключылі \(appName)? Перазапусціце яго, каб доступ запрацаваў.", "Включили \(appName)? Перезапустите его, чтобы доступ заработал.") : access.reason)
                     .frame(minHeight: 40, alignment: .top)
             }
             HStack(spacing: 8) {
@@ -219,8 +217,7 @@ struct AccessView: View {
                     .buttonStyle(ControlStyle(isQuiet: true))
                 Spacer(minLength: 16)
                 if model.stepCount > 1 {
-                    Text(tr("Step \(number) of \(model.stepCount)", "Крок \(number) з \(model.stepCount)", "Шаг \(number) из \(model.stepCount)"))
-                        .typography(12).foregroundStyle(Palette.muted)
+                    Note(text: tr("Step \(number) of \(model.stepCount)", "Крок \(number) з \(model.stepCount)", "Шаг \(number) из \(model.stepCount)"), size: 12)
                 }
             }
             .disabled(model.isRequesting)

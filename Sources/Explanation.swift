@@ -57,8 +57,8 @@ struct ExplanationView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(explanation.process.about.text).typography(14).accessibilityFocused($isFocused)
-            Text(explanation.process.reason.text).typography(14).foregroundStyle(Palette.muted)
-            Text(explanation.process.advice.text).typography(14).foregroundStyle(Palette.muted)
+            Note(text: explanation.process.reason.text)
+            Note(text: explanation.process.advice.text)
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(16)
