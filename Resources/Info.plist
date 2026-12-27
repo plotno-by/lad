@@ -9,12 +9,11 @@
 <key>CFBundleExecutable</key><string>Lad</string>
 <key>CFBundleIconFile</key><string>icon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.1.0</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleShortVersionString</key><string>0.1.1</string>
+<key>CFBundleVersion</key><string>2</string>
 <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSHighResolutionCapable</key><true/>
-<key>ATSApplicationFontsPath</key><string>.</string>
 <key>NSLocationWhenInUseUsageDescription</key><string>macOS gives the name of the Wi-Fi network only with this permission. Lad does not read the location itself.</string>
 <key>NSLocalNetworkUsageDescription</key><string>Lad measures how fast the router answers.</string>
 <key>NSDownloadsFolderUsageDescription</key><string>Lad shows which files have been in Downloads for a long time. It deletes nothing there.</string>

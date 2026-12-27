@@ -43,9 +43,29 @@ enum Palette {
 /** Height of the window header. */
 let headerHeight = 44.0
 
-/** Returns the font of the products. */
-func brandFont(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-    .custom("Commissioner", size: size).weight(weight)
+/** Font file of the products, read from the app itself. */
+private let brandDescriptor: CTFontDescriptor? = Bundle.main.url(forResource: "Commissioner", withExtension: "ttf")
+    .flatMap { CTFontManagerCreateFontDescriptorsFromURL($0 as CFURL) as? [CTFontDescriptor] }?.first
+
+/** Identifier of the weight axis of a variable font. */
+private let weightAxis = 0x7767_6874
+
+/** Positions of the used weights on the weight axis. */
+private let weightValues: [Font.Weight: CGFloat] = [.regular: 400, .medium: 500, .semibold: 600, .bold: 700]
+
+/**
+ * Returns the font of the products.
+ *
+ * - takes the font from the file of the app
+ * - sets the weight on the axis of the font
+ * - returns the system font when the file is missing
+ */
+func brandFont(_ size: CGFloat, _ weight: Font.Weight = .regular) -> CTFont {
+    guard let brandDescriptor else {
+        return NSFont.systemFont(ofSize: size)
+    }
+    let descriptor = CTFontDescriptorCreateCopyWithVariation(brandDescriptor, weightAxis as CFNumber, weightValues[weight] ?? 400)
+    return CTFontCreateWithFontDescriptor(descriptor, size, nil)
 }
 
 /** Line heights of the Tailwind text sizes. */
@@ -54,9 +74,9 @@ private let lineHeights: [CGFloat: CGFloat] = [12: 16, 14: 20, 18: 28, 24: 32]
 extension View {
     /** Sets a text size of Tailwind together with its line height. */
     func typography(_ size: CGFloat, _ weight: Font.Weight = .regular) -> some View {
-        let font = NSFont(name: "Commissioner", size: size) ?? .systemFont(ofSize: size)
+        let font = brandFont(size, weight)
         let gap = max(0, (lineHeights[size] ?? size) - NSLayoutManager().defaultLineHeight(for: font))
-        return self.font(brandFont(size, weight)).lineSpacing(gap).padding(.vertical, gap / 2)
+        return self.font(Font(font)).lineSpacing(gap).padding(.vertical, gap / 2)
     }
 }
 
@@ -103,20 +123,14 @@ struct WindowHeader: View {
         HStack(spacing: 8) {
             Text(appName).font(.system(size: 14, weight: .bold)).foregroundStyle(Palette.windowTitle).lineLimit(1)
             Spacer(minLength: 8)
-            Menu {
-                ForEach(Schedule.allCases, id: \.self) { rule in
-                    Toggle(rule.title, isOn: Binding(get: { model.schedule == rule }, set: { _ in model.choose(rule) }))
-                }
-            } label: {
+            Button { model.isChoosingRule.toggle() } label: {
                 HStack(spacing: 8) {
                     Text(model.schedule.label)
                     Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.muted)
                 }
             }
-            .menuStyle(.button)
-            .menuIndicator(.hidden)
             .buttonStyle(ControlStyle())
-            .fixedSize()
+            .anchorPreference(key: MenuAnchor.self, value: .bounds) { $0 }
             Button(model.isCleaning ? tr("Cleaning…", "Ачышчаю…", "Очищаю…") : tr("Clean now", "Ачысціць зараз", "Очистить сейчас")) { model.question = .clean }
                 .buttonStyle(ControlStyle(isMain: model.hasAccess))
                 .disabled(model.isCleaning || model.cleanable == 0)
@@ -128,36 +142,130 @@ struct WindowHeader: View {
     }
 }
 
-/** Dialogs that ask the user before the cleaning and the work in the background. */
-struct Questions: ViewModifier {
+/** Place of the button that opens the list of the cleaning rules. */
+struct MenuAnchor: PreferenceKey {
+    static let defaultValue: Anchor<CGRect>? = nil
+
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = value ?? nextValue()
+    }
+}
+
+/** List of the cleaning rules in the look of the menus of the products. */
+struct RuleMenu: View {
     @ObservedObject var model: Model
 
-    func body(content: _ViewModifier_Content<Questions>) -> some View {
-        content.alert(
-            title, isPresented: Binding(get: { model.question != nil }, set: { if !$0 { model.question = nil } }), presenting: model.question
-        ) { question in
-            switch question {
-            case .clean:
-                Button(tr("Clean", "Ачысціць", "Очистить"), role: .destructive) { model.startCleaning() }
-            case .background(let rule):
-                Button(tr("Allow", "Дазволіць", "Разрешить")) { model.allowBackground(rule) }
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(Schedule.allCases, id: \.self) { rule in
+                Hover { isHovered in
+                    Button {
+                        model.isChoosingRule = false
+                        model.choose(rule)
+                    } label: {
+                        HStack(spacing: 8) {
+                            Text(rule.title).typography(14)
+                            Spacer(minLength: 16)
+                            Image(systemName: "checkmark").font(.system(size: 12, weight: .semibold)).opacity(model.schedule == rule ? 1 : 0)
+                        }
+                        .padding(.horizontal, 12)
+                        .frame(height: 32)
+                        .background(isHovered ? Palette.hover : .clear, in: RoundedRectangle(cornerRadius: 8))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(model.schedule == rule ? .isSelected : [])
+                }
             }
-            Button(tr("Cancel", "Скасаваць", "Отмена"), role: .cancel) {}
-        } message: { question in
-            switch question {
-            case .clean:
-                Text(tr("Deleted forever: \(model.cleanableNames). The Trash and your own files stay.", "Выдаліцца назаўсёды: \(model.cleanableNames). Сметніца і вашы файлы застануцца.", "Удалится навсегда: \(model.cleanableNames). Корзина и ваши файлы останутся."))
-            case .background:
-                Text(tr("\(appName) will start with the Mac, work with its window closed and delete everything in “\(cleanableTitle)” without asking. The Trash and your own files stay.", "\(appName) будзе запускацца разам з Mac, працаваць з закрытым акном і сам выдаляць усё з раздзела «\(cleanableTitle)», без пытанняў. Сметніца і вашы файлы застануцца.", "\(appName) будет запускаться вместе с Mac, работать с закрытым окном и сам удалять всё из раздела «\(cleanableTitle)», без вопросов. Корзина и ваши файлы останутся."))
+        }
+        .padding(6)
+        .fixedSize()
+        .foregroundStyle(Palette.text)
+        .background(Palette.card, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Palette.border))
+        .shadow(color: .black.opacity(0.1), radius: 8, y: 8)
+        .background(Button("") { model.isChoosingRule = false }.keyboardShortcut(.cancelAction).opacity(0).accessibilityHidden(true))
+    }
+}
+
+/** Question before an action in the look of the dialogs of the products. */
+struct QuestionView: View {
+    @ObservedObject var model: Model
+    let question: Question
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(title).typography(18, .semibold).accessibilityAddTraits(.isHeader)
+                Text(message).typography(14).foregroundStyle(Palette.muted)
             }
+            .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 8) {
+                confirmation
+                Button(tr("Cancel", "Скасаваць", "Отмена")) { model.question = nil }
+                    .buttonStyle(ControlStyle(isQuiet: true)).keyboardShortcut(.cancelAction)
+            }
+        }
+        .padding(24)
+        .frame(width: 448, alignment: .leading)
+        .foregroundStyle(Palette.text)
+        .background(Palette.card)
+    }
+
+    @ViewBuilder
+    private var confirmation: some View {
+        switch question {
+        case .clean:
+            Button(tr("Clean", "Ачысціць", "Очистить")) {
+                model.question = nil
+                model.startCleaning()
+            }
+            .buttonStyle(ControlStyle(isDanger: true))
+        case .background(let rule):
+            Button(tr("Allow", "Дазволіць", "Разрешить")) {
+                model.question = nil
+                model.allowBackground(rule)
+            }
+            .buttonStyle(ControlStyle(isMain: true)).keyboardShortcut(.defaultAction)
         }
     }
 
     private var title: String {
-        switch model.question {
+        switch question {
         case .background: return tr("Allow \(appName) to work in the background?", "Дазволіць \(appName) працаваць у фоне?", "Разрешить \(appName) работать в фоне?")
-        default: return tr("Clean \(formatSize(model.cleanable))?", "Ачысціць \(formatSize(model.cleanable))?", "Очистить \(formatSize(model.cleanable))?")
+        case .clean: return tr("Clean \(formatSize(model.cleanable))?", "Ачысціць \(formatSize(model.cleanable))?", "Очистить \(formatSize(model.cleanable))?")
         }
+    }
+
+    private var message: String {
+        switch question {
+        case .clean:
+            return tr("Deleted forever: \(model.cleanableNames). The Trash and your own files stay.", "Выдаліцца назаўсёды: \(model.cleanableNames). Сметніца і вашы файлы застануцца.", "Удалится навсегда: \(model.cleanableNames). Корзина и ваши файлы останутся.")
+        case .background:
+            return tr("\(appName) will start with the Mac, work with its window closed and delete everything in “\(cleanableTitle)” without asking. The Trash and your own files stay.", "\(appName) будзе запускацца разам з Mac, працаваць з закрытым акном і сам выдаляць усё з раздзела «\(cleanableTitle)», без пытанняў. Сметніца і вашы файлы застануцца.", "\(appName) будет запускаться вместе с Mac, работать с закрытым окном и сам удалять всё из раздела «\(cleanableTitle)», без вопросов. Корзина и ваши файлы останутся.")
+        }
+    }
+}
+
+/** Shows the questions and the list of the cleaning rules over the window. */
+struct Questions: ViewModifier {
+    @ObservedObject var model: Model
+
+    func body(content: _ViewModifier_Content<Questions>) -> some View {
+        content
+            .overlayPreferenceValue(MenuAnchor.self) { anchor in
+                if model.isChoosingRule, let anchor {
+                    GeometryReader { window in
+                        Color.clear.contentShape(Rectangle()).onTapGesture { model.isChoosingRule = false }
+                        RuleMenu(model: model)
+                            .frame(width: window[anchor].maxX, alignment: .trailing)
+                            .offset(y: window[anchor].maxY + 4)
+                    }
+                }
+            }
+            .sheet(item: Binding(get: { model.question }, set: { model.question = $0 })) {
+                QuestionView(model: model, question: $0).preferredColorScheme(.dark)
+            }
     }
 }
 
@@ -234,16 +342,22 @@ struct Hover<Content: View>: View {
 struct ControlStyle: ButtonStyle {
     var isMain = false
     var isQuiet = false
+    var isDanger = false
+
+    /** Tells that the button is filled with a color. */
+    private var isFilled: Bool {
+        isMain || isDanger
+    }
 
     func makeBody(configuration: Configuration) -> some View {
         Hover { isHovered in
             configuration.label
-                .typography(14, isMain ? .semibold : .medium).lineLimit(1).fixedSize()
-                .foregroundStyle(isMain ? Palette.background : isQuiet && !isHovered ? Palette.muted : Palette.text)
+                .typography(14, isQuiet ? .medium : .semibold).lineLimit(1).fixedSize()
+                .foregroundStyle(isFilled ? Palette.background : isQuiet && !isHovered ? Palette.muted : Palette.text)
                 .padding(.horizontal, 12)
                 .frame(height: 36)
-                .background(isMain ? Palette.text : !isQuiet ? Palette.card : isHovered ? Palette.hover : Color.clear, in: RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(isMain ? Palette.text : isQuiet ? Color.clear : Palette.control))
+                .background(isFilled ? (isDanger ? Palette.warning : Palette.text).opacity(isHovered ? 0.8 : 1) : !isQuiet ? Palette.card : isHovered ? Palette.hover : Color.clear, in: RoundedRectangle(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(isFilled || isQuiet ? Color.clear : Palette.control))
                 .opacity(configuration.isPressed ? 0.7 : 1)
                 .contentShape(Rectangle())
         }
@@ -400,7 +514,7 @@ struct Summary: View {
     private func legendItem(_ name: String, _ value: String, _ color: Color) -> some View {
         HStack(spacing: 8) {
             Circle().fill(color).frame(width: 8, height: 8)
-            (Text(name + " ").foregroundStyle(Palette.muted) + Text(value).fontWeight(.semibold)).typography(12).monospacedDigit().fixedSize()
+            (Text(name + " ").foregroundStyle(Palette.muted) + Text(value).font(Font(brandFont(12, .semibold)))).typography(12).monospacedDigit().fixedSize()
         }
     }
 

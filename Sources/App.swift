@@ -106,10 +106,17 @@ let sections = [
 ]
 
 /** Question that the window asks before an action. */
-enum Question {
+enum Question: Identifiable {
     case clean
     /** Work in the background for the chosen rule. */
     case background(Schedule)
+
+    var id: String {
+        switch self {
+        case .clean: return "clean"
+        case .background: return "background"
+        }
+    }
 }
 
 /** Reports of all sections and the location permission that Wi-Fi needs. */
@@ -130,6 +137,8 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
     /** Rule of the automatic cleaning. */
     @Published private(set) var schedule = Schedule(rawValue: UserDefaults.standard.string(forKey: "schedule") ?? "") ?? .never
     @Published var question: Question?
+    /** Shows the list of the cleaning rules. */
+    @Published var isChoosingRule = false
     @Published var isCleaning = false {
         didSet {
             Model.isCleaningNow = isCleaning
