@@ -63,7 +63,7 @@ final class Updates: ObservableObject {
     /** Tells that a check is running, with or without the message. */
     private var isChecking = false
     private var isUpdating = false
-    /** Tells that the cleaning must not start, because the app is about to restart. */
+    /** Tells that an update is being installed and the cleaning must not start. */
     private(set) var isInstalling = false
     /** Tells that the files of the app are being replaced. */
     private var isReplacing = false
@@ -187,7 +187,7 @@ final class Updates: ObservableObject {
     /**
      * Handles the keys of the message.
      *
-     * - identifies the key by its position, so that every keyboard layout works
+     * - identifies the key by its position on the keyboard
      * - installs a known version or looks for a new one
      * - hides the message with Option
      */
@@ -216,6 +216,7 @@ final class Updates: ObservableObject {
      * - waits for the end of the cleaning
      * - checks the version and replaces the app
      * - deletes the temporary files, also after a failure
+     * - opens the window to show a failure
      */
     private func update() {
         guard !isUpdating, let version = found else {
@@ -264,6 +265,8 @@ final class Updates: ObservableObject {
                 fail(step, error)
                 if isQuitting {
                     NSApp.reply(toApplicationShouldTerminate: true)
+                } else {
+                    showWindow()
                 }
             }
         }

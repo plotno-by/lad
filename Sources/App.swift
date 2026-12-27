@@ -362,8 +362,11 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
         }
     }
 
-    /** Starts a new copy of the app and quits this one, without the access wizard after that. */
+    /** Starts a new copy of the app and quits this one, without the access wizard after that, unless an update is being installed. */
     func restart() {
+        guard !Updates.shared.isInstalling else {
+            return
+        }
         UserDefaults.standard.set(true, forKey: "accessWizard")
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.createsNewApplicationInstance = true
