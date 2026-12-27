@@ -17,9 +17,10 @@ struct QuestionView: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
-                confirmation
+                Spacer(minLength: 0)
                 Button(tr("Cancel", "Скасаваць", "Отмена")) { model.question = nil }
                     .buttonStyle(ControlStyle(isQuiet: true)).keyboardShortcut(.cancelAction)
+                confirmation
             }
         }
         .padding(24)
@@ -42,7 +43,7 @@ struct QuestionView: View {
                 model.question = nil
                 model.allowBackground(rule)
             }
-            .buttonStyle(ControlStyle(isMain: true)).keyboardShortcut(.defaultAction)
+            .buttonStyle(ControlStyle(isAccent: true)).keyboardShortcut(.defaultAction)
         case .reset:
             Button(ResetText.confirmation) {
                 guard !model.isCleaning else {

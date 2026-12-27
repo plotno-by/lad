@@ -68,12 +68,14 @@ struct Content: View {
             Text(model.needsRestart ? tr("Turn on \(appName) in the list and press “Restart”", "Уключыце \(appName) у спісе і націсніце «Перазапусціць»", "Включите \(appName) в списке и нажмите «Перезапустить»") : tr("A full check needs full disk access", "Для поўнай праверкі патрэбны поўны доступ да дыска", "Для полной проверки нужен полный доступ к диску"))
                 .typography(14).fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Button(tr("Request access", "Запытаць доступ", "Запросить доступ"), action: model.openAccessSettings).buttonStyle(ControlStyle(isAccent: !model.needsRestart))
             if model.needsRestart {
-                Button(tr("Restart", "Перазапусціць", "Перезапустить"), action: model.restart).buttonStyle(ControlStyle(isMain: true))
+                Button(tr("Restart", "Перазапусціць", "Перезапустить"), action: model.restart).buttonStyle(ControlStyle(isAccent: true))
+            } else {
+                Button(tr("Request access", "Запытаць доступ", "Запросить доступ"), action: model.openAccessSettings).buttonStyle(ControlStyle(isAccent: true))
             }
         }
-        .padding(EdgeInsets(top: 12, leading: 20, bottom: 12, trailing: 20))
+        .padding(.horizontal, SectionStyle.inset)
+        .padding(.vertical, 12)
         .background(Palette.selected, in: RoundedRectangle(cornerRadius: 12))
     }
 

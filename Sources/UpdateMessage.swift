@@ -33,7 +33,7 @@ struct UpdateMessage: View {
                     button(tr("Hide", "Схаваць", "Скрыть"), isDevelopment ? "⌃⌥⌘U" : "⌥⌘U", action: updates.hide)
                         .buttonStyle(ControlStyle(isQuiet: true))
                     button(isFailed ? tr("Try again", "Паўтарыць", "Повторить") : tr("Update", "Абнавіць", "Обновить"), isDevelopment ? "⌃⌘U" : "⌘U", action: updates.proceed)
-                        .buttonStyle(ControlStyle(isMain: true))
+                        .buttonStyle(ControlStyle(isAccent: true))
                 }
             }
         }

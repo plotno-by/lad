@@ -82,12 +82,12 @@ struct AgreementView: View {
             }
             Palette.border.frame(height: 1)
             HStack(spacing: 8) {
-                Button(tr("I agree", "Згодны", "Согласен"), action: model.acceptAgreement)
-                    .buttonStyle(ControlStyle(isMain: true)).keyboardShortcut(.return, modifiers: .command)
+                LanguageButtons(model: model)
+                Spacer(minLength: 16)
                 Button(tr("Quit", "Выйсці", "Выйти")) { NSApp.terminate(nil) }
                     .buttonStyle(ControlStyle(isQuiet: true)).keyboardShortcut(.cancelAction)
-                Spacer(minLength: 16)
-                LanguageButtons(model: model)
+                Button(tr("I agree", "Згодны", "Согласен"), action: model.acceptAgreement)
+                    .buttonStyle(ControlStyle(isAccent: true)).keyboardShortcut(.return, modifiers: .command)
             }
             .padding(.horizontal, 24).padding(.top, 16).padding(.bottom, 24)
         }

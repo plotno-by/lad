@@ -211,14 +211,14 @@ struct AccessView: View {
                     .frame(minHeight: 40, alignment: .top)
             }
             HStack(spacing: 8) {
-                Button(label, action: needsRestart ? model.restart : model.requestAccess)
-                    .buttonStyle(ControlStyle(isMain: true)).keyboardShortcut(.defaultAction)
-                Button(tr("Skip", "Прапусціць", "Пропустить"), action: model.nextStep)
-                    .buttonStyle(ControlStyle(isQuiet: true))
-                Spacer(minLength: 16)
                 if model.stepCount > 1 {
                     Note(text: tr("Step \(number) of \(model.stepCount)", "Крок \(number) з \(model.stepCount)", "Шаг \(number) из \(model.stepCount)"), size: 12)
                 }
+                Spacer(minLength: 16)
+                Button(tr("Skip", "Прапусціць", "Пропустить"), action: model.nextStep)
+                    .buttonStyle(ControlStyle(isQuiet: true))
+                Button(label, action: needsRestart ? model.restart : model.requestAccess)
+                    .buttonStyle(ControlStyle(isAccent: true)).keyboardShortcut(.defaultAction)
             }
             .disabled(model.isRequesting)
             .opacity(model.isRequesting ? 0.5 : 1)
@@ -245,6 +245,6 @@ struct AccessView: View {
         if needsRestart {
             return tr("Restart", "Перазапусціць", "Перезапустить")
         }
-        return access == .disk ? tr("Open Settings", "Адкрыць налады", "Открыть Настройки") : tr("Continue", "Працягнуць", "Продолжить")
+        return access == .disk ? tr("Open settings", "Адкрыць налады", "Открыть настройки") : tr("Continue", "Працягнуць", "Продолжить")
     }
 }
