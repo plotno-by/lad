@@ -1,5 +1,6 @@
 /**
  * @see https://developer.apple.com/documentation/foundation/process
+ * @see https://developer.apple.com/documentation/foundation/nslock
  */
 import Foundation
 
@@ -14,6 +15,38 @@ struct ShellResult {
     let output: String
     let error: String
     let status: Int32
+}
+
+/** Commands that the app is running. */
+enum Commands {
+    private static let lock = NSLock()
+    private static var running = Set<Process>()
+    /** Tells that new commands do not start any more. */
+    private static var isStopped = false
+
+    /** Starts a command and remembers it, or throws an error after the stop. */
+    static func start(_ process: Process) throws {
+        try lock.withLock {
+            guard !isStopped else {
+                throw CancellationError()
+            }
+            try process.run()
+            running.insert(process)
+        }
+    }
+
+    /** Forgets a finished command. */
+    static func finish(_ process: Process) {
+        _ = lock.withLock { running.remove(process) }
+    }
+
+    /** Ends the running commands and does not let new ones start. */
+    static func stop() {
+        lock.withLock {
+            isStopped = true
+            running.forEach { $0.terminate() }
+        }
+    }
 }
 
 /**
@@ -33,7 +66,7 @@ func run(_ path: String, _ arguments: [String], timeout: Double = 60) -> ShellRe
     process.standardError = error
     process.standardInput = FileHandle.nullDevice
     do {
-        try process.run()
+        try Commands.start(process)
     } catch {
         return ShellResult(output: "", error: error.localizedDescription, status: -1)
     }
@@ -47,6 +80,7 @@ func run(_ path: String, _ arguments: [String], timeout: Double = 60) -> ShellRe
     let outputData = output.fileHandleForReading.readDataToEndOfFile()
     group.wait()
     process.waitUntilExit()
+    Commands.finish(process)
     stop.cancel()
     return ShellResult(
         output: String(decoding: outputData, as: UTF8.self),
