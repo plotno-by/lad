@@ -86,7 +86,7 @@ struct RowView: View {
     private var exclusionButton: some View {
         Button(action: toggleExclusion) {
             Image(systemName: isExcluded ? "arrow.uturn.backward" : "minus.circle").font(.system(size: 14)).foregroundStyle(Palette.muted)
-                .frame(width: 24, height: 20, alignment: .trailing).contentShape(Rectangle())
+                .frame(width: 24, height: 18, alignment: .trailing).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .help(isExcluded ? tr("Remove from exclusions", "Вярнуць з выключэнняў", "Вернуть из исключений") : tr("Exclude from cleaning", "Не ачышчаць", "Не очищать"))

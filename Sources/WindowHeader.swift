@@ -56,10 +56,10 @@ struct WindowHeader: View {
                     Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.muted)
                 }
             }
-            .buttonStyle(ControlStyle(isTinted: true))
+            .buttonStyle(ControlStyle())
             .anchorPreference(key: MenuAnchor.self, value: .bounds) { $0 }
             Button(model.isCleaning ? tr("Cleaning…", "Ачышчаю…", "Очищаю…") : tr("Clean now", "Ачысціць зараз", "Очистить сейчас")) { model.question = .clean }
-                .buttonStyle(ControlStyle(isTinted: true))
+                .buttonStyle(ControlStyle())
                 .disabled(model.isCleaning || model.cleanable == 0)
                 .opacity(model.isCleaning || model.cleanable == 0 ? 0.5 : 1)
         }

@@ -108,9 +108,9 @@ func formatPercent(_ value: Int) -> String {
     tr("\(value)%", "\(value)\u{a0}%", "\(value)\u{a0}%")
 }
 
-/** Formats a number of bytes in the given style and in the current language, zero as a digit. */
+/** Formats a number of bytes in the given style and in the current language, zero as a digit, without a line break before the unit. */
 func formatBytes(_ bytes: Int64, _ style: ByteCountFormatStyle.Style) -> String {
-    bytes.formatted(ByteCountFormatStyle(style: style, spellsOutZero: false, locale: Language.current.locale))
+    bytes.formatted(ByteCountFormatStyle(style: style, spellsOutZero: false, locale: Language.current.locale)).replacingOccurrences(of: " ", with: "\u{a0}")
 }
 
 /** Formats a number of bytes for display. */

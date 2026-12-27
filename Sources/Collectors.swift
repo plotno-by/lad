@@ -393,7 +393,7 @@ func collectLargeFiles() -> Report {
     let counted = files.filter { protectingKeys($0.path, in: excluded).isEmpty }
     report.verdict = counted.isEmpty
         ? tr("None over \(formatSize(largeFileSize))", "Няма большых за \(formatSize(largeFileSize))", "Нет больше \(formatSize(largeFileSize))") : formatSize(counted.map(\.size).reduce(0, +))
-    report.tip = files.isEmpty ? nil : tr("Delete only your own files and leave the Library folder alone.", "Выдаляйце толькі свае файлы, папку Library не чапайце.", "Удаляйте только свои файлы, папку Library не трогайте.")
+    report.tip = files.isEmpty ? nil : tr("The Library folder holds app data. Delete only your own files.", "У папцы Library даныя праграм. Выдаляйце толькі свае файлы.", "В папке Library данные программ. Удаляйте только свои файлы.")
     report.rows = files.map {
         Row(
             title: ($0.path as NSString).lastPathComponent,

@@ -188,7 +188,7 @@ func collectTabs() -> Report {
         report.verdict = tr("Chrome and Safari are closed", "Chrome і Safari закрытыя", "Chrome и Safari закрыты")
     } else if forgotten > 0 {
         report.verdict = tr("\(forgotten) not opened for a long time", "\(forgotten) даўно не адкрывалі", "\(forgotten) давно не открывали")
-        report.tip = tr("Close the ones you do not need to free memory.", "Закрыйце непатрэбныя, каб вызваліць памяць.", "Закройте ненужные, чтобы освободить память.")
+        report.tip = tr("Open tabs use memory. Close the ones you do not need.", "Адкрытыя ўкладкі займаюць памяць. Закрыйце непатрэбныя.", "Открытые вкладки занимают память. Закройте ненужные.")
         report.state = .advising
     } else if total == 0, isHidden {
         report.verdict = noAccess

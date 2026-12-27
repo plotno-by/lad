@@ -675,7 +675,7 @@ struct LadApp: App {
             .background(WindowButtons())
             .preferredColorScheme(.dark)
             .frame(minWidth: 560, minHeight: 480)
-            .overlay(alignment: .bottomTrailing) { UpdateMessage(language: model.language) }
+            .overlay(alignment: .bottomTrailing) { UpdateMessage(language: model.language, isMain: model.hasAccess) }
             .modifier(Questions(model: model))
             .sheet(isPresented: .constant(model.needsAgreement)) {
                 AgreementView(model: model).frame(width: 448, height: 624).background(QuitPermission()).preferredColorScheme(.dark).interactiveDismissDisabled()

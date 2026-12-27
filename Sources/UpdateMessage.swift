@@ -9,6 +9,8 @@ struct UpdateMessage: View {
     @ObservedObject var updates = Updates.shared
     /** Language of the window, whose change draws the texts again. */
     let language: Language
+    /** Tells that the update is the main action of the window. */
+    let isMain: Bool
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -33,7 +35,7 @@ struct UpdateMessage: View {
                     button(tr("Hide", "Схаваць", "Скрыть"), isDevelopment ? "⌃⌥⌘U" : "⌥⌘U", action: updates.hide)
                         .buttonStyle(ControlStyle(isQuiet: true))
                     button(isFailed ? tr("Try again", "Паўтарыць", "Повторить") : tr("Update", "Абнавіць", "Обновить"), isDevelopment ? "⌃⌘U" : "⌘U", action: updates.proceed)
-                        .buttonStyle(ControlStyle(isAccent: true))
+                        .buttonStyle(ControlStyle(isAccent: isMain))
                 }
             }
         }

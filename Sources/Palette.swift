@@ -11,7 +11,6 @@ enum Palette {
     static let border = pair(0xE5E5E5, 0x262626)
     static let text = pair(0x0A0A0A, 0xF5F5F5)
     static let muted = pair(0x525252, 0xA1A1A1)
-    static let control = pair(0x737373, 0x737373)
     static let hover = pair(0x0A0A0A, 0x262626, 0.05, 0.6)
     static let accent = pair(0x9810FA, 0x9810FA)
     static let accentHover = pair(0x8200DB, 0x8200DB)

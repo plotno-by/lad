@@ -286,7 +286,7 @@ func collectFolders(_ folders: [(title: String, path: String)], tip: String) -> 
 func collectBackups() -> Report {
     collectFolders(
         [(tr("Backups", "Рэзервовыя копіі", "Резервные копии"), home + "/Library/Application Support/MobileSync/Backup")],
-        tip: tr("Delete an old one only if there is a newer one or a copy in iCloud.", "Выдаляйце старую, толькі калі ёсць новая або копія ў iCloud.", "Удаляйте старую, только если есть новая или копия в iCloud."))
+        tip: tr("Without a backup, the data cannot be restored. Delete an old one only if there is a newer one or a copy in iCloud.", "Без копіі даныя не аднавіць. Выдаляйце старую, толькі калі ёсць новая або копія ў iCloud.", "Без копии данные не восстановить. Удаляйте старую, только если есть новая или копия в iCloud."))
 }
 
 /** Collects the simulators, the archives and the device files of Xcode. */
@@ -304,7 +304,7 @@ func collectAttachments() -> Report {
     collectFolders([
         (tr("Files from Messages", "Файлы з «Паведамленняў»", "Файлы из «Сообщений»"), home + "/Library/Messages/Attachments"),
         (tr("Letters and files from Mail", "Лісты і файлы з «Пошты»", "Письма и файлы из «Почты»"), home + "/Library/Mail"),
-    ], tip: tr("Delete the ones you do not need in Messages and Mail. They may also disappear from your other devices.", "Непатрэбныя выдаляйце ў «Паведамленнях» і «Пошце». Яны могуць знікнуць і на іншых прыладах.", "Ненужные удаляйте в «Сообщениях» и «Почте». Они могут исчезнуть и на других устройствах."))
+    ], tip: tr("Attachments may also disappear from your other devices. Delete the ones you do not need in Messages and Mail.", "Укладанні могуць знікнуць і на іншых прыладах. Непатрэбныя выдаляйце ў «Паведамленнях» і «Пошце».", "Вложения могут исчезнуть и на других устройствах. Ненужные удаляйте в «Сообщениях» и «Почте»."))
 }
 
 /** Returns the date of the last change in a project. */
@@ -338,7 +338,7 @@ func collectModules() -> Report {
     let total = found.filter { !$0.1.isExcluded(in: excluded) }.map(\.0).reduce(0, +)
     found.sort { $0.0 > $1.0 }
     report.verdict = total == 0 ? nothing : formatSize(total)
-    report.tip = found.isEmpty ? nil : tr("Delete only the node_modules folder, not the project.", "Выдаляйце толькі папку node_modules, не сам праект.", "Удаляйте только папку node_modules, не сам проект.")
+    report.tip = found.isEmpty ? nil : tr("Packages can be installed again, the project cannot. Delete only the node_modules folder.", "Пакеты можна ўсталяваць зноў, праект не. Выдаляйце толькі папку node_modules.", "Пакеты можно установить заново, проект нет. Удаляйте только папку node_modules.")
     report.rows = found.map(\.1)
     report.size = total
     return report

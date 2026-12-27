@@ -16,7 +16,7 @@ struct Summary: View {
                 mark: report == nil ? Mark(symbol: "") : isBad ? .problem : .good, color: isBad ? Palette.warning : report == nil ? Palette.muted : Palette.text
             ) {}
             if let tip = report?.tip {
-                Tip(text: tip).padding(.top, SectionStyle.lineGap)
+                Tip(text: tip).padding(.top, SectionStyle.headPadding + SectionStyle.titlePadding)
             }
             if let disk = report?.disk {
                 diskBar(free: disk.free, total: disk.total).padding(.top, 12)

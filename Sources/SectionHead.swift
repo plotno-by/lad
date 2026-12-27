@@ -54,6 +54,6 @@ struct SectionButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(label, action: action).buttonStyle(ControlStyle(isTinted: true))
+        Button(label, action: action).buttonStyle(ControlStyle())
     }
 }

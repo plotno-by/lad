@@ -128,7 +128,7 @@ struct SectionView: View {
         if !isWaiting, let label = report?.action?.label ?? kind.buttonPhrase?.text {
             buttons.append(SectionButton(label: label, action: press))
         }
-        if kind.settings != nil, !rows.isEmpty {
+        if kind.settings != nil, !isWaiting, !rows.isEmpty || report?.notice != nil {
             buttons.append(SectionButton(label: tr("Open settings", "Адкрыць налады", "Открыть настройки"), action: openSettings))
         }
         return buttons

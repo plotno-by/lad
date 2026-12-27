@@ -18,11 +18,9 @@ struct Hover<Content: View>: View {
     }
 }
 
-/** Button of the products: bright when it is the main one, without a border when it is quiet. */
+/** Button of the products: with a light fill, bright when it is the main one, without a fill when it is quiet. */
 struct ControlStyle: ButtonStyle {
     var isQuiet = false
-    /** Draws a light fill without a border, for a button in a heading or in a section. */
-    var isTinted = false
     var isDanger = false
     /** Draws the main action of the window in a bright color. */
     var isAccent = false
@@ -34,8 +32,7 @@ struct ControlStyle: ButtonStyle {
                 .foregroundStyle(isAccent ? Palette.accentText : isDanger ? Palette.background : isQuiet && !isHovered ? Palette.muted : Palette.text)
                 .padding(.horizontal, 13)
                 .frame(height: 36)
-                .background(isAccent ? (isHovered ? Palette.accentHover : Palette.accent) : isDanger ? Palette.warning.opacity(isHovered ? 0.8 : 1) : isTinted ? (isHovered ? Palette.tintHover : Palette.tint) : !isQuiet ? Palette.card : isHovered ? Palette.hover : Color.clear, in: RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(isAccent || isDanger || isQuiet || isTinted ? Color.clear : Palette.control))
+                .background(isAccent ? (isHovered ? Palette.accentHover : Palette.accent) : isDanger ? Palette.warning.opacity(isHovered ? 0.8 : 1) : !isQuiet ? (isHovered ? Palette.tintHover : Palette.tint) : isHovered ? Palette.hover : Color.clear, in: RoundedRectangle(cornerRadius: 8))
                 .opacity(configuration.isPressed ? 0.7 : 1)
                 .contentShape(Rectangle())
         }

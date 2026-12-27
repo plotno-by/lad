@@ -126,12 +126,13 @@ func collectBackground() -> Report {
     let isRunning = backup.contains("Running = 1")
     report.rows.insert(
         Row(
-            title: tr("Time Machine backup", "Рэзервовая копія Time Machine", "Резервная копия Time Machine"), detail: hasDisk ? "" : tr("Without it you may lose your files. Connect an external disk and turn on the backup in the settings", "Без яе файлы можна страціць. Падключыце знешні дыск і ўключыце яе ў наладах", "Без неё файлы можно потерять. Подключите внешний диск и включите её в Настройках"),
+            title: tr("Time Machine backup", "Рэзервовая копія Time Machine", "Резервная копия Time Machine"),
             value: isRunning ? tr("In progress", "Ствараецца", "Создаётся") : hasDisk ? tr("Set up", "Наладжана", "Настроена") : tr("Not set up", "Не наладжана", "Не настроена"), warning: isRunning), at: 1)
     let isBusy = report.rows.contains(where: \.warning)
     report.state = isBusy ? .limited : nil
     report.verdict = isBusy ? tr("May slow the Mac down", "Можа запавольваць Mac", "Может замедлять Mac") : tr("No heavy load", "Не нагружае", "Не нагружает")
     report.note = isBusy ? passingNote : nil
+    report.tip = hasDisk ? nil : tr("There is no backup, so you may lose your files. Connect an external disk and turn on Time Machine in the settings.", "Рэзервовай копіі няма, файлы можна страціць. Падключыце знешні дыск і ўключыце Time Machine у наладах.", "Резервной копии нет, файлы можно потерять. Подключите внешний диск и включите Time Machine в настройках.")
     return report
 }
 
@@ -175,7 +176,7 @@ func collectStartup() -> Report {
         report.verdict = report.notice == nil && report.access == nil ? tr("Nothing", "Нічога", "Ничего") : tr("Nothing found", "Нічога не знайшлі", "Ничего не нашли")
     } else {
         report.verdict = tr(plural(report.rows.count, "app", "apps"), count(report.rows.count, "праграма", "праграмы", "праграм"), count(report.rows.count, "программа", "программы", "программ"))
-        report.tip = tr("Turn off only what you know.", "Адключайце толькі тое, што ведаеце.", "Отключайте только то, что знаете.")
+        report.tip = tr("Some apps may not work without their services. Turn off only what you know.", "Без некаторых служб праграмы могуць не працаваць. Адключайце толькі тое, што ведаеце.", "Без некоторых служб программы могут не работать. Отключайте только то, что знаете.")
     }
     report.notice = (report.notice ?? "") + tr("See the full list and turn items off in the settings.", "Паглядзець увесь спіс і адключыць лішняе можна ў наладах.", "Посмотреть весь список и отключить лишнее можно в настройках.")
     return report
