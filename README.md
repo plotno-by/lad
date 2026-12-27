@@ -29,11 +29,12 @@ The languages are English, Belarusian and Russian.
 
 Lad has no analytics and does not send lists of files, apps or tabs anywhere. It contacts:
 
-| Service                  | Why                                       |
-| ------------------------ | ----------------------------------------- |
-| Cloudflare               | external IP address                       |
-| Google, Apple, Wikipedia | response time                             |
-| Apple                    | speed check, only when you press “Check”  |
+| Service                          | Why                                      |
+| -------------------------------- | ---------------------------------------- |
+| Cloudflare                       | external IP address                      |
+| Google, Apple, Wikipedia, Yandex | response time                            |
+| Apple                            | speed check, only when you press “Check” |
+| GitHub                           | updates of Lad                           |
 
 These services see your IP address.
 

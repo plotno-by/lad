@@ -41,12 +41,16 @@ export const privacyEn: LegalDocument = {
           <strong>Cloudflare</strong> returns your external IP address
         </li>
         <li>
-          <strong>Google, Apple, Wikipedia</strong> answer a request so that Lad
-          can measure the response time
+          <strong>Google, Apple, Wikipedia, Yandex</strong> answer a request so
+          that Lad can measure the response time
         </li>
         <li>
           <strong>Apple</strong> exchanges test data with the Mac when you start
           the speed check
+        </li>
+        <li>
+          <strong>GitHub</strong> tells Lad about a new version, and Lad
+          downloads it from there
         </li>
       </ul>
       <p>

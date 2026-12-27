@@ -19,7 +19,7 @@ cp Resources/Info.plist "$APP/Contents/"
 plutil -replace CFBundleName -string "$NAME" "$APP/Contents/Info.plist"
 plutil -replace CFBundleDisplayName -string "$NAME" "$APP/Contents/Info.plist"
 plutil -replace CFBundleIdentifier -string "$ID" "$APP/Contents/Info.plist"
-cp -R Resources/*.lproj Resources/Commissioner.ttf Resources/agreement.json Resources/OFL.txt Resources/osquery-LICENSE.txt "$APP/Contents/Resources/"
+cp -R Resources/*.lproj Resources/Commissioner.ttf Resources/agreement.json Resources/relaunch.sh Resources/OFL.txt Resources/osquery-LICENSE.txt "$APP/Contents/Resources/"
 for size in 16 32 128 256 512; do
   sips -s format png -z $size $size Resources/icon.svg --out "build/icon.iconset/icon_${size}x${size}.png" >/dev/null
   sips -s format png -z $((size * 2)) $((size * 2)) Resources/icon.svg --out "build/icon.iconset/icon_${size}x${size}@2x.png" >/dev/null

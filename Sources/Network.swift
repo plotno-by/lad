@@ -34,6 +34,7 @@ let probedSites = [
     ("Google", "https://www.google.com/generate_204"),
     ("Apple", "https://captive.apple.com/hotspot-detect.html"),
     ("Wikipedia", "https://www.wikipedia.org/"),
+    ("Yandex", "https://ya.ru/robots.txt"),
 ]
 
 /** Returns the interface through which the internet goes. */
