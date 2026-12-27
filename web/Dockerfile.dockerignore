@@ -1,0 +1,6 @@
+# @see https://docs.docker.com/build/concepts/context/#filename-and-location
+*
+!web
+!Resources/agreement.json
+web/node_modules
+web/dist

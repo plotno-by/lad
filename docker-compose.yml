@@ -1,0 +1,16 @@
+# Deployment of the site through Dokploy.
+# @see https://docs.dokploy.com/docs/core/docker-compose
+# @see https://docs.docker.com/reference/compose-file/services/
+services:
+  # Static pages of the site.
+  lad-web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    restart: unless-stopped
+    networks:
+      - dokploy-network
+
+networks:
+  dokploy-network:
+    external: true

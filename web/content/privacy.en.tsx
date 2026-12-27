@@ -1,0 +1,81 @@
+import type { LegalDocument } from "@/content/legal";
+import { ISSUES_URL } from "@/lib/links";
+
+/** Privacy policy in English. */
+export const privacyEn: LegalDocument = {
+  title: "Privacy Policy",
+  description: "What data Lad reads and which services it contacts.",
+  date: "2026-12-27",
+  body: (
+    <>
+      <p>Lad has no account, no ads and no analytics. It sends us nothing.</p>
+      <h2>What the app reads</h2>
+      <p>Lad reads this on your Mac to show it in the window:</p>
+      <ul>
+        <li>names, sizes and dates of files and folders</li>
+        <li>
+          installed and running apps, processes and what starts with the Mac
+        </li>
+        <li>open tabs and extensions of Chrome and Safari</li>
+        <li>model, chip, memory, disk and battery of the Mac</li>
+        <li>
+          name and signal of the Wi-Fi network, DNS, VPN and the external IP
+          address
+        </li>
+      </ul>
+      <p>
+        macOS asks for permission for a part of this data. You can refuse, and
+        Lad will not show that part. macOS gives the name of the Wi-Fi network
+        only with access to location, but Lad does not read the location itself.
+      </p>
+      <h2>What the app stores</h2>
+      <p>
+        The settings of Lad are only on your Mac: the language, the rule of the
+        cleaning, the exclusions, the date and the result of the last cleaning,
+        and your consent to the agreement. An exclusion holds the path of a file
+        or the title of a tab.
+      </p>
+      <h2>Which services the app contacts</h2>
+      <ul>
+        <li>
+          <strong>Cloudflare</strong> tells the external IP address
+        </li>
+        <li>
+          <strong>Google, Apple, Wikipedia</strong> answer a request so that Lad
+          can measure the response time
+        </li>
+        <li>
+          <strong>Apple</strong> exchanges test data with the Mac when you start
+          the speed check
+        </li>
+      </ul>
+      <p>
+        These services see your IP address. Lad does not send them the lists of
+        your files, apps and tabs.
+      </p>
+      <h2>Website</h2>
+      <p>
+        The website sets no cookies and has no analytics. It works through{" "}
+        <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a>,
+        which sees your IP address and the address of the page.
+      </p>
+      <p>
+        The app is downloaded from GitHub, which handles your data under its{" "}
+        <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">
+          privacy statement
+        </a>
+        .
+      </p>
+      <h2>Contact</h2>
+      <p>
+        Write to us through <a href={ISSUES_URL}>GitHub issues</a>. Everyone can
+        see the messages there, so do not include personal data.
+      </p>
+      <h2>Changes</h2>
+      <p>
+        If the way Lad handles data changes, we will update this page and the
+        date at the top.
+      </p>
+    </>
+  ),
+};

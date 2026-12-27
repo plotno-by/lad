@@ -1,0 +1,78 @@
+/**
+ * @see https://tailwindcss.com/docs/theme
+ * @see https://tailwindcss.com/docs/functions-and-directives#source-directive
+ * @see https://developer.mozilla.org/en-US/docs/Web/CSS/background-position
+ */
+@import "tailwindcss" source("../");
+@import "./plotno.css";
+
+@font-face {
+  font-family: "Commissioner";
+  src: url("/fonts/commissioner.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@theme {
+  --animate-stitch: stitch 1600ms ease-out backwards;
+
+  @keyframes stitch {
+    from {
+      clip-path: inset(0 0 100% 0);
+    }
+
+    to {
+      clip-path: inset(0);
+    }
+  }
+}
+
+@layer base {
+  body {
+    @apply bg-background text-lg text-foreground;
+  }
+
+  h1,
+  h2 {
+    @apply font-semibold tracking-tight;
+  }
+}
+
+@layer components {
+  /**
+   * Embroidery behind the window. A cell is one cross.
+   *
+   * - above is the number of rows over the window
+   * - below is the number of rows behind it
+   */
+  .ornament {
+    --cell: 0.3125rem;
+    --above: 16;
+    --below: 26;
+
+    position: absolute;
+    inset-inline: 0;
+    top: calc(var(--above) * var(--cell) * -1);
+    height: calc((var(--above) + var(--below)) * var(--cell));
+    background: url("/ornament.svg") center bottom / calc(240 * var(--cell))
+      auto repeat-x;
+    mask-image: linear-gradient(transparent, black 30%);
+    animation: var(--animate-stitch);
+
+    @variant md {
+      --above: 46;
+
+      mask-image: none;
+    }
+
+    @variant lg {
+      --cell: 0.5rem;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+  }
+}
