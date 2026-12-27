@@ -37,7 +37,7 @@ export function Landing({ locale }: { locale: Locale }) {
         <SiteHeader locale={locale} />
       </div>
       <main className="flex-1">
-        <section className="relative z-10 mx-auto w-full max-w-page px-gutter pt-12 md:pt-16">
+        <section className="relative z-10 mx-auto w-full max-w-page px-gutter pt-16">
           <h1 className="max-w-xl text-4xl leading-tight text-balance sm:text-5xl sm:leading-tight">
             {headline}
           </h1>

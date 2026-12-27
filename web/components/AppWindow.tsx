@@ -7,14 +7,14 @@ import { WINDOW_TEXTS } from "@/content/window";
 import type { Locale } from "@/lib/locales";
 
 /** Styles of a panel inside the window. */
-const PANEL = "rounded-panel border border-neutral-200 bg-surface";
+const PANEL = "rounded-panel border border-neutral-800 bg-surface";
 
 /** Shapes of the signs beside the titles of the sections. */
 const SIGNS = {
   good: (
     <>
-      <circle cx="12" cy="12" r="10" className="fill-lime-700" />
-      <path d="m8 12 3 3 5-6" className="stroke-white" />
+      <circle cx="12" cy="12" r="10" className="fill-lime-400" />
+      <path d="m8 12 3 3 5-6" className="stroke-neutral-900" />
     </>
   ),
   disk: (
@@ -85,9 +85,9 @@ export function AppWindow({ locale, label }: AppWindowProps) {
     <div
       role="img"
       aria-label={label}
-      className="overflow-hidden rounded-panel border border-stone-300 bg-background text-sm tabular-nums shadow-2xl shadow-lime-950/20 select-none"
+      className="app-window overflow-hidden rounded-panel border border-neutral-800 bg-background text-sm text-foreground tabular-nums shadow-2xl shadow-lime-950/20 select-none"
     >
-      <div className="flex h-13 items-center gap-2 px-4">
+      <div className="flex h-13 items-center gap-2 px-4 sm:pr-6">
         <span className="size-3 rounded-full bg-red-400" />
         <span className="size-3 rounded-full bg-amber-400" />
         <span className="size-3 rounded-full bg-green-500" />
@@ -116,9 +116,9 @@ export function AppWindow({ locale, label }: AppWindowProps) {
             {texts.verdict}
           </p>
           <div className="mt-4 flex h-3 gap-0.5 overflow-hidden rounded-full">
-            <span className="flex-1 bg-neutral-800" />
+            <span className="flex-1 bg-neutral-400" />
             <span className="w-1/12 bg-lime-400" />
-            <span className="w-3/8 bg-neutral-300" />
+            <span className="w-3/8 bg-neutral-700" />
           </div>
           <div className="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs text-muted">
             <p className="flex items-center gap-2">
@@ -129,12 +129,12 @@ export function AppWindow({ locale, label }: AppWindowProps) {
               </b>
             </p>
             <p className="flex items-center gap-2">
-              <span className="size-2 rounded-full bg-neutral-300" />
+              <span className="size-2 rounded-full bg-neutral-700" />
               {texts.free}
               <b className="font-semibold text-foreground">{texts.freeSize}</b>
             </p>
           </div>
-          <div className="mt-5 hidden grid-cols-3 gap-4 border-t border-neutral-200 pt-5 sm:grid">
+          <div className="mt-5 hidden grid-cols-3 gap-4 border-t border-neutral-800 pt-5 sm:grid">
             {texts.facts.map(({ name, value }) => (
               <div key={name}>
                 <p className="text-xs text-muted">{name}</p>
@@ -144,7 +144,7 @@ export function AppWindow({ locale, label }: AppWindowProps) {
           </div>
         </div>
         <GroupHeading>{texts.diskHeading}</GroupHeading>
-        <div className={`${PANEL} divide-y divide-neutral-200`}>
+        <div className={`${PANEL} divide-y divide-neutral-800`}>
           <div>
             <SectionHead
               sign="disk"
@@ -161,7 +161,7 @@ export function AppWindow({ locale, label }: AppWindowProps) {
                       {detail}
                     </p>
                   </div>
-                  <span className="mt-2 h-1 w-16 shrink-0 overflow-hidden rounded-full bg-neutral-200">
+                  <span className="mt-2 h-1 w-16 shrink-0 overflow-hidden rounded-full bg-neutral-800">
                     <span
                       className={`block h-full rounded-full bg-lime-400 ${share}`}
                     />

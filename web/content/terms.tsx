@@ -10,7 +10,7 @@ const ISSUES_ADDRESS = ISSUES_URL.replace("https://", "");
 /** Titles and descriptions of the agreement, the same as in the app. */
 const TITLES: Record<Locale, { title: string; description: string }> = {
   en: {
-    title: "User agreement",
+    title: "User Agreement",
     description: "What Lad deletes, what it reads and what we are liable for.",
   },
   be: {

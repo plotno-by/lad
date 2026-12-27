@@ -102,7 +102,7 @@ export const TEXTS: Record<Locale, Texts> = {
       },
       {
         illustration: "network",
-        title: "How the internet is doing",
+        title: "How your internet is doing",
         items: [
           {
             title: "Address and VPN",
@@ -116,7 +116,7 @@ export const TEXTS: Record<Locale, Texts> = {
       },
       {
         illustration: "shield",
-        title: "Whether the Mac is safe",
+        title: "Is your Mac safe",
         items: [
           {
             title: "Known malware",
@@ -142,7 +142,7 @@ export const TEXTS: Record<Locale, Texts> = {
           },
           {
             title: "Open source",
-            text: "The code is on GitHub under the PolyForm Strict 1.0.0 license.",
+            text: "The code is on GitHub under the PolyForm Strict 1.0.0 license with additional permissions.",
           },
           {
             title: "Three languages",
@@ -263,7 +263,7 @@ export const TEXTS: Record<Locale, Texts> = {
           },
           {
             title: "Адкрыты код",
-            text: "Код ляжыць на GitHub паводле ліцэнзіі PolyForm Strict 1.0.0.",
+            text: "Код ляжыць на GitHub паводле ліцэнзіі PolyForm Strict 1.0.0 з дадатковымі дазволамі.",
           },
           {
             title: "Тры мовы",
@@ -384,7 +384,7 @@ export const TEXTS: Record<Locale, Texts> = {
           },
           {
             title: "Открытый код",
-            text: "Код лежит на GitHub по лицензии PolyForm Strict 1.0.0.",
+            text: "Код лежит на GitHub по лицензии PolyForm Strict 1.0.0 с дополнительными разрешениями.",
           },
           {
             title: "Три языка",

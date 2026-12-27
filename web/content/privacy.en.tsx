@@ -30,15 +30,15 @@ export const privacyEn: LegalDocument = {
       </p>
       <h2>What the app stores</h2>
       <p>
-        The settings of Lad are only on your Mac: the language, the rule of the
-        cleaning, the exclusions, the date and the result of the last cleaning,
-        and your consent to the agreement. An exclusion holds the path of a file
-        or the title of a tab.
+        The settings of Lad are only on your Mac: the language, the cleaning
+        rule, the exclusions, the date and the result of the last cleaning, and
+        your consent to the agreement. An exclusion holds the path of a file or
+        the title of a tab.
       </p>
       <h2>Which services the app contacts</h2>
       <ul>
         <li>
-          <strong>Cloudflare</strong> tells the external IP address
+          <strong>Cloudflare</strong> returns your external IP address
         </li>
         <li>
           <strong>Google, Apple, Wikipedia</strong> answer a request so that Lad
