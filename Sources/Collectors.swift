@@ -216,7 +216,7 @@ func collectVpn() -> Report {
         }
     }
     if report.rows.count > 1, report.rows.contains(where: { $0.profile != nil }) {
-        report.tip = tr("A VPN profile can connect by itself and change routes and DNS. Remove the ones you do not use.", "VPN-профіль можа падключыцца сам і змяніць маршруты і DNS. Выдаліце тыя, якімі не карыстаецеся.", "VPN-профиль может подключиться сам и изменить маршруты и DNS. Удалите неиспользуемые.")
+        report.tip = tr("VPN profiles can connect automatically and change routes and DNS. Remove unused ones.", "VPN-профілі могуць падключацца самі і мяняць маршруты і DNS. Выдаліце лішнія.", "VPN-профили могут подключаться сами и менять маршруты и DNS. Удалите лишние.")
     }
     if isVpnActive() {
         report.verdict = tr("On", "Уключаны", "Включён")

@@ -547,11 +547,10 @@ struct Tip: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: "lightbulb").font(.system(size: 14)).frame(width: 16, height: 20)
+            Image(systemName: "lightbulb").font(.system(size: 14)).foregroundStyle(Palette.advice).frame(width: 12, height: 20, alignment: .leading)
                 .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
-            Text(text).typography(14).fixedSize(horizontal: false, vertical: true)
+            Text(text).typography(14).foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
         }
-        .foregroundStyle(Palette.text)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(tr("Tip: ", "Парада: ", "Совет: ") + text)
     }
@@ -849,7 +848,7 @@ struct SectionView: View {
                 Text(advice).typography(14).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
             }
             if let tip = report?.tip {
-                Tip(text: tip)
+                Tip(text: tip).padding(.bottom, rows.isEmpty ? 0 : 4)
             }
             ForEach(rows) { row in
                 line(row)
@@ -870,7 +869,7 @@ struct SectionView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(EdgeInsets(top: kind.isFixed ? -4 : 16, leading: 20, bottom: 16, trailing: 20))
+        .padding(EdgeInsets(top: kind.isFixed ? -4 : 8, leading: 20, bottom: 16, trailing: 20))
     }
 
     /** Button that excludes a row from the cleaning or returns it. */
