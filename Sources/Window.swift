@@ -835,7 +835,7 @@ struct SectionView: View {
                 accessButton(access)
             }
             if !isWaiting, let label = report?.action?.label ?? kind.buttonPhrase?.text {
-                Button(label, action: press).buttonStyle(ControlStyle())
+                Button(label, action: press).buttonStyle(ControlStyle(isTinted: kind.isFixed))
             }
             if kind.settings != nil, !rows.isEmpty {
                 Button(tr("Open Settings", "Адкрыць налады", "Открыть Настройки"), action: openSettings)
