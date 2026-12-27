@@ -159,7 +159,7 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
     private(set) static var isCleaningNow = false
     /** Tells that the window was closed during the cleaning and nothing else keeps the app running. */
     private var closesAfterCleaning: Bool {
-        schedule == .never && !Updates.shared.isInstalling && !NSApp.windows.contains { $0.isVisible && $0.canBecomeMain }
+        schedule == .never && !Updates.shared.isUpdating && !NSApp.windows.contains { $0.isVisible && $0.canBecomeMain }
     }
     /** Time and result of the last cleaning. */
     @Published var cleaned: (date: Date, size: Int64)? = {
