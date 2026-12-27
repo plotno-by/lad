@@ -47,6 +47,10 @@ export const privacyRu: LegalDocument = {
           <strong>Apple</strong> обменивается с Mac тестовыми данными, когда вы
           запускаете проверку скорости
         </li>
+        <li>
+          <strong>GitHub</strong> сообщает о новой версии, и Lad скачивает её
+          оттуда
+        </li>
       </ul>
       <p>
         Эти сервисы видят ваш IP-адрес. Списки файлов, программ и вкладок Lad им

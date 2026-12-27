@@ -1,8 +1,8 @@
 import { Fragment } from "react";
-import agreement from "../../Resources/agreement.json";
 import type { LegalDocument } from "@/content/legal";
 import { ISSUES_URL } from "@/lib/links";
 import type { Locale } from "@/lib/locales";
+import agreement from "../../Resources/agreement.json";
 
 /** Address for messages as the agreement writes it. */
 const ISSUES_ADDRESS = ISSUES_URL.replace("https://", "");

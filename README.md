@@ -34,6 +34,7 @@ Lad has no analytics and does not send lists of files, apps or tabs anywhere. It
 | Cloudflare               | external IP address                       |
 | Google, Apple, Wikipedia | response time                             |
 | Apple                    | speed check, only when you press “Check”  |
+| GitHub                   | updates of Lad                            |
 
 These services see your IP address.
 

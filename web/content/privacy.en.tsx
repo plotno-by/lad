@@ -48,6 +48,10 @@ export const privacyEn: LegalDocument = {
           <strong>Apple</strong> exchanges test data with the Mac when you start
           the speed check
         </li>
+        <li>
+          <strong>GitHub</strong> tells Lad about a new version, and Lad
+          downloads it from there
+        </li>
       </ul>
       <p>
         These services see your IP address. Lad does not send them the lists of

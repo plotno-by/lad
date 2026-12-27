@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "date": "2026-12-27",
   "sections": [
     {
@@ -45,9 +45,9 @@
         "ru": "Ваши данные"
       },
       "text": {
-        "en": "Lad reads the lists of files, apps, processes, browser tabs and extensions on this Mac and sends them nowhere. There is no account, no ads and no analytics.\nTo find your external IP address, Lad contacts Cloudflare. To check the response time, it contacts Google, Apple and Wikipedia. When you start the speed check, it exchanges test data with the servers of Apple. These services see your IP address.",
-        "be": "Lad чытае спісы файлаў, праграм, працэсаў, укладак і пашырэнняў браўзераў на гэтым Mac і нікуды іх не адпраўляе. Акаўнта, рэкламы і аналітыкі няма.\nКаб даведацца знешні IP-адрас, Lad звяртаецца да Cloudflare. Каб праверыць час водгуку, звяртаецца да Google, Apple і Wikipedia. Калі вы запускаеце праверку хуткасці, абменьваецца тэставымі данымі з серверамі Apple. Гэтыя сэрвісы бачаць ваш IP-адрас.",
-        "ru": "Lad читает списки файлов, программ, процессов, вкладок и расширений браузеров на этом Mac и никуда их не отправляет. Аккаунта, рекламы и аналитики нет.\nЧтобы узнать внешний IP-адрес, Lad обращается к Cloudflare. Чтобы проверить время отклика, обращается к Google, Apple и Wikipedia. Когда вы запускаете проверку скорости, обменивается тестовыми данными с серверами Apple. Эти сервисы видят ваш IP-адрес."
+        "en": "Lad reads the lists of files, apps, processes, browser tabs and extensions on this Mac and sends them nowhere. There is no account, no ads and no analytics.\nTo find your external IP address, Lad contacts Cloudflare. To check the response time, it contacts Google, Apple and Wikipedia. When you start the speed check, it exchanges test data with the servers of Apple. To check for updates and download them, Lad contacts GitHub. These services see your IP address.",
+        "be": "Lad чытае спісы файлаў, праграм, працэсаў, укладак і пашырэнняў браўзераў на гэтым Mac і нікуды іх не адпраўляе. Акаўнта, рэкламы і аналітыкі няма.\nКаб даведацца знешні IP-адрас, Lad звяртаецца да Cloudflare. Каб праверыць час водгуку, звяртаецца да Google, Apple і Wikipedia. Калі вы запускаеце праверку хуткасці, абменьваецца тэставымі данымі з серверамі Apple. Каб праверыць і спампаваць абнаўленне, Lad звяртаецца да GitHub. Гэтыя сэрвісы бачаць ваш IP-адрас.",
+        "ru": "Lad читает списки файлов, программ, процессов, вкладок и расширений браузеров на этом Mac и никуда их не отправляет. Аккаунта, рекламы и аналитики нет.\nЧтобы узнать внешний IP-адрес, Lad обращается к Cloudflare. Чтобы проверить время отклика, обращается к Google, Apple и Wikipedia. Когда вы запускаете проверку скорости, обменивается тестовыми данными с серверами Apple. Чтобы проверить и скачать обновление, Lad обращается к GitHub. Эти сервисы видят ваш IP-адрес."
       }
     },
     {
@@ -75,5 +75,18 @@
       }
     }
   ],
-  "changes": []
+  "changes": [
+    {
+      "version": 2,
+      "attention": [],
+      "added": [
+        {
+          "en": "To check for updates and download them, Lad contacts GitHub.",
+          "be": "Каб праверыць і спампаваць абнаўленне, Lad звяртаецца да GitHub.",
+          "ru": "Чтобы проверить и скачать обновление, Lad обращается к GitHub."
+        }
+      ],
+      "removed": []
+    }
+  ]
 }
