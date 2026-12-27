@@ -173,15 +173,23 @@ func describeResponse(router: Probe?, sites: [Probe], in report: inout Report) {
         report.verdict = tr("Sites do not answer every time", "Сайты адказваюць не кожны раз", "Сайты отвечают не каждый раз")
         report.advice = tr("The sound may drop in calls.", "У званках можа прападаць гук.", "В звонках может пропадать звук.")
     } else if answered.contains(where: { $0.lost > 0 || ($0.time ?? 0) > slowSite }) {
-        report.state = .informing
-        report.verdict = tr("Some sites answer poorly", "Частка сайтаў адказвае дрэнна", "Часть сайтов отвечает плохо")
+        report.state = .advising
+        report.verdict = answered.contains { ($0.time ?? 0) > slowSite }
+            ? tr("Some sites answer slowly", "Частка сайтаў адказвае павольна", "Часть сайтов отвечает медленно")
+            : tr("Some sites do not answer every time", "Частка сайтаў адказвае не кожны раз", "Часть сайтов отвечает не каждый раз")
         report.advice = tr("The sites themselves are most likely the cause.", "Хутчэй за ўсё, справа ў саміх сайтах.", "Скорее всего, дело в самих сайтах.")
     } else {
         report.verdict = tr("Enough for calls", "Хопіць для званкоў", "Хватит для звонков")
     }
 }
 
-/** Measures the response of the router and of several sites at the same time. */
+/**
+ * Measures the response of the router and of several sites at the same time.
+ *
+ * - probes every address
+ * - describes the result in words
+ * - puts the rows that need attention first when the report calls for it
+ */
 func collectResponse() -> Report {
     var report = Report()
     let isAllowed = Access.localNetwork.isDecided
@@ -203,10 +211,10 @@ func collectResponse() -> Report {
     }
     func row(_ title: String, _ probe: Probe, limit: Double) -> Row {
         guard let time = probe.time else {
-            return Row(title: title, value: tr("no answer", "не адказаў", "не ответил"), warning: true)
+            return Row(title: title, value: tr("No answer", "Не адказаў", "Не ответил"), warning: true)
         }
         let isSlow = time > limit
-        let value = isSlow ? tr("slow", "павольна", "медленно") : probe.lost > 0 ? tr("not every time", "не кожны раз", "не каждый раз") : tr("fast", "хутка", "быстро")
+        let value = isSlow ? tr("Slow", "Павольна", "Медленно") : probe.lost > 0 ? tr("Not every time", "Не кожны раз", "Не каждый раз") : tr("Fast", "Хутка", "Быстро")
         let loss = probe.lost == 0 ? "" : tr(", no answer \(probe.lost) of \(probe.total)", ", без адказу \(probe.lost) з \(probe.total)", ", без ответа \(probe.lost) из \(probe.total)")
         return Row(title: title, detail: tr("\(max(1, Int(time.rounded()))) ms", "\(max(1, Int(time.rounded()))) мс", "\(max(1, Int(time.rounded()))) мс") + loss, value: value, warning: isSlow || probe.lost > 0)
     }
@@ -215,6 +223,9 @@ func collectResponse() -> Report {
     }
     report.rows += zip(probedSites, sites).map { row($0.0, $1, limit: slowSite) }
     describeResponse(router: router, sites: sites, in: &report)
+    if report.isBad || report.state == .advising {
+        report.rows = report.rows.filter(\.warning) + report.rows.filter { !$0.warning }
+    }
     if router != nil, router?.time == nil {
         report.notice = tr("To check the router, turn on \(appName) in the settings: \(SettingsPage.localNetwork.path).", "Каб праверыць роўтар, уключыце \(appName) у наладах: \(SettingsPage.localNetwork.path).", "Чтобы проверить роутер, включите \(appName) в Настройках: \(SettingsPage.localNetwork.path).")
         report.isIncomplete = true

@@ -972,11 +972,19 @@ struct SectionView: View {
             }
             if !row.value.isEmpty {
                 Text(row.value).typography(14).monospacedDigit().multilineTextAlignment(.trailing).fixedSize()
-                    .foregroundStyle(isExcluded ? Palette.muted : isBad && row.warning ? Palette.warning : Palette.text)
+                    .foregroundStyle(isExcluded ? Palette.muted : valueColor(row))
                     .blur(radius: isHidden && row.detail.isEmpty ? 4 : 0)
                     .frame(minWidth: 80, alignment: .trailing)
             }
         }
+    }
+
+    /** Color of a value: a problem, advice in a section that is always open, or plain text. */
+    private func valueColor(_ row: Row) -> Color {
+        guard row.warning else {
+            return Palette.text
+        }
+        return isBad ? Palette.warning : kind.isFixed && report?.state == .advising ? Palette.advice : Palette.text
     }
 
     private var largestSize: Int64 {
