@@ -38,6 +38,8 @@ enum ReportState {
     case closed
     /** Nothing was checked. */
     case unchecked
+    /** Nothing was found. */
+    case empty
     /** The result only informs. */
     case informing
     /** The result calls for attention, but nothing is broken. */
@@ -552,7 +554,7 @@ func collectProcesses() -> Report {
     guard let first = loudest?.key ?? apps.first?.key else {
         report.verdict = busy.isEmpty ? tr("Nothing", "Нічога", "Ничего") : tr("macOS itself is busy", "Занятая сама macOS", "Занята сама macOS")
         report.note = busy.isEmpty ? nil : passingNote
-        report.state = busy.isEmpty ? nil : .informing
+        report.state = busy.isEmpty ? .empty : .informing
         return report
     }
     report.verdict = busy.count == 1 ? first : tr("\(first) and \(busy.count - 1) more", "\(first) і яшчэ \(busy.count - 1)", "\(first) и ещё \(busy.count - 1)")

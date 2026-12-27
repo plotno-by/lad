@@ -174,6 +174,7 @@ func collectStartup() -> Report {
     report.rows += services.sorted { $0.lowercased() < $1.lowercased() }.map { Row(title: $0) }
     if report.rows.isEmpty {
         report.verdict = report.notice == nil && report.access == nil ? tr("Nothing", "Нічога", "Ничего") : tr("Nothing found", "Нічога не знайшлі", "Ничего не нашли")
+        report.state = .empty
     } else {
         report.verdict = tr(plural(report.rows.count, "app", "apps"), count(report.rows.count, "праграма", "праграмы", "праграм"), count(report.rows.count, "программа", "программы", "программ"))
         report.tip = tr("Some apps may not work without their services. Turn off only what you know.", "Без некаторых служб праграмы могуць не працаваць. Адключайце толькі тое, што ведаеце.", "Без некоторых служб программы могут не работать. Отключайте только то, что знаете.")

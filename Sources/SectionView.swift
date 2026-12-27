@@ -38,8 +38,13 @@ struct SectionView: View {
         isLoading && (report == nil || kind.buttonPhrase?.text != nil || isActing)
     }
 
+    /** Tells that the details give way to the progress. A section that is always open keeps them and its height. */
+    private var isHidingDetails: Bool {
+        isWaiting && !kind.isFixed
+    }
+
     private var rows: [Row] {
-        isWaiting ? [] : report?.rows ?? []
+        isHidingDetails ? [] : report?.rows ?? []
     }
 
     private var isBad: Bool {
@@ -52,12 +57,12 @@ struct SectionView: View {
 
     /** Tells whether the section has more to show than its state. */
     private var hasDetails: Bool {
-        !isWaiting && (note != nil || !rows.isEmpty || report?.tip != nil || report?.notice != nil)
+        !isHidingDetails && (note != nil || !rows.isEmpty || report?.tip != nil || report?.notice != nil)
     }
 
     /** Text above the rows, or the introduction until the first check starts. */
     private var note: String? {
-        report == nil && !isWaiting ? kind.introPhrase?.text : report?.note
+        report == nil && !isHidingDetails ? kind.introPhrase?.text : report?.note
     }
 
     /** Extra space between the rows and the text next to them. */
@@ -77,7 +82,7 @@ struct SectionView: View {
 
     /** Tells that there is nothing to look at. */
     private var isQuiet: Bool {
-        isWaiting || report?.state == .unchecked || report?.state == .closed || (kind.purpose == .space && rows.isEmpty)
+        isWaiting || report?.state == .unchecked || report?.state == .closed || report?.state == .empty || (kind.purpose == .space && rows.isEmpty)
     }
 
     /** Tells that the open section shows its state in the rows, or in the value of its only row. */
@@ -182,13 +187,13 @@ struct SectionView: View {
             explain: { explain(row.title) }, toggleExclusion: { toggleExclusion(row) }, toggleChildren: { toggleRow(key) })
     }
 
-    /** Color of a value: a problem, an advice or plain text. A row with a measurement is never a problem by itself. */
+    /** Color of a value: a problem, an advice or plain text. A row with a measurement takes the color of the section state. */
     private func valueColor(_ row: Row) -> Color {
         guard row.warning else {
             return Palette.text
         }
         if row.measurement != nil {
-            return Palette.advice
+            return isBad ? Palette.warning : Palette.advice
         }
         return isBad ? Palette.warning : isAdvising ? Palette.advice : Palette.text
     }
