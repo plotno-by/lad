@@ -264,8 +264,13 @@ struct Questions: ViewModifier {
                 }
             }
             .sheet(item: Binding(get: { model.question }, set: { model.question = $0 })) {
-                QuestionView(model: model, question: $0).preferredColorScheme(.dark)
+                QuestionView(model: model, question: $0).background(QuitPermission()).preferredColorScheme(.dark)
             }
+            .background(Color.clear.sheet(isPresented: .constant(!model.steps.isEmpty)) {
+                if let access = model.steps.first {
+                    AccessView(model: model, access: access).background(QuitPermission()).preferredColorScheme(.dark).interactiveDismissDisabled()
+                }
+            })
     }
 }
 
@@ -545,6 +550,7 @@ struct SectionView: View {
     let press: () -> Void
     let toggleExclusion: (Row) -> Void
     let toggleRow: (String) -> Void
+    let allow: (Access) -> Void
     /** Tells that the pointer is over the section. */
     private let isHovered = State(initialValue: false)
 
@@ -581,7 +587,7 @@ struct SectionView: View {
     /** Tells whether the closed section hides rows, explanations or the notice. */
     private var folds: Bool {
         !kind.isFixed && !rows.isEmpty
-            && (rows.contains { !$0.warning } || report?.notice != nil || (kind.purpose != .space && rows.contains { !$0.detail.isEmpty }))
+            && (rows.contains { !$0.warning } || report?.notice != nil || report?.access != nil || (kind.purpose != .space && rows.contains { !$0.detail.isEmpty }))
     }
 
     /** Tells that there is nothing to clean. */
@@ -637,6 +643,9 @@ struct SectionView: View {
             if !rows.isEmpty, let size = report?.size, size > 0 {
                 Text(formatSize(size)).typography(14, .semibold).monospacedDigit().fixedSize()
             }
+            if !isWaiting, rows.isEmpty, let access = report?.access {
+                accessButton(access)
+            }
             if !isWaiting, let label = report?.action?.label ?? kind.buttonPhrase?.text {
                 Button(label, action: press).buttonStyle(ControlStyle())
             }
@@ -663,6 +672,11 @@ struct SectionView: View {
         }
     }
 
+    /** Opens the step of the access wizard for one permission. */
+    private func accessButton(_ access: Access) -> some View {
+        Button(tr("Allow…", "Дазволіць…", "Разрешить…")) { allow(access) }.buttonStyle(ControlStyle())
+    }
+
     private var details: some View {
         VStack(alignment: .leading, spacing: 12) {
             ForEach(shownRows) { row in
@@ -674,6 +688,14 @@ struct SectionView: View {
             if shownRows.count < rows.count {
                 Button(tr("and \(rows.count - shownRows.count) more", "і яшчэ \(rows.count - shownRows.count)", "и ещё \(rows.count - shownRows.count)"), action: toggle)
                     .buttonStyle(.plain).typography(14, .medium).foregroundStyle(Palette.muted)
+            }
+            if isShowingAll, let access = report?.access {
+                HStack(spacing: 12) {
+                    Text(access.gap).typography(12).foregroundStyle(Palette.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    accessButton(access)
+                }
             }
             if isShowingAll, let notice = report?.notice {
                 Text(notice).typography(12).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
@@ -824,6 +846,7 @@ struct Content: View {
             kind: sections[index], report: model.reports[index], isLoading: model.loading.contains(index), isActing: model.acting.contains(index),
             isOpen: model.opened.contains(index), hidesPersonal: hidesPersonal,
             excluded: model.excluded, openedRows: model.openedRows, toggle: { model.opened.formSymmetricDifference([index]) }, press: { model.load(index, pressing: true) },
-            toggleExclusion: { model.toggleExclusion($0, in: index) }, toggleRow: { model.openedRows.formSymmetricDifference([$0]) })
+            toggleExclusion: { model.toggleExclusion($0, in: index) }, toggleRow: { model.openedRows.formSymmetricDifference([$0]) },
+            allow: { model.openSteps([$0]) })
     }
 }

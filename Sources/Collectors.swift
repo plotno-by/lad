@@ -53,6 +53,8 @@ struct Report {
     var disk: (free: Int64, total: Int64)?
     /** Button that changes something on the Mac, after which the section is collected again. */
     var action: ReportAction?
+    /** Permission without which the report is incomplete. */
+    var access: Access?
 }
 
 /** Button of a report. */
@@ -224,6 +226,8 @@ func collectWifi() -> Report {
     }
     if let name = wifi.ssid() {
         report.rows.append(Row(title: tr("Network", "Сетка", "Сеть"), value: name, personal: true))
+    } else if !Access.location.isDecided {
+        report.access = .location
     } else {
         report.notice = tr("To see the network name, turn on \(appName) in the settings: \(SettingsPage.location.path).", "Каб убачыць імя сеткі, уключыце \(appName) у наладах: \(SettingsPage.location.path).", "Чтобы увидеть имя сети, включите \(appName) в Настройках: \(SettingsPage.location.path).")
     }
@@ -300,6 +304,12 @@ func lastUse(_ url: URL) -> Date {
 /** Collects the items of the Downloads folder that nobody opened for a long time. */
 func collectDownloads() -> Report {
     var report = Report()
+    guard Access.downloads.isDecided else {
+        report.verdict = Access.downloads.gap
+        report.state = .unchecked
+        report.access = .downloads
+        return report
+    }
     let folder = URL(fileURLWithPath: home + "/Downloads")
     guard let items = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil, options: .skipsHiddenFiles) else {
         report.verdict = tr("\(appName) cannot see the Downloads folder.", "\(appName) не бачыць папку «Загрузкі».", "\(appName) не видит папку «Загрузки».")

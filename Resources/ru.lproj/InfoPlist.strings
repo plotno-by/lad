@@ -2,3 +2,5 @@ NSLocationWhenInUseUsageDescription = "macOS отдаёт имя сети Wi-Fi 
 NSLocalNetworkUsageDescription = "Lad измерит, как быстро отвечает роутер.";
 NSDownloadsFolderUsageDescription = "Lad покажет, какие файлы давно лежат в «Загрузках». Из «Загрузок» он ничего не удаляет.";
 NSAppleEventsUsageDescription = "Lad прочитает список открытых вкладок и программ, которые запускаются вместе с Mac. Он ничего не меняет.";
+"NSDesktopFolderUsageDescription" = "Lad ищет файлы, которые лежат в нескольких местах. Оттуда он ничего не удаляет.";
+"NSDocumentsFolderUsageDescription" = "Lad ищет файлы, которые лежат в нескольких местах. Оттуда он ничего не удаляет.";

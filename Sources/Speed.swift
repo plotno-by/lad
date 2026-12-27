@@ -124,6 +124,9 @@ func applicationName(_ path: String) -> String? {
     path.components(separatedBy: "/").first { $0.hasSuffix(".app") }.map { String($0.dropLast(4)) }
 }
 
+/** Script that reads the login items. */
+let startupScript = "tell application \"System Events\" to get the name of every login item"
+
 /**
  * Collects the programs that start together with the Mac.
  *
@@ -133,12 +136,14 @@ func applicationName(_ path: String) -> String? {
  */
 func collectStartup() -> Report {
     var report = Report()
-    let script = "tell application \"System Events\" to get the name of every login item"
-    let items = run("/usr/bin/osascript", ["-e", script])
-    if items.status == 0 {
+    let items = Access.startup.isDecided ? run("/usr/bin/osascript", ["-e", startupScript]) : nil
+    if items == nil {
+        report.access = .startup
+    }
+    if let items, items.status == 0 {
         let names = items.output.components(separatedBy: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
         report.rows += names.filter { !$0.isEmpty }.sorted().map { Row(title: $0, detail: tr("opens with the Mac", "адкрываецца разам з Mac", "открывается вместе с Mac")) }
-    } else {
+    } else if items != nil {
         report.notice = tr("Part of the list is hidden. Turn on System Events for \(appName) in the settings: \(SettingsPage.automation.path).\n", "Частка спіса схаваная. Уключыце System Events для \(appName) у наладах: \(SettingsPage.automation.path).\n", "Часть списка скрыта. Включите System Events для \(appName) в Настройках: \(SettingsPage.automation.path).\n")
     }
     var services: [String: Set<String>] = [:]

@@ -94,7 +94,7 @@ let sections = [
     SectionKind(name: Phrase("iPhone and iPad backups", "Рэзервовыя копіі iPhone і iPad", "Резервные копии iPhone и iPad"), purpose: .space, collect: collectBackups, isHeavy: true),
     SectionKind(name: Phrase("Messages and Mail attachments", "Укладанні «Паведамленняў» і «Пошты»", "Вложения «Сообщений» и «Почты»"), purpose: .space, collect: collectAttachments, isHeavy: true),
     SectionKind(name: Phrase("Local disk snapshots", "Лакальныя здымкі дыска", "Локальные снимки диска"), purpose: .space, collect: collectSnapshots),
-    SectionKind(name: Phrase("Duplicate files", "Аднолькавыя файлы", "Одинаковые файлы"), purpose: .space, collect: collectDuplicates, isHeavy: true, buttonPhrase: Phrase("Find", "Знайсці", "Найти"), introPhrase: Phrase("Find files that are stored in several places at once.", "Знайдзіце файлы, якія ляжаць адразу ў некалькіх месцах.", "Найдите файлы, которые лежат сразу в нескольких местах.")),
+    SectionKind(name: Phrase("Duplicate files", "Аднолькавыя файлы", "Одинаковые файлы"), purpose: .space, collect: collectDuplicates, isHeavy: true, buttonPhrase: Phrase("Find", "Знайсці", "Найти"), introPhrase: Phrase("Find files that are stored in several places at once. macOS may ask for access to your folders one by one.", "Знайдзіце файлы, якія ляжаць адразу ў некалькіх месцах. macOS можа па чарзе спытаць доступ да папак.", "Найдите файлы, которые лежат сразу в нескольких местах. macOS может по очереди спросить доступ к папкам.")),
     SectionKind(name: Phrase("Memory", "Аператыўная памяць", "Оперативная память"), purpose: .health, collect: collectMemory, headingPhrase: Phrase("What slows the Mac down", "Што тармозіць", "Что тормозит")),
     SectionKind(name: Phrase("What loads the Mac now", "Што нагружае Mac зараз", "Что нагружает Mac сейчас"), purpose: .advice, collect: collectProcesses),
     SectionKind(name: Phrase("Browser tabs", "Укладкі браўзера", "Вкладки браузера"), purpose: .advice, collect: collectTabs),
@@ -139,6 +139,12 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
     @Published var question: Question?
     /** Shows the list of the cleaning rules. */
     @Published var isChoosingRule = false
+    /** Remaining steps of the access wizard, the current one first. */
+    @Published var steps: [Access] = []
+    /** Number of all steps of the open wizard. */
+    @Published private(set) var stepCount = 0
+    /** Tells that macOS waits for the answer of the user. */
+    @Published private(set) var isRequesting = false
     @Published var isCleaning = false {
         didSet {
             Model.isCleaningNow = isCleaning
@@ -180,6 +186,10 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
     override init() {
         super.init()
         if !needsAgreement {
+            if UserDefaults.standard.object(forKey: "accessWizard") == nil {
+                Access.asked = [Access.downloads.rawValue, Access.localNetwork.rawValue, Access.startup.rawValue]
+                UserDefaults.standard.set(true, forKey: "accessWizard")
+            }
             start()
         }
     }
@@ -190,20 +200,89 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
             return
         }
         UserDefaults.standard.set(Agreement.current.version, forKey: "agreement")
+        if UserDefaults.standard.object(forKey: "accessWizard") == nil {
+            UserDefaults.standard.set(false, forKey: "accessWizard")
+        }
         needsAgreement = false
         start()
+    }
+
+    /** Opens the access wizard with the given steps. */
+    func openSteps(_ steps: [Access]) {
+        stepCount = steps.count
+        self.steps = steps
+        if steps.isEmpty {
+            UserDefaults.standard.set(true, forKey: "accessWizard")
+        }
+    }
+
+    /** Goes to the next step whose permission has no answer yet, or closes the wizard. */
+    func nextStep() {
+        let rest = steps.dropFirst()
+        if let index = rest.firstIndex(where: { !$0.isDecided }) {
+            steps = Array(rest[index...])
+        } else {
+            finishSteps()
+        }
+    }
+
+    /** Closes the access wizard and does not open it again by itself. */
+    func finishSteps() {
+        steps = []
+        UserDefaults.standard.set(true, forKey: "accessWizard")
+    }
+
+    /**
+     * Shows the request of macOS for the current step.
+     *
+     * - opens the settings for the full disk access
+     * - waits for the answer in the background
+     * - collects the section of the permission and goes to the next step
+     */
+    func requestAccess() {
+        guard let access = steps.first, !isRequesting else {
+            return
+        }
+        guard access != .disk else {
+            openAccessSettings()
+            return
+        }
+        isRequesting = true
+        if access == .location {
+            location.requestWhenInUseAuthorization()
+            DispatchQueue.main.asyncAfter(deadline: .now() + locationTimeout) {
+                if self.isRequesting, self.steps.first == .location {
+                    self.finishRequest(.location)
+                }
+            }
+            return
+        }
+        DispatchQueue.global(qos: .userInitiated).async {
+            access.request()
+            DispatchQueue.main.async { self.finishRequest(access) }
+        }
+    }
+
+    /** Collects the section of an answered permission and goes to the next step. */
+    private func finishRequest(_ access: Access) {
+        isRequesting = false
+        if let index = sections.firstIndex(where: { $0.name.en == access.section }) {
+            reload(index)
+        }
+        if steps.first == access {
+            nextStep()
+        }
     }
 
     /**
      * Starts the work of the app after the acceptance of the agreement.
      *
-     * - asks for the permission that Wi-Fi needs
      * - follows the activity and the visibility of the window
      * - starts the timer and the first checks
+     * - opens the access wizard until the user has gone through it
      */
     private func start() {
         location.delegate = self
-        location.requestWhenInUseAuthorization()
         NotificationCenter.default.addObserver(
             self, selector: #selector(checkAccess), name: NSApplication.didBecomeActiveNotification, object: nil)
         NotificationCenter.default.addObserver(
@@ -217,7 +296,15 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
         if UserDefaults.standard.string(forKey: "snapshot") != nil {
             refresh()
         } else {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.refreshDue() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                self.refreshDue()
+                if !UserDefaults.standard.bool(forKey: "accessWizard") {
+                    DispatchQueue.global(qos: .userInitiated).async {
+                        let steps = Access.undecided
+                        DispatchQueue.main.async { self.openSteps(steps) }
+                    }
+                }
+            }
         }
     }
 
@@ -236,6 +323,9 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
             return
         }
         hasAccess = true
+        if steps.first == .disk {
+            nextStep()
+        }
         refresh()
     }
 
@@ -271,8 +361,9 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
         }
     }
 
-    /** Starts a new copy of the app and quits this one. */
+    /** Starts a new copy of the app and quits this one, without the access wizard after that. */
     func restart() {
+        UserDefaults.standard.set(true, forKey: "accessWizard")
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.createsNewApplicationInstance = true
         NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration) { _, error in
@@ -487,6 +578,10 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
     }
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        if isRequesting, steps.first == .location, manager.authorizationStatus != .notDetermined {
+            finishRequest(.location)
+            return
+        }
         if let index = sections.firstIndex(where: { $0.name.en == "Wi-Fi" }), reports[index] != nil {
             load(index)
         }
@@ -552,7 +647,7 @@ struct LadApp: App {
             .frame(minWidth: 560, minHeight: 480)
             .modifier(Questions(model: model))
             .sheet(isPresented: .constant(model.needsAgreement)) {
-                AgreementView(model: model).frame(width: 448, height: 624).preferredColorScheme(.dark).interactiveDismissDisabled()
+                AgreementView(model: model).frame(width: 448, height: 624).background(QuitPermission()).preferredColorScheme(.dark).interactiveDismissDisabled()
             }
         }
         .windowStyle(.hiddenTitleBar)

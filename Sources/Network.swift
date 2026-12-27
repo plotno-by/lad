@@ -168,7 +168,11 @@ func describeResponse(router: Probe?, sites: [Probe]) -> (text: String, isBad: B
 /** Measures the response of the router and of several sites at the same time. */
 func collectResponse() -> Report {
     var report = Report()
-    let address = routerAddress()
+    let isAllowed = Access.localNetwork.isDecided
+    let address = isAllowed ? routerAddress() : nil
+    if !isAllowed, Access.localNetwork.isAvailable {
+        report.access = .localNetwork
+    }
     var router: Probe?
     var sites = [Probe](repeating: Probe(time: nil, lost: probeCount), count: probedSites.count)
     let lock = NSLock()

@@ -125,9 +125,9 @@ func sessionFiles() -> [URL]? {
 }
 
 /** Counts the open tabs of a running browser, or returns nil without a permission. */
-func countTabs(_ browser: String) -> Int? {
+func countTabs(_ browser: String, timeout: TimeInterval = 60) -> Int? {
     let script = "tell application \"\(browser)\" to count tabs of every window"
-    let result = run("/usr/bin/osascript", ["-e", script], timeout: 60)
+    let result = run("/usr/bin/osascript", ["-e", script], timeout: timeout)
     guard result.status == 0 else {
         return nil
     }
@@ -143,10 +143,15 @@ func collectTabs() -> Report {
     var isHidden = false
     let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
     if running.contains("com.google.Chrome") {
-        let open = countTabs("Google Chrome")
+        let isAllowed = Access.chrome.isDecided
+        let open = isAllowed ? countTabs("Google Chrome") : nil
         total += open ?? 0
-        report.rows.append(Row(title: "Chrome", value: open.map { tr(plural($0, "tab", "tabs"), count($0, "укладка", "укладкі", "укладак"), count($0, "вкладка", "вкладки", "вкладок")) } ?? tr("not visible", "не відаць", "не видно")))
-        isHidden = isHidden || open == nil
+        if !isAllowed {
+            report.access = .chrome
+        } else {
+            report.rows.append(Row(title: "Chrome", value: open.map { tr(plural($0, "tab", "tabs"), count($0, "укладка", "укладкі", "укладак"), count($0, "вкладка", "вкладки", "вкладок")) } ?? tr("not visible", "не відаць", "не видно")))
+            isHidden = isHidden || open == nil
+        }
         let files = sessionFiles()
         let parsed = files?.map { try? parseSession(Data(contentsOf: $0)) }
         if files == nil || files?.isEmpty == true {
@@ -166,12 +171,20 @@ func collectTabs() -> Report {
         }
     }
     if running.contains("com.apple.Safari") {
-        let open = countTabs("Safari")
+        let isAllowed = Access.safari.isDecided
+        let open = isAllowed ? countTabs("Safari") : nil
         total += open ?? 0
-        isHidden = isHidden || open == nil
-        report.rows.append(Row(title: "Safari", value: open.map { tr(plural($0, "tab", "tabs"), count($0, "укладка", "укладкі", "укладак"), count($0, "вкладка", "вкладки", "вкладок")) } ?? tr("not visible", "не відаць", "не видно")))
+        if isAllowed {
+            isHidden = isHidden || open == nil
+            report.rows.append(Row(title: "Safari", value: open.map { tr(plural($0, "tab", "tabs"), count($0, "укладка", "укладкі", "укладак"), count($0, "вкладка", "вкладки", "вкладок")) } ?? tr("not visible", "не відаць", "не видно")))
+        } else {
+            report.access = report.access ?? .safari
+        }
     }
-    if report.rows.isEmpty {
+    if report.rows.isEmpty, let access = report.access {
+        report.verdict = access.gap
+        report.state = .unchecked
+    } else if report.rows.isEmpty {
         report.verdict = tr("Chrome and Safari are closed.", "Chrome і Safari закрытыя.", "Chrome и Safari закрыты.")
     } else if forgotten > 0 {
         report.verdict = tr("You have not opened \(plural(forgotten, "tab", "tabs")) for a long time. Close the ones you do not need to free memory.", "\(count(forgotten, "укладку", "укладкі", "укладак")) вы даўно не адкрывалі. Закрыйце непатрэбныя, каб вызваліць памяць.", "\(count(forgotten, "вкладку", "вкладки", "вкладок")) вы давно не открывали. Закройте ненужные, чтобы освободить память.")
