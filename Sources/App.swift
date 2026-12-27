@@ -110,11 +110,14 @@ enum Question: Identifiable {
     case clean
     /** Work in the background for the chosen rule. */
     case background(Schedule)
+    /** Return to the state before the first launch. */
+    case reset
 
     var id: String {
         switch self {
         case .clean: return "clean"
         case .background: return "background"
+        case .reset: return "reset"
         }
     }
 }

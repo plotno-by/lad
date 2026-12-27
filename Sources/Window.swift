@@ -124,7 +124,7 @@ struct WindowHeader: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Text(appName).font(.system(size: 14, weight: .bold)).foregroundStyle(Palette.windowTitle).lineLimit(1)
+            Text(appName).font(.system(size: 14, weight: .bold)).foregroundStyle(Palette.windowTitle).lineLimit(1).resetsOnClicks(model)
             Spacer(minLength: 8)
             Button { model.isChoosingRule.toggle() } label: {
                 HStack(spacing: 8) {
@@ -331,11 +331,23 @@ struct QuestionView: View {
                 model.allowBackground(rule)
             }
             .buttonStyle(ControlStyle(isMain: true)).keyboardShortcut(.defaultAction)
+        case .reset:
+            Button(ResetText.confirmation) {
+                guard !model.isCleaning else {
+                    return
+                }
+                model.question = nil
+                resetApp()
+            }
+            .buttonStyle(ControlStyle(isDanger: true))
+            .disabled(model.isCleaning)
+            .opacity(model.isCleaning ? 0.5 : 1)
         }
     }
 
     private var title: String {
         switch question {
+        case .reset: return ResetText.title
         case .background: return tr("Allow \(appName) to work in the background?", "Дазволіць \(appName) працаваць у фоне?", "Разрешить \(appName) работать в фоне?")
         case .clean: return tr("Clean \(formatSize(model.cleanable))?", "Ачысціць \(formatSize(model.cleanable))?", "Очистить \(formatSize(model.cleanable))?")
         }
@@ -343,6 +355,7 @@ struct QuestionView: View {
 
     private var message: String {
         switch question {
+        case .reset: return ResetText.message
         case .clean:
             return tr("Deleted forever: \(model.cleanableNames). Your own files stay.", "Выдаліцца назаўсёды: \(model.cleanableNames). Вашы файлы застануцца.", "Удалится навсегда: \(model.cleanableNames). Ваши файлы останутся.")
         case .background:
