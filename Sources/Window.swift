@@ -882,8 +882,11 @@ struct SectionView: View {
                 introText(intro)
             }
             if let advice = report?.advice {
-                Text(advice).typography(14).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
-                    .padding(.bottom, textGap)
+                if kind.isFixed {
+                    Tip(text: advice).padding(.bottom, textGap)
+                } else {
+                    Text(advice).typography(14).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                }
             }
             if let tip = report?.tip {
                 Tip(text: tip).padding(.bottom, rows.isEmpty ? 0 : 4)
