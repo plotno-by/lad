@@ -69,7 +69,7 @@ func brandFont(_ size: CGFloat, _ weight: Font.Weight = .regular) -> CTFont {
 }
 
 /** Line heights of the Tailwind text sizes. */
-private let lineHeights: [CGFloat: CGFloat] = [12: 16, 14: 20, 18: 28, 24: 32]
+private let lineHeights: [CGFloat: CGFloat] = [12: 16, 14: 20, 18: 28, 20: 28]
 
 extension View {
     /** Sets a text size of Tailwind together with its line height. */
@@ -359,7 +359,7 @@ struct ControlStyle: ButtonStyle {
             configuration.label
                 .typography(14, isQuiet ? .medium : .semibold).lineLimit(1).fixedSize()
                 .foregroundStyle(isFilled ? Palette.background : isQuiet && !isHovered ? Palette.muted : Palette.text)
-                .padding(.horizontal, 12)
+                .padding(.horizontal, 13)
                 .frame(height: 36)
                 .background(isFilled ? (isDanger ? Palette.warning : Palette.text).opacity(isHovered ? 0.8 : 1) : !isQuiet ? Palette.card : isHovered ? Palette.hover : Color.clear, in: RoundedRectangle(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(isFilled || isQuiet ? Color.clear : Palette.control))
@@ -449,7 +449,7 @@ struct Summary: View {
                 Spacer()
                 CheckTime(date: checked, cleaned: cleaned)
             }
-            Text(headline).typography(24, .semibold).foregroundStyle(isBad ? Palette.warning : Palette.text)
+            Text(headline).typography(20, .semibold).foregroundStyle(isBad ? Palette.warning : Palette.text)
                 .fixedSize(horizontal: false, vertical: true).padding(.top, 4)
             if !advice.isEmpty {
                 Text(advice).typography(14).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
