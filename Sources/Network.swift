@@ -23,6 +23,8 @@ let callSpeed = 1.2
 let pageSpeed = 1.0
 /** Number of probes for each address. */
 let probeCount = 10
+/** Number of lost probes after which the site is not probed further. */
+let lostLimit = 3
 /** Longest duration of the speed measurement in seconds. */
 let speedDuration = 8
 /** Sites whose response time is measured. */
@@ -81,6 +83,7 @@ func probeRouter(_ address: String) -> Probe {
  *
  * - opens the connection with a request that does not count
  * - repeats the request over the open connection
+ * - stops when too many requests stay without an answer
  * - averages the time from the request to the answer
  */
 func probeSite(_ url: URL) -> Probe {
@@ -92,6 +95,7 @@ func probeSite(_ url: URL) -> Probe {
     var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
     request.httpMethod = "HEAD"
     var times: [Double] = []
+    var lost = 0
     for index in 0...probeCount {
         let done = DispatchSemaphore(value: 0)
         let start = DispatchTime.now().uptimeNanoseconds
@@ -109,8 +113,27 @@ func probeSite(_ url: URL) -> Probe {
         if index > 0, let time {
             times.append(time)
         }
+        if index > 0, time == nil {
+            lost += 1
+        }
+        if lost == lostLimit {
+            break
+        }
     }
-    return Probe(time: times.isEmpty ? nil : times.reduce(0, +) / Double(times.count), lost: probeCount - times.count)
+    return Probe(time: times.isEmpty ? nil : times.reduce(0, +) / Double(times.count), lost: lost)
+}
+
+/** Tells whether at least one of the probed sites answers. */
+func hasInternet() -> Bool {
+    let lock = NSLock()
+    var isAnswered = false
+    DispatchQueue.concurrentPerform(iterations: probedSites.count) { index in
+        let status = run("/usr/bin/curl", ["-s", "-I", "-m", "3", "-A", "Mozilla/5.0", "-o", "/dev/null", "-w", "%{http_code}", probedSites[index].1], timeout: 4).output
+        if let code = Int(status), code > 0 {
+            lock.withLock { isAnswered = true }
+        }
+    }
+    return isAnswered
 }
 
 /** Explains the probes in words. */
@@ -125,10 +148,17 @@ func describeResponse(router: Probe?, sites: [Probe]) -> (text: String, isBad: B
         let reason = isVpnActive() ? tr("Try turning off the VPN: answers take longer through it.", "Паспрабуйце выключыць VPN: праз яго адказ ідзе даўжэй.", "Попробуйте выключить VPN: через него ответ идёт дольше.") : tr("It does not look like a Wi-Fi problem. If it does not pass, ask your provider.", "Падобна, справа не ў Wi-Fi. Калі не пройдзе, спытайце правайдара.", "Похоже, дело не в Wi-Fi. Если не пройдёт, спросите провайдера.")
         return (tr("Sites answer slowly, calls may have pauses. ", "Сайты адказваюць павольна, у званках магчымыя паўзы. ", "Сайты отвечают медленно, в звонках возможны паузы. ") + (router?.time == nil && !isVpnActive() ? "" : reason), true)
     }
-    if sites.contains(where: { $0.lost > 0 }) {
+    let answered = sites.filter { $0.time != nil }
+    if answered.allSatisfy({ $0.lost > 0 }) {
         return (tr("Sites answer quickly but not every time. The sound may drop in calls.", "Сайты адказваюць хутка, але не кожны раз. У званках можа прападаць гук.", "Сайты отвечают быстро, но не каждый раз. В звонках может пропадать звук."), true)
     }
-    if sites.contains(where: { ($0.time ?? .infinity) > slowSite }) {
+    if answered.count < sites.count {
+        return (tr("The internet works, but some sites do not open. They may be blocked or down.", "Інтэрнэт працуе, але частка сайтаў не адкрываецца. Магчыма, яны заблакаваныя або не працуюць.", "Интернет работает, но часть сайтов не открывается. Возможно, они заблокированы или не работают."), false)
+    }
+    if answered.contains(where: { $0.lost > 0 }) {
+        return (tr("Some sites answer not every time, the rest quickly. The sites themselves are most likely the cause.", "Частка сайтаў адказвае не кожны раз, астатнія хутка. Справа, хутчэй за ўсё, у саміх сайтах.", "Часть сайтов отвечает не каждый раз, остальные быстро. Дело, скорее всего, в самих сайтах."), false)
+    }
+    if answered.contains(where: { ($0.time ?? 0) > slowSite }) {
         return (tr("Some sites answer slowly, the rest quickly. The sites themselves are most likely the cause.", "Частка сайтаў адказвае павольна, астатнія хутка. Справа, хутчэй за ўсё, у саміх сайтах.", "Часть сайтов отвечает медленно, остальные быстро. Дело, скорее всего, в самих сайтах."), false)
     }
     return (tr("Sites answer quickly enough for calls.", "Сайты адказваюць хутка, для званкоў гэтага дастаткова.", "Сайты отвечают быстро, для звонков этого достаточно."), false)
@@ -194,8 +224,10 @@ func collectSpeed() -> Report {
     guard let down = (result?["dl_throughput"] as? NSNumber)?.doubleValue, let up = (result?["ul_throughput"] as? NSNumber)?.doubleValue,
         down > 0, up > 0
     else {
-        report.verdict = tr("Could not check. Make sure you are online and try again.", "Праверыць не ўдалося. Пераканайцеся, што інтэрнэт ёсць, і паспрабуйце яшчэ раз.", "Проверить не получилось. Убедитесь, что интернет есть, и попробуйте ещё раз.")
-        report.isBad = true
+        report.isBad = !hasInternet()
+        report.verdict = report.isBad
+            ? tr("Could not check. Make sure you are online and try again.", "Праверыць не ўдалося. Пераканайцеся, што інтэрнэт ёсць, і паспрабуйце яшчэ раз.", "Проверить не получилось. Убедитесь, что интернет есть, и попробуйте ещё раз.")
+            : tr("Could not check: the Apple servers do not answer. The internet works.", "Праверыць не ўдалося: серверы Apple не адказваюць. Інтэрнэт працуе.", "Проверить не получилось: серверы Apple не отвечают. Интернет работает.")
         return report
     }
     let megabits = (down: down / 1_000_000, up: up / 1_000_000)

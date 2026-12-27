@@ -197,8 +197,10 @@ func collectNetwork() -> Report {
     if let address = externalAddress() {
         report.rows = [Row(title: tr("External IP address", "Знешні IP-адрас", "Внешний IP-адрес"), value: address, personal: !isVpnActive())]
     } else {
-        report.isBad = true
-        report.verdict = tr("Could not get the external IP address. Check your internet connection.", "Знешні IP-адрас даведацца не ўдалося. Праверце, ці ёсць інтэрнэт.", "Внешний IP-адрес узнать не получилось. Проверьте, есть ли интернет.")
+        report.isBad = !hasInternet()
+        report.verdict = report.isBad
+            ? tr("Could not get the external IP address. Check your internet connection.", "Знешні IP-адрас даведацца не ўдалося. Праверце, ці ёсць інтэрнэт.", "Внешний IP-адрес узнать не получилось. Проверьте, есть ли интернет.")
+            : tr("Could not get the external IP address: Cloudflare does not answer. The internet works.", "Знешні IP-адрас даведацца не ўдалося: Cloudflare не адказвае. Інтэрнэт працуе.", "Внешний IP-адрес узнать не получилось: Cloudflare не отвечает. Интернет работает.")
     }
     let servers = dnsServers()
     if !servers.isEmpty {
