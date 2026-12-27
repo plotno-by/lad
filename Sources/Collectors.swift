@@ -23,6 +23,8 @@ struct Row: Identifiable {
     var keys: [String] = []
     /** Items that the row sums up. */
     var children: [Row] = []
+    /** Description of the process of macOS that the row shows. */
+    var process: SystemProcess?
 }
 
 /** State of a section that its kind and its verdict do not tell. */
@@ -489,7 +491,8 @@ func readProcesses() -> [ProcessEntry] {
  * - selects greedy processes by processor load and memory
  * - selects processes of the user that lost their parent and do not belong to launchd
  * - joins orphaned processes with the same name
- * - puts the app with the greatest load first
+ * - finds the descriptions of the processes of macOS
+ * - puts the app with the greatest load first and the processes of macOS last
  */
 func collectProcesses() -> Report {
     var report = Report()
@@ -510,18 +513,25 @@ func collectProcesses() -> Report {
     }
     let named = Dictionary(grouping: greedy) { (process: ProcessEntry) -> String in applicationName(process.path) ?? process.name }
     let busy = named.sorted { memory($0.value) > memory($1.value) }
-    let loudest = busy.filter { $0.value.contains { $0.load >= greedyLoad } }
+    let described = named.compactMapValues { processes -> SystemProcess? in
+        let found = processes.map { systemProcess($0.pid) }
+        return found.contains { $0 == nil } ? nil : found.first ?? nil
+    }
+    let apps = busy.filter { described[$0.key] == nil }
+    let loudest = apps.filter { $0.value.contains { $0.load >= greedyLoad } }
         .max { $0.value.map(\.load).reduce(0, +) < $1.value.map(\.load).reduce(0, +) }
-    report.rows = (busy.filter { $0.key == loudest?.key } + busy.filter { $0.key != loudest?.key }).prefix(rowLimit).map { name, processes in
-        Row(title: name, value: load(processes), warning: true)
+    report.rows = (apps.filter { $0.key == loudest?.key } + apps.filter { $0.key != loudest?.key } + busy.filter { described[$0.key] != nil }).prefix(rowLimit).map { name, processes in
+        Row(title: name, value: load(processes), warning: described[name] == nil, process: described[name])
     }
     let small = orphaned + dead
     if !small.isEmpty {
         let names = Set(orphaned.map(\.name)).sorted().prefix(3).joined(separator: ", ")
         report.rows.append(Row(title: tr("Processes of closed apps: \(small.count)", "Працэсы закрытых праграм: \(small.count)", "Процессы закрытых программ: \(small.count)"), detail: (names.isEmpty ? "" : names + ", ") + tr("can be left alone", "можна не чапаць", "можно не трогать"), value: load(small)))
     }
-    guard let first = loudest?.key ?? busy.first?.key else {
-        report.verdict = tr("Nothing", "Нічога", "Ничего")
+    guard let first = loudest?.key ?? apps.first?.key else {
+        report.verdict = busy.isEmpty ? tr("Nothing", "Нічога", "Ничего") : tr("macOS itself is busy", "Занятая сама macOS", "Занята сама macOS")
+        report.advice = busy.isEmpty ? nil : passingAdvice
+        report.state = busy.isEmpty ? nil : .informing
         return report
     }
     report.verdict = busy.count == 1 ? first : tr("\(first) and \(busy.count - 1) more", "\(first) і яшчэ \(busy.count - 1)", "\(first) и ещё \(busy.count - 1)")

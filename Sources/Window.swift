@@ -2,6 +2,8 @@
  * @see https://developer.apple.com/documentation/swiftui/buttonstyle
  * @see https://developer.apple.com/documentation/appkit/nswindow/standardwindowbutton(_:)
  * @see https://developer.apple.com/documentation/swiftui/link
+ * @see https://developer.apple.com/documentation/swiftui/layout
+ * @see https://developer.apple.com/documentation/swiftui/accessibilityfocusstate
  * @see https://developer.apple.com/sf-symbols/
  * @see https://tailwindcss.com/docs/colors
  */
@@ -189,6 +191,107 @@ struct RuleMenu: View {
     }
 }
 
+/** Process of macOS that is explained, with the place of its button. */
+struct Explanation {
+    let title: String
+    let process: SystemProcess
+    let button: Anchor<CGRect>
+}
+
+/** Passes the explained process from its row to the window. */
+struct ExplanationKey: PreferenceKey {
+    static let defaultValue: Explanation? = nil
+
+    static func reduce(value: inout Explanation?, nextValue: () -> Explanation?) {
+        value = value ?? nextValue()
+    }
+}
+
+/** Button beside the name of a process of macOS that opens its description. */
+struct ExplanationButton: View {
+    let title: String
+    let process: SystemProcess
+    let isOpen: Bool
+    let toggle: () -> Void
+    @AccessibilityFocusState private var isFocused: Bool
+
+    var body: some View {
+        Hover { isHovered in
+            Button(action: toggle) {
+                Image(systemName: "info.circle").font(.system(size: 14)).foregroundStyle(isHovered || isOpen ? Palette.text : Palette.muted)
+                    .frame(width: 20, height: 20).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(tr("What this process does", "Што робіць гэты працэс", "Что делает этот процесс"))
+            .accessibilityLabel(tr("What \(title) does", "Што робіць \(title)", "Что делает \(title)"))
+            .accessibilityFocused($isFocused)
+        }
+        .anchorPreference(key: ExplanationKey.self, value: .bounds) { isOpen ? Explanation(title: title, process: process, button: $0) : nil }
+        .onChange(of: isOpen) { _, isOpen in
+            if !isOpen {
+                isFocused = true
+            }
+        }
+    }
+}
+
+/** Description of a process of macOS in the look of the menus of the products. */
+struct ExplanationView: View {
+    let explanation: Explanation
+    let close: () -> Void
+    @AccessibilityFocusState private var isFocused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(explanation.process.about.text).typography(14).accessibilityFocused($isFocused)
+            Text(explanation.process.reason.text).typography(14).foregroundStyle(Palette.muted)
+            Text(explanation.process.advice.text).typography(14).foregroundStyle(Palette.muted)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(16)
+        .frame(width: 320, alignment: .leading)
+        .foregroundStyle(Palette.text)
+        .background(Palette.card, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Palette.border))
+        .shadow(color: .black.opacity(0.1), radius: 8, y: 8)
+        .background(Button("", action: close).keyboardShortcut(.cancelAction).opacity(0).accessibilityHidden(true))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(explanation.title)
+        .accessibilityAddTraits(.isModal)
+        .accessibilityAction(.escape, close)
+        .onAppear { isFocused = true }
+        .onDisappear(perform: close)
+    }
+}
+
+/**
+ * Places a popup beside a button.
+ *
+ * - centers the popup on the button and keeps it inside the window
+ * - puts it below the button, or above when there is no room below
+ */
+struct PopupLayout: Layout {
+    let button: CGRect
+    /** Distance from the button. */
+    private let gap = 4.0
+    /** Smallest distance from the edges of the window. */
+    private let margin = 8.0
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for popup in subviews {
+            let size = popup.sizeThatFits(.unspecified)
+            let x = max(margin, min(button.midX - size.width / 2, bounds.width - size.width - margin))
+            let below = button.maxY + gap
+            let y = below + size.height + margin <= bounds.height ? below : max(margin, button.minY - gap - size.height)
+            popup.place(at: CGPoint(x: bounds.minX + x, y: bounds.minY + y), proposal: .unspecified)
+        }
+    }
+}
+
 /** Question before an action in the look of the dialogs of the products. */
 struct QuestionView: View {
     @ObservedObject var model: Model
@@ -248,7 +351,7 @@ struct QuestionView: View {
     }
 }
 
-/** Shows the questions and the list of the cleaning rules over the window. */
+/** Shows the questions, the list of the cleaning rules and the descriptions of processes over the window. */
 struct Questions: ViewModifier {
     @ObservedObject var model: Model
 
@@ -261,6 +364,16 @@ struct Questions: ViewModifier {
                         RuleMenu(model: model)
                             .frame(width: window[anchor].maxX, alignment: .trailing)
                             .offset(y: window[anchor].maxY + 4)
+                    }
+                }
+            }
+            .overlayPreferenceValue(ExplanationKey.self) { explanation in
+                if let explanation {
+                    GeometryReader { window in
+                        Color.clear.contentShape(Rectangle()).onTapGesture { model.explained = nil }
+                        PopupLayout(button: window[explanation.button]) {
+                            ExplanationView(explanation: explanation) { model.explained = nil }
+                        }
                     }
                 }
             }
@@ -573,6 +686,9 @@ struct SectionView: View {
     let toggleExclusion: (Row) -> Void
     let toggleRow: (String) -> Void
     let allow: (Access) -> Void
+    /** Title of the row whose process is explained. */
+    let explained: String?
+    let explain: (String) -> Void
     /** Tells that the pointer is over the section. */
     private let isHovered = State(initialValue: false)
 
@@ -740,10 +856,16 @@ struct SectionView: View {
         let isHidden = hidesPersonal && row.personal
         return HStack(alignment: .firstTextBaseline, spacing: 16) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(row.title).typography(14).foregroundStyle(isExcluded ? Palette.muted : Palette.text)
-                    .lineLimit(1).truncationMode(.middle)
-                    .blur(radius: isHidden && !row.detail.isEmpty ? 4 : 0)
-                    .help(row.title)
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(row.title).typography(14).foregroundStyle(isExcluded ? Palette.muted : Palette.text)
+                        .lineLimit(1).truncationMode(.middle)
+                        .blur(radius: isHidden && !row.detail.isEmpty ? 4 : 0)
+                        .help(row.title)
+                    if let process = row.process {
+                        ExplanationButton(title: row.title, process: process, isOpen: explained == row.title) { explain(row.title) }
+                            .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
+                    }
+                }
                 if isExcluded {
                     Text(tr("Excluded", "У выключэннях", "В исключениях")).typography(12, .medium).foregroundStyle(Palette.muted)
                 } else if !row.detail.isEmpty {
@@ -856,6 +978,6 @@ struct Content: View {
             isOpen: model.opened.contains(index), hidesPersonal: hidesPersonal,
             excluded: model.excluded, openedRows: model.openedRows, toggle: { model.opened.formSymmetricDifference([index]) }, press: { model.load(index, pressing: true) },
             toggleExclusion: { model.toggleExclusion($0, in: index) }, toggleRow: { model.openedRows.formSymmetricDifference([$0]) },
-            allow: { model.openSteps([$0]) })
+            allow: { model.openSteps([$0]) }, explained: model.explained, explain: { model.explained = model.explained == $0 ? nil : $0 })
     }
 }

@@ -139,6 +139,8 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
     @Published var question: Question?
     /** Shows the list of the cleaning rules. */
     @Published var isChoosingRule = false
+    /** Title of the row whose process is explained. */
+    @Published var explained: String?
     /** Remaining steps of the access wizard, the current one first. */
     @Published var steps: [Access] = []
     /** Number of all steps of the open wizard. */

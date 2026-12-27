@@ -10,6 +10,11 @@ import Foundation
 /** Processor load, in percent of one core, from which a system service counts as busy. */
 let busyLoad = 15.0
 
+/** Advice for a load that macOS itself creates. */
+var passingAdvice: String {
+    tr("It usually passes by itself.", "Звычайна гэта праходзіць само.", "Обычно это проходит само.")
+}
+
 /** Reads an integer kernel parameter. */
 func kernelValue(_ name: String) -> Int32 {
     var value: Int32 = 0
@@ -124,9 +129,9 @@ func collectBackground() -> Report {
             title: tr("Time Machine backup", "Рэзервовая копія Time Machine", "Резервная копия Time Machine"), detail: hasDisk ? "" : tr("Without it you may lose your files. Connect an external disk and turn on the backup in the settings", "Без яе файлы можна страціць. Падключыце знешні дыск і ўключыце яе ў наладах", "Без неё файлы можно потерять. Подключите внешний диск и включите её в Настройках"),
             value: isRunning ? tr("in progress", "ствараецца", "создаётся") : hasDisk ? tr("set up", "наладжана", "настроена") : tr("not set up", "не наладжана", "не настроена"), warning: isRunning), at: 1)
     let isBusy = report.rows.contains(where: \.warning)
-    report.state = isBusy ? .advising : nil
+    report.state = isBusy ? .informing : nil
     report.verdict = isBusy ? tr("May slow the Mac down", "Можа запавольваць Mac", "Может замедлять Mac") : tr("No heavy load", "Не нагружае", "Не нагружает")
-    report.advice = isBusy ? tr("It usually passes by itself.", "Звычайна гэта праходзіць само.", "Обычно это проходит само.") : nil
+    report.advice = isBusy ? passingAdvice : nil
     return report
 }
 
