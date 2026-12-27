@@ -154,7 +154,7 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
     private(set) static var isCleaningNow = false
     /** Tells that the window was closed during the cleaning and nothing else keeps the app running. */
     private var closesAfterCleaning: Bool {
-        schedule == .never && !NSApp.windows.contains { $0.isVisible && $0.canBecomeMain }
+        schedule == .never && !Updates.shared.isInstalling && !NSApp.windows.contains { $0.isVisible && $0.canBecomeMain }
     }
     /** Time and result of the last cleaning. */
     @Published var cleaned: (date: Date, size: Int64)? = {
@@ -283,6 +283,7 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
      */
     private func start() {
         location.delegate = self
+        Updates.shared.start { Model.isCleaningNow }
         NotificationCenter.default.addObserver(
             self, selector: #selector(checkAccess), name: NSApplication.didBecomeActiveNotification, object: nil)
         NotificationCenter.default.addObserver(
@@ -431,11 +432,12 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
     /**
      * Deletes the cleanable files on the queue of the heavy sections and measures the disk again.
      *
+     * - does nothing while an update is being installed
      * - checks the load of the Mac once more before an automatic cleaning
      * - stops the cleaning of the idle Mac when the user returns
      */
     func startCleaning(isAutomatic: Bool = false) {
-        guard !isCleaning else {
+        guard !isCleaning, !Updates.shared.isInstalling else {
             return
         }
         let needsIdle = isAutomatic && schedule == .idle
@@ -620,7 +622,11 @@ final class Delegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ application: NSApplication) -> Bool {
-        !Model.isCleaningNow && Schedule(rawValue: UserDefaults.standard.string(forKey: "schedule") ?? "") ?? .never == .never
+        !Model.isCleaningNow && !Updates.shared.isInstalling && Schedule(rawValue: UserDefaults.standard.string(forKey: "schedule") ?? "") ?? .never == .never
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        Updates.shared.terminateReply()
     }
 }
 
@@ -645,6 +651,7 @@ struct LadApp: App {
             .background(WindowButtons())
             .preferredColorScheme(.dark)
             .frame(minWidth: 560, minHeight: 480)
+            .overlay(alignment: .bottomTrailing) { UpdateMessage(language: model.language) }
             .modifier(Questions(model: model))
             .sheet(isPresented: .constant(model.needsAgreement)) {
                 AgreementView(model: model).frame(width: 448, height: 624).background(QuitPermission()).preferredColorScheme(.dark).interactiveDismissDisabled()
@@ -653,6 +660,10 @@ struct LadApp: App {
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 720, height: 860)
         .commands {
+            CommandGroup(after: .appInfo) {
+                Button(tr("Check for Updates…", "Праверыць абнаўленні…", "Проверить обновления…"), action: Updates.shared.check)
+                    .disabled(model.needsAgreement || releasesAddress == nil)
+            }
             CommandGroup(after: .toolbar) {
                 Button(tr("Refresh", "Абнавіць", "Обновить")) {
                     model.refresh()
