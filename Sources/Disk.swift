@@ -179,7 +179,7 @@ func collectApplications() -> Report {
         }
         let size = diskUsage(url.path) ?? 0
         let isOld = Date().timeIntervalSince(date) > abandonedAge && protectingKeys(url.path, in: excluded).isEmpty
-        let row = Row(title: url.deletingPathExtension().lastPathComponent, detail: detail, value: formatSize(size), warning: isOld, personal: isSite, size: size, keys: [url.path])
+        let row = Row(title: url.deletingPathExtension().lastPathComponent, detail: detail.prefix(1).uppercased() + detail.dropFirst(), value: formatSize(size), warning: isOld, personal: isSite, size: size, keys: [url.path])
         found.append((date, size, isOld, row))
     }
     found.sort { $0.date < $1.date }
@@ -332,7 +332,7 @@ func collectModules() -> Report {
             continue
         }
         let size = paths.compactMap(diskUsage).reduce(0, +)
-        found.append((size, Row(title: name, detail: tr("not changed for \(formatAge(date))", "не змянялі \(formatAge(date))", "не меняли \(formatAge(date))"), value: formatSize(size), size: size, keys: paths)))
+        found.append((size, Row(title: name, detail: tr("Not changed for \(formatAge(date))", "Не змянялі \(formatAge(date))", "Не меняли \(formatAge(date))"), value: formatSize(size), size: size, keys: paths)))
     }
     let excluded = excludedKeys()
     let total = found.filter { !$0.1.isExcluded(in: excluded) }.map(\.0).reduce(0, +)

@@ -264,7 +264,7 @@ func collectWifi() -> Report {
     } else if !Access.location.isDecided {
         report.access = .location
     } else {
-        report.notice = tr("To see the network name, turn on \(appName) in the settings: \(SettingsPage.location.path).", "Каб убачыць імя сеткі, уключыце \(appName) у наладах: \(SettingsPage.location.path).", "Чтобы увидеть имя сети, включите \(appName) в Настройках: \(SettingsPage.location.path).")
+        report.notice = tr("To see the network name, turn on \(appName) in the settings: \(SettingsPage.location.path).", "Каб убачыць імя сеткі, уключыце \(appName) у наладах: \(SettingsPage.location.path).", "Чтобы увидеть имя сети, включите \(appName) в настройках: \(SettingsPage.location.path).")
     }
     let signal = wifi.rssiValue()
     report.isBad = signal <= -75
@@ -350,7 +350,7 @@ func collectDownloads() -> Report {
     let folder = URL(fileURLWithPath: home + "/Downloads")
     guard let items = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil, options: .skipsHiddenFiles) else {
         report.verdict = noAccess
-        report.tip = tr("Turn on \(appName) in the settings: \(SettingsPage.files.path).", "Уключыце \(appName) у наладах: \(SettingsPage.files.path).", "Включите \(appName) в Настройках: \(SettingsPage.files.path).")
+        report.tip = tr("Turn on \(appName) in the settings: \(SettingsPage.files.path).", "Уключыце \(appName) у наладах: \(SettingsPage.files.path).", "Включите \(appName) в настройках: \(SettingsPage.files.path).")
         report.state = .closed
         return report
     }
@@ -370,7 +370,7 @@ func collectDownloads() -> Report {
         : tr("You have not opened \(plural(counted.count, "file", "files")) for over \(days) days.", "\(count(counted.count, "файл", "файлы", "файлаў")) вы не адкрывалі больш за \(days) дзён.", "\(count(counted.count, "файл", "файла", "файлов")) вы не открывали больше \(days) дней.")
     report.rows = old.map {
         Row(
-            title: ($0.path as NSString).lastPathComponent, detail: tr("not opened for \(formatAge($0.used))", "не адкрывалі \(formatAge($0.used))", "не открывали \(formatAge($0.used))"),
+            title: ($0.path as NSString).lastPathComponent, detail: tr("Not opened for \(formatAge($0.used))", "Не адкрывалі \(formatAge($0.used))", "Не открывали \(formatAge($0.used))"),
             value: formatSize($0.size), personal: true, size: $0.size, keys: [$0.path])
     }
     report.size = counted.map(\.size).reduce(0, +)
@@ -464,7 +464,7 @@ func collectDocker() -> Report {
         let inUse = used.contains(name) || used.contains(image["ID"] as? String ?? "")
         images.append(
             (date, Row(
-                title: name, detail: tr("created \(formatAge(date)) ago, \(inUse ? "in use" : "not in use")", "створаны \(formatAge(date)) таму, \(inUse ? "выкарыстоўваецца" : "не выкарыстоўваецца")", "создан \(formatAge(date)) назад, \(inUse ? "используется" : "не используется")"),
+                title: name, detail: tr("Created \(formatAge(date)) ago, \(inUse ? "in use" : "not in use")", "Створаны \(formatAge(date)) таму, \(inUse ? "выкарыстоўваецца" : "не выкарыстоўваецца")", "Создан \(formatAge(date)) назад, \(inUse ? "используется" : "не используется")"),
                 value: formatImageSize(image["Size"] as? String ?? ""), keys: ["docker:" + name])))
     }
     images.sort { $0.0 < $1.0 }

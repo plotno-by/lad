@@ -76,16 +76,16 @@ func collectHeat() -> Report {
     var report = Report()
     let heat: (String, Bool)
     switch ProcessInfo.processInfo.thermalState {
-    case .nominal: heat = (tr("normal", "звычайны", "обычный"), false)
-    case .fair: heat = (tr("slightly above normal", "крыху вышэйшы за звычайны", "чуть выше обычного"), false)
-    case .serious: heat = (tr("high", "моцны", "сильный"), true)
-    case .critical: heat = (tr("too high", "занадта моцны", "слишком сильный"), true)
-    @unknown default: heat = (tr("unknown", "невядома", "неизвестно"), false)
+    case .nominal: heat = (tr("Normal", "Звычайны", "Обычный"), false)
+    case .fair: heat = (tr("Slightly above normal", "Крыху вышэйшы за звычайны", "Чуть выше обычного"), false)
+    case .serious: heat = (tr("High", "Моцны", "Сильный"), true)
+    case .critical: heat = (tr("Too high", "Занадта моцны", "Слишком сильный"), true)
+    @unknown default: heat = (tr("Unknown", "Невядома", "Неизвестно"), false)
     }
     let saving = ProcessInfo.processInfo.isLowPowerModeEnabled
     report.rows = [
         Row(title: tr("Heat", "Нагрэў", "Нагрев"), value: heat.0, warning: heat.1),
-        Row(title: tr("Low Power Mode", "Рэжым энергазберажэння", "Режим энергосбережения"), value: saving ? tr("on", "уключаны", "включён") : tr("off", "выключаны", "выключен"), warning: saving),
+        Row(title: tr("Low Power Mode", "Рэжым энергазберажэння", "Режим энергосбережения"), value: saving ? tr("On", "Уключаны", "Включён") : tr("Off", "Выключаны", "Выключен"), warning: saving),
     ]
     report.isBad = heat.1
     if heat.1 {
@@ -93,7 +93,7 @@ func collectHeat() -> Report {
         report.tip = tr("The Mac may slow down. Take it out of the sun and close heavy apps.", "Mac можа тармазіць. Прыбярыце яго з сонца, закрыйце цяжкія праграмы.", "Mac может тормозить. Уберите его с солнца, закройте тяжёлые программы.")
     } else if saving {
         report.verdict = tr("Works slower to save power", "Беражэ зарад, працуе павольней", "Бережёт заряд, работает медленнее")
-        report.tip = tr("You can turn this off in the settings: \(SettingsPage.battery.path).", "Гэта можна выключыць у наладах: \(SettingsPage.battery.path).", "Это можно выключить в Настройках: \(SettingsPage.battery.path).")
+        report.tip = tr("You can turn this off in the settings: \(SettingsPage.battery.path).", "Гэта можна выключыць у наладах: \(SettingsPage.battery.path).", "Это можно выключить в настройках: \(SettingsPage.battery.path).")
         report.state = .advising
     } else {
         report.verdict = tr("Normal", "У норме", "В норме")
@@ -119,7 +119,7 @@ func collectBackground() -> Report {
     ]
     for (title, names) in services {
         let value = load(names)
-        report.rows.append(Row(title: title, value: tr("load \(Int(value))%", "нагрузка \(Int(value)) %", "нагрузка \(Int(value)) %"), warning: value >= busyLoad))
+        report.rows.append(Row(title: title, value: tr("Load \(Int(value))%", "Нагрузка \(Int(value)) %", "Нагрузка \(Int(value)) %"), warning: value >= busyLoad))
     }
     let backup = run("/usr/bin/tmutil", ["status"], timeout: 10).output
     let hasDisk = run("/usr/bin/tmutil", ["destinationinfo"], timeout: 10).output.contains("ID")
@@ -127,7 +127,7 @@ func collectBackground() -> Report {
     report.rows.insert(
         Row(
             title: tr("Time Machine backup", "Рэзервовая копія Time Machine", "Резервная копия Time Machine"), detail: hasDisk ? "" : tr("Without it you may lose your files. Connect an external disk and turn on the backup in the settings", "Без яе файлы можна страціць. Падключыце знешні дыск і ўключыце яе ў наладах", "Без неё файлы можно потерять. Подключите внешний диск и включите её в Настройках"),
-            value: isRunning ? tr("in progress", "ствараецца", "создаётся") : hasDisk ? tr("set up", "наладжана", "настроена") : tr("not set up", "не наладжана", "не настроена"), warning: isRunning), at: 1)
+            value: isRunning ? tr("In progress", "Ствараецца", "Создаётся") : hasDisk ? tr("Set up", "Наладжана", "Настроена") : tr("Not set up", "Не наладжана", "Не настроена"), warning: isRunning), at: 1)
     let isBusy = report.rows.contains(where: \.warning)
     report.state = isBusy ? .limited : nil
     report.verdict = isBusy ? tr("May slow the Mac down", "Можа запавольваць Mac", "Может замедлять Mac") : tr("No heavy load", "Не нагружае", "Не нагружает")
@@ -160,7 +160,7 @@ func collectStartup() -> Report {
         let names = items.output.components(separatedBy: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
         report.rows += names.filter { !$0.isEmpty }.sorted().map { Row(title: $0) }
     } else if items != nil {
-        report.notice = tr("Part of the list is hidden. Turn on System Events for \(appName) in the settings: \(SettingsPage.automation.path).\n", "Частка спіса схаваная. Уключыце System Events для \(appName) у наладах: \(SettingsPage.automation.path).\n", "Часть списка скрыта. Включите System Events для \(appName) в Настройках: \(SettingsPage.automation.path).\n")
+        report.notice = tr("Part of the list is hidden. Turn on System Events for \(appName) in the settings: \(SettingsPage.automation.path).\n", "Частка спіса схаваная. Уключыце System Events для \(appName) у наладах: \(SettingsPage.automation.path).\n", "Часть списка скрыта. Включите System Events для \(appName) в настройках: \(SettingsPage.automation.path).\n")
     }
     var services = Set<String>()
     for folder in [home + "/Library/LaunchAgents", "/Library/LaunchAgents", "/Library/LaunchDaemons"] {

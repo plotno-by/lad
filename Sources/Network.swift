@@ -233,7 +233,7 @@ func collectResponse() -> Report {
         report.rows = report.rows.filter(\.warning) + report.rows.filter { !$0.warning }
     }
     if router != nil, router?.time == nil {
-        report.notice = tr("To check the router, turn on \(appName) in the settings: \(SettingsPage.localNetwork.path).", "Каб праверыць роўтар, уключыце \(appName) у наладах: \(SettingsPage.localNetwork.path).", "Чтобы проверить роутер, включите \(appName) в Настройках: \(SettingsPage.localNetwork.path).")
+        report.notice = tr("To check the router, turn on \(appName) in the settings: \(SettingsPage.localNetwork.path).", "Каб праверыць роўтар, уключыце \(appName) у наладах: \(SettingsPage.localNetwork.path).", "Чтобы проверить роутер, включите \(appName) в настройках: \(SettingsPage.localNetwork.path).")
         report.isIncomplete = true
     }
     return report
@@ -290,8 +290,8 @@ func collectSpeed() -> Report {
     let megabits = (down: down / 1_000_000, up: up / 1_000_000)
     describeSpeed(down: megabits.down, up: megabits.up, in: &report)
     report.rows = [
-        Row(title: tr("Download speed", "Хуткасць спампоўвання", "Скорость скачивания"), value: tr("about \(Int(megabits.down.rounded())) Mbps", "прыкладна \(Int(megabits.down.rounded())) Мбіт/с", "примерно \(Int(megabits.down.rounded())) Мбит/с"), warning: megabits.down < filmSpeed),
-        Row(title: tr("Upload speed", "Хуткасць адпраўкі", "Скорость отправки"), value: tr("about \(Int(megabits.up.rounded())) Mbps", "прыкладна \(Int(megabits.up.rounded())) Мбіт/с", "примерно \(Int(megabits.up.rounded())) Мбит/с"), warning: megabits.up < callSpeed),
+        Row(title: tr("Download", "Спампоўванне", "Скачивание"), value: tr("About \(Int(megabits.down.rounded())) Mbps", "Прыкладна \(Int(megabits.down.rounded())) Мбіт/с", "Примерно \(Int(megabits.down.rounded())) Мбит/с"), warning: megabits.down < filmSpeed),
+        Row(title: tr("Upload", "Адпраўка", "Отправка"), value: tr("About \(Int(megabits.up.rounded())) Mbps", "Прыкладна \(Int(megabits.up.rounded())) Мбіт/с", "Примерно \(Int(megabits.up.rounded())) Мбит/с"), warning: megabits.up < callSpeed),
     ]
     report.notice = isVpnActive() ? tr("Measured through the VPN. It may be faster without it.", "Вымералі праз VPN. Без яго можа быць хутчэй.", "Измерили через VPN. Без него может быть быстрее.") : nil
     return report
