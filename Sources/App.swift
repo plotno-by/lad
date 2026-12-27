@@ -625,7 +625,7 @@ final class Delegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ application: NSApplication) -> Bool {
-        !Model.isCleaningNow && !Updates.shared.isInstalling && Schedule(rawValue: UserDefaults.standard.string(forKey: "schedule") ?? "") ?? .never == .never
+        !Model.isCleaningNow && !Updates.shared.isUpdating && Schedule(rawValue: UserDefaults.standard.string(forKey: "schedule") ?? "") ?? .never == .never
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

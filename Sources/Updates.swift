@@ -62,7 +62,8 @@ final class Updates: ObservableObject {
     private var checkedAt: Date?
     /** Tells that a check is running, with or without the message. */
     private var isChecking = false
-    private var isUpdating = false
+    /** Tells that an update is being downloaded or installed and the app must not close with its window. */
+    private(set) var isUpdating = false
     /** Tells that an update is being installed and the cleaning must not start. */
     private(set) var isInstalling = false
     /** Tells that the files of the app are being replaced. */
