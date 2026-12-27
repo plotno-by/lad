@@ -599,8 +599,6 @@ struct TitleLine<Accessory: View>: View {
     /** Mark of the state, nil when the state only informs. */
     var mark: Mark?
     var color = Palette.text
-    /** Blurs the state, because it is personal. */
-    var isHidden = false
     /** Content right after the title. */
     @ViewBuilder let accessory: Accessory
 
@@ -615,7 +613,6 @@ struct TitleLine<Accessory: View>: View {
             HStack(spacing: 8) {
                 mark
                 Text(state).typography(14).monospacedDigit().multilineTextAlignment(.trailing).foregroundStyle(color)
-                    .blur(radius: isHidden ? 4 : 0)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -727,7 +724,7 @@ struct SectionView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             head
-            if isOpen, hasDetails {
+            if isShowingAll, hasDetails {
                 details
             }
         }
@@ -746,9 +743,18 @@ struct SectionView: View {
         !isWaiting && report?.isBad == true
     }
 
-    /** Tells whether the section has more to show than its state, so a click opens and closes it. */
+    private var isShowingAll: Bool {
+        kind.isFixed || isOpen
+    }
+
+    /** Tells whether the section has more to show than its state. */
     private var hasDetails: Bool {
         !isWaiting && (!rows.isEmpty || report?.advice != nil || report?.tip != nil || report?.notice != nil)
+    }
+
+    /** Tells whether a click opens and closes the section. */
+    private var folds: Bool {
+        !kind.isFixed && hasDetails
     }
 
     /** Tells that there is nothing to look at. */
@@ -758,7 +764,7 @@ struct SectionView: View {
 
     /** Tells that the open section shows its state in the rows. */
     private var isStateInRows: Bool {
-        isOpen && report?.isVerdictInRows == true
+        isShowingAll && report?.isVerdictInRows == true
     }
 
     private var state: String {
@@ -766,11 +772,6 @@ struct SectionView: View {
             return isActing ? tr("Starting, this may take a couple of minutes…", "Запускаю, гэта можа заняць пару хвілін…", "Запускаю, это может занять пару минут…") : tr("Checking…", "Правяраю…", "Проверяю…")
         }
         return isStateInRows ? "" : report?.verdict ?? ""
-    }
-
-    /** Tells that the state repeats a personal value of the rows and the window is drawn for a snapshot. */
-    private var isStateHidden: Bool {
-        hidesPersonal && rows.contains { $0.personal && $0.value == state }
     }
 
     /** Mark of the state, nil when the state only informs. */
@@ -793,8 +794,8 @@ struct SectionView: View {
     private var head: some View {
         HStack(spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                TitleLine(title: kind.title, state: state, mark: mark, color: isBad ? Palette.warning : isQuiet ? Palette.muted : Palette.text, isHidden: isStateHidden) {
-                    if hasDetails {
+                TitleLine(title: kind.title, state: state, mark: mark, color: isBad ? Palette.warning : isQuiet ? Palette.muted : Palette.text) {
+                    if folds {
                         chevron
                     }
                 }
@@ -813,11 +814,11 @@ struct SectionView: View {
         .padding(.horizontal, 20)
         .padding(.vertical, 8)
         .frame(minHeight: 52)
-        .background(hasDetails && isHovered.wrappedValue ? Palette.hover : .clear)
+        .background(folds && isHovered.wrappedValue ? Palette.hover : .clear)
         .contentShape(Rectangle())
         .onHover { isHovered.wrappedValue = $0 }
         .onTapGesture {
-            if hasDetails {
+            if folds {
                 toggle()
             }
         }
@@ -871,7 +872,7 @@ struct SectionView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(EdgeInsets(top: 8, leading: 20, bottom: 16, trailing: 20))
+        .padding(EdgeInsets(top: kind.isFixed ? -4 : 8, leading: 20, bottom: 16, trailing: 20))
     }
 
     /** Button that excludes a row from the cleaning or returns it. */

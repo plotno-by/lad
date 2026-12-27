@@ -226,8 +226,6 @@ func dnsServers() -> [String] {
 func collectNetwork() -> Report {
     var report = Report()
     if let address = externalAddress() {
-        report.verdict = address
-        report.isVerdictInRows = true
         report.rows = [Row(title: tr("External IP address", "Знешні IP-адрас", "Внешний IP-адрес"), value: address, personal: !isVpnActive())]
     } else {
         report.isBad = !hasInternet()
