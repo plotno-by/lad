@@ -15,8 +15,7 @@ struct CheckTime: View {
 
     var body: some View {
         if let date {
-            Text(cleaning + tr("Checked at \(clock(date))", "Праверана ў \(clock(date))", "Проверено в \(clock(date))"))
-                .typography(12).monospacedDigit().foregroundStyle(Palette.muted)
+            Note(text: cleaning + tr("Checked at \(clock(date))", "Праверана ў \(clock(date))", "Проверено в \(clock(date))"), size: 12).monospacedDigit()
         }
     }
 }
@@ -44,7 +43,7 @@ struct GroupHeading: View {
             Spacer(minLength: 0)
             time
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, SectionStyle.inset)
         .padding(.bottom, 12)
     }
 }
@@ -60,7 +59,7 @@ struct TitleLine<Accessory: View>: View {
     @ViewBuilder let accessory: Accessory
 
     var body: some View {
-        HStack(spacing: 16) {
+        HStack(spacing: SectionStyle.columnGap) {
             HStack(spacing: 8) {
                 Text(title).typography(14, .semibold)
                 accessory
@@ -69,7 +68,7 @@ struct TitleLine<Accessory: View>: View {
             Spacer(minLength: 0)
             HStack(spacing: 8) {
                 mark
-                Text(state).typography(14).monospacedDigit().multilineTextAlignment(.trailing).foregroundStyle(color)
+                ValueText(text: state, color: color).multilineTextAlignment(.trailing)
             }
         }
         .fixedSize(horizontal: false, vertical: true)

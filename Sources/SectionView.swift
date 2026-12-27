@@ -1,5 +1,5 @@
 /**
- * @see https://developer.apple.com/documentation/swiftui/view/alignmentguide(_:computevalue:)-9mdoh
+ * @see https://developer.apple.com/documentation/swiftui/viewbuilder
  */
 import SwiftUI
 
@@ -23,8 +23,10 @@ struct SectionView: View {
     /** Title of the row whose process is explained. */
     let explained: String?
     let explain: (String) -> Void
-    /** Tells that the pointer is over the section. */
-    private let isHovered = State(initialValue: false)
+
+    private var style: SectionStyle {
+        .of(kind)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -54,7 +56,7 @@ struct SectionView: View {
 
     /** Tells whether the section has more to show than its state. */
     private var hasDetails: Bool {
-        !isWaiting && ((kind.isFixed && intro != nil) || !rows.isEmpty || report?.advice != nil || report?.tip != nil || report?.notice != nil)
+        !isWaiting && ((style.isIntroInDetails && intro != nil) || !rows.isEmpty || report?.advice != nil || report?.tip != nil || report?.notice != nil)
     }
 
     /** Text shown until the first check, nil after it starts. */
@@ -62,17 +64,14 @@ struct SectionView: View {
         report == nil && !isWaiting ? kind.introPhrase?.text : nil
     }
 
-    /** Extra space between the rows and the text next to them in a section that is always open. */
+    /** Extra space between the rows and the text next to them. */
     private var textGap: CGFloat {
-        kind.isFixed && !rows.isEmpty ? 4 : 0
+        rows.isEmpty ? 0 : style.textGap
     }
 
-    /** Space under the details, smaller when the last line holds a button. */
+    /** Space under the details, which depends on whether the last line holds a button. */
     private var bottomPadding: CGFloat {
-        guard kind.isFixed else {
-            return 16
-        }
-        return !rows.isEmpty && report?.access != nil && report?.notice == nil ? 12 : 20
+        !rows.isEmpty && report?.access != nil && report?.notice == nil ? style.buttonBottom : style.detailsBottom
     }
 
     /** Tells whether a click opens and closes the section. */
@@ -115,73 +114,37 @@ struct SectionView: View {
     }
 
     private var head: some View {
-        HStack(spacing: 16) {
-            VStack(alignment: .leading, spacing: 4) {
-                TitleLine(title: kind.title, state: state, mark: mark, color: isBad ? Palette.warning : isQuiet ? Palette.muted : Palette.text) {
-                    if folds {
-                        chevron
-                    }
-                }
-                if !kind.isFixed, let intro {
-                    introText(intro)
-                }
-            }
-            .padding(.vertical, kind.isFixed ? 8 : 4)
+        SectionHead(
+            title: kind.title, state: state, mark: mark, color: isBad ? Palette.warning : isQuiet ? Palette.muted : Palette.text,
+            intro: style.isIntroInDetails ? nil : intro, style: style, folds: folds, isOpen: isOpen, toggle: toggle
+        ) {
             if !isWaiting, rows.isEmpty, let access = report?.access {
                 accessButton(access)
             }
             if !isWaiting, let label = report?.action?.label ?? kind.buttonPhrase?.text {
-                Button(label, action: press).buttonStyle(ControlStyle(isTinted: kind.isFixed))
+                SectionButton(label: label, isTinted: style.isButtonTinted, action: press)
             }
             if kind.settings != nil, !rows.isEmpty {
-                Button(tr("Open Settings", "Адкрыць налады", "Открыть Настройки"), action: openSettings)
-                    .buttonStyle(ControlStyle(isTinted: true))
+                SectionButton(label: tr("Open Settings", "Адкрыць налады", "Открыть Настройки"), isTinted: true, action: openSettings)
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, kind.isFixed ? 12 : 8)
-        .frame(minHeight: kind.isFixed ? 60 : 52)
-        .background(folds && isHovered.wrappedValue ? Palette.hover : .clear)
-        .contentShape(Rectangle())
-        .onHover { isHovered.wrappedValue = $0 }
-        .onTapGesture {
-            if folds {
-                toggle()
-            }
-        }
-    }
-
-    /** Draws the text shown until the first check. */
-    private func introText(_ text: String) -> some View {
-        Text(text).typography(12).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
-    }
-
-    /** Button that points right when the section is closed and down when it is open. */
-    private var chevron: some View {
-        Button(action: toggle) {
-            Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.muted)
-                .rotationEffect(.degrees(isOpen ? 90 : 0)).frame(width: 12, height: 20)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(kind.title)
-        .accessibilityValue(isOpen ? tr("expanded", "разгорнута", "раскрыто") : tr("collapsed", "згорнута", "свёрнуто"))
     }
 
     /** Opens the step of the access wizard for one permission. */
     private func accessButton(_ access: Access) -> some View {
-        Button(tr("Allow…", "Дазволіць…", "Разрешить…")) { allow(access) }.buttonStyle(ControlStyle())
+        SectionButton(label: tr("Allow…", "Дазволіць…", "Разрешить…")) { allow(access) }
     }
 
     private var details: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if kind.isFixed, let intro {
-                introText(intro)
+        VStack(alignment: .leading, spacing: SectionStyle.lineGap) {
+            if style.isIntroInDetails, let intro {
+                Note(text: intro, size: 12)
             }
             if let advice = report?.advice {
-                if kind.isFixed {
+                if style.isAdviceMarked {
                     Tip(text: advice).padding(.bottom, textGap)
                 } else {
-                    Text(advice).typography(14).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                    Note(text: advice)
                 }
             }
             if let tip = report?.tip {
@@ -194,120 +157,39 @@ struct SectionView: View {
                 }
             }
             if !rows.isEmpty, let access = report?.access {
-                HStack(spacing: 16) {
-                    Text(access.gap).typography(14).foregroundStyle(Palette.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.vertical, kind.isFixed ? 8 : 0)
+                HStack(spacing: SectionStyle.columnGap) {
+                    Note(text: access.gap)
+                        .padding(.vertical, style.buttonTextPadding)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     accessButton(access)
                 }
             }
             if let notice = report?.notice {
-                Text(notice).typography(14).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, textGap)
+                Note(text: notice).padding(.top, textGap)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(EdgeInsets(top: kind.isFixed ? 0 : 8, leading: 20, bottom: bottomPadding, trailing: 20))
-    }
-
-    /** Button that excludes a row from the cleaning or returns it. */
-    private func exclusionButton(_ row: Row, isExcluded: Bool) -> some View {
-        Button { toggleExclusion(row) } label: {
-            Image(systemName: isExcluded ? "arrow.uturn.backward" : "minus.circle").font(.system(size: 14)).foregroundStyle(Palette.muted)
-                .frame(width: 24, height: 20, alignment: .trailing).contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .help(isExcluded ? tr("Remove from exclusions", "Вярнуць з выключэнняў", "Вернуть из исключений") : tr("Exclude from cleaning", "Не ачышчаць", "Не очищать"))
-        .accessibilityLabel((isExcluded ? tr("Remove from exclusions: ", "Вярнуць з выключэнняў: ", "Вернуть из исключений: ") : tr("Exclude: ", "Дадаць у выключэнні: ", "Добавить в исключения: ")) + row.title)
-        .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
-    }
-
-    /** Button under a row that shows or hides the items it sums up. */
-    private func childrenButton(_ row: Row) -> some View {
-        let isShown = openedRows.contains(row.keys.first ?? "")
-        return Button(isShown ? tr("Hide the list", "Схаваць спіс", "Скрыть список") : tr("Show the list: \(row.children.count)", "Паказаць спіс: \(row.children.count)", "Показать список: \(row.children.count)")) { toggleRow(row.keys.first ?? "") }
-            .buttonStyle(.plain).typography(12, .medium).foregroundStyle(Palette.muted)
+        .padding(EdgeInsets(top: style.detailsTop, leading: SectionStyle.inset, bottom: bottomPadding, trailing: SectionStyle.inset))
     }
 
     /** Draws a row, with the exclusion of its parent when it has one. */
     private func line(_ row: Row, parent: Row? = nil) -> some View {
         let isInherited = parent?.isExcluded(in: excluded) ?? false
-        let isExcluded = isInherited || row.isExcluded(in: excluded)
-        let isHidden = hidesPersonal && row.personal
-        return HStack(alignment: .firstTextBaseline, spacing: 16) {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text(row.title).typography(14).foregroundStyle(isExcluded ? Palette.muted : Palette.text)
-                        .lineLimit(1).truncationMode(.middle)
-                        .fixedSize(horizontal: !row.addresses.isEmpty, vertical: false)
-                        .blur(radius: isHidden && !row.detail.isEmpty ? 4 : 0)
-                        .help(row.title)
-                    if let process = row.process {
-                        ExplanationButton(title: row.title, process: process, isOpen: explained == row.title) { explain(row.title) }
-                            .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
-                    }
-                }
-                if isExcluded {
-                    Text(tr("Excluded", "У выключэннях", "В исключениях")).typography(12, .medium).foregroundStyle(Palette.muted)
-                } else if !row.detail.isEmpty {
-                    Text(row.detail).typography(12).foregroundStyle(Palette.muted).lineLimit(2).truncationMode(.middle)
-                }
-                if !row.children.isEmpty {
-                    childrenButton(row).padding(.top, 4)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if !row.keys.isEmpty, !isInherited {
-                exclusionButton(row, isExcluded: isExcluded)
-            }
-            if let size = row.size {
-                Capsule().fill(Palette.border).frame(width: 64, height: 4)
-                    .overlay(alignment: .leading) {
-                        Capsule().fill(kind.isCleanable ? Palette.cleanable : Palette.bar)
-                            .frame(width: max(4, 64 * Double(size) / Double(largestSize)))
-                    }
-                    .alignmentGuide(.firstTextBaseline) { $0[.bottom] + 3 }
-                    .accessibilityHidden(true)
-            }
-            if !row.addresses.isEmpty {
-                VStack(alignment: .trailing, spacing: 12) {
-                    ForEach(row.addresses, id: \.self) { Text($0).typography(14).lineLimit(1).truncationMode(.middle).help($0) }
-                }
-                .blur(radius: isHidden ? 4 : 0)
-                .layoutPriority(1)
-            }
-            if let measurement = row.measurement {
-                Text(measurement).typography(14).monospacedDigit().foregroundStyle(Palette.muted).fixedSize()
-                ZStack(alignment: .trailing) {
-                    ForEach(rows) { Text($0.value).typography(14).fixedSize().hidden() }
-                    Text(row.value).typography(14).fixedSize().foregroundStyle(valueColor(row))
-                }
-            } else if !row.value.isEmpty {
-                valueText(row.value).multilineTextAlignment(.trailing).fixedSize()
-                    .foregroundStyle(isExcluded ? Palette.muted : valueColor(row))
-                    .blur(radius: isHidden && row.detail.isEmpty ? 4 : 0)
-                    .frame(minWidth: 80, alignment: .trailing)
-            }
-        }
+        let key = row.keys.first ?? ""
+        return RowView(
+            row: row, isExcluded: isInherited || row.isExcluded(in: excluded), isInherited: isInherited, isHidden: hidesPersonal && row.personal,
+            isShowingChildren: openedRows.contains(key), isExplained: explained == row.title,
+            valueColor: valueColor(row), hasEqualDigits: style.hasEqualDigits, barColor: kind.isCleanable ? Palette.cleanable : Palette.bar,
+            largestSize: largestSize, values: rows.map(\.value),
+            explain: { explain(row.title) }, toggleExclusion: { toggleExclusion(row) }, toggleChildren: { toggleRow(key) })
     }
 
-    /** Draws a value, with digits of equal width in a section that folds. */
-    @ViewBuilder
-    private func valueText(_ value: String) -> some View {
-        if kind.isFixed {
-            Text(value).typography(14)
-        } else {
-            Text(value).typography(14).monospacedDigit()
-        }
-    }
-
-    /** Color of a value: a problem, advice in a section that is always open, or plain text. */
+    /** Color of a value: a problem, an advice or plain text. */
     private func valueColor(_ row: Row) -> Color {
         guard row.warning else {
             return Palette.text
         }
-        return isBad ? Palette.warning : kind.isFixed && report?.state == .advising ? Palette.advice : Palette.text
+        return isBad ? Palette.warning : style.isAdviceInValues && report?.state == .advising ? Palette.advice : Palette.text
     }
 
     private var largestSize: Int64 {
