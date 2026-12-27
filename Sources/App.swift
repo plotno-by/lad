@@ -35,10 +35,12 @@ struct SectionKind {
     var buttonPhrase: Phrase?
     /** Text shown before the first start. */
     var introPhrase: Phrase?
-    /** Shows every row at all times. */
+    /** Shows every row at all times and keeps its place in the panel. */
     var isFixed = false
     /** Address of the page of the macOS settings where the user changes what the rows show. */
     var settings: String?
+    /** Draws the values of the rows with digits of equal width. The sections about the disk do it anyway. */
+    var hasEqualDigits = false
     /** Title in the current language. */
     var title: String {
         name.text
@@ -98,10 +100,10 @@ let sections = [
     SectionKind(name: Phrase("Local disk snapshots", "Лакальныя здымкі дыска", "Локальные снимки диска"), purpose: .space, collect: collectSnapshots),
     SectionKind(name: Phrase("Duplicate files", "Аднолькавыя файлы", "Одинаковые файлы"), purpose: .space, collect: collectDuplicates, isHeavy: true, buttonPhrase: Phrase("Find", "Знайсці", "Найти")),
     SectionKind(name: Phrase("Memory", "Аператыўная памяць", "Оперативная память"), purpose: .health, collect: collectMemory, headingPhrase: Phrase("What slows the Mac down", "Што тармозіць", "Что тормозит")),
-    SectionKind(name: Phrase("What loads the Mac now", "Што нагружае Mac зараз", "Что нагружает Mac сейчас"), purpose: .advice, collect: collectProcesses),
+    SectionKind(name: Phrase("What loads the Mac now", "Што нагружае Mac зараз", "Что нагружает Mac сейчас"), purpose: .advice, collect: collectProcesses, hasEqualDigits: true),
     SectionKind(name: Phrase("Browser tabs", "Укладкі браўзера", "Вкладки браузера"), purpose: .advice, collect: collectTabs),
     SectionKind(name: Phrase("Browser extensions", "Пашырэнні браўзераў", "Расширения браузеров"), purpose: .advice, collect: collectExtensions),
-    SectionKind(name: Phrase("Starts with the Mac", "Запускаецца разам з Mac", "Запускается вместе с Mac"), purpose: .advice, collect: collectStartup),
+    SectionKind(name: Phrase("Starts with the Mac", "Запускаецца разам з Mac", "Запускается вместе с Mac"), purpose: .advice, collect: collectStartup, settings: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension"),
     SectionKind(name: Phrase("What macOS is doing", "Чым занятая macOS", "Чем занята macOS"), purpose: .health, collect: collectBackground),
     SectionKind(name: Phrase("Heat and power saving", "Перагрэў і эканомія зараду", "Перегрев и экономия заряда"), purpose: .health, collect: collectHeat),
     SectionKind(name: Phrase("Malware", "Шкодныя праграмы", "Вредоносные программы"), purpose: .health, collect: collectThreats, headingPhrase: Phrase("Security", "Бяспека", "Безопасность")),
@@ -582,7 +584,7 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
                 report = sections[index].collect()
                 if report.action != nil {
                     report.verdict = action.failure
-                    report.advice = action.failureAdvice
+                    report.tip = action.failureTip
                 }
             }
             DispatchQueue.main.async {

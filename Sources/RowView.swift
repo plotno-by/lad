@@ -43,9 +43,6 @@ struct RowView: View {
                 } else if !row.detail.isEmpty {
                     Note(text: row.detail, size: 12, lineLimit: 2)
                 }
-                if !row.children.isEmpty {
-                    childrenButton.padding(.top, 4)
-                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if !row.keys.isEmpty, !isInherited {
@@ -72,13 +69,17 @@ struct RowView: View {
                 ExplanationButton(title: row.title, process: process, isOpen: isExplained, toggle: explain)
                     .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
             }
+            if !row.children.isEmpty {
+                Chevron(title: row.title, count: row.children.count, isOpen: isShowingChildren, toggle: toggleChildren).padding(.leading, 4)
+                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
+            }
         }
-    }
-
-    /** Button that shows or hides the items the row sums up. */
-    private var childrenButton: some View {
-        Button(isShowingChildren ? tr("Hide the list", "Схаваць спіс", "Скрыть список") : tr("Show the list: \(row.children.count)", "Паказаць спіс: \(row.children.count)", "Показать список: \(row.children.count)"), action: toggleChildren)
-            .buttonStyle(.plain).typography(12, .medium).foregroundStyle(Palette.muted)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            if !row.children.isEmpty {
+                toggleChildren()
+            }
+        }
     }
 
     /** Button that excludes the row from the cleaning or returns it. */
@@ -105,7 +106,7 @@ struct RowView: View {
 
     private var addresses: some View {
         VStack(alignment: .trailing, spacing: SectionStyle.lineGap) {
-            ForEach(row.addresses, id: \.self) { ValueText(text: $0, hasEqualDigits: false).lineLimit(1).truncationMode(.middle).help($0) }
+            ForEach(row.addresses, id: \.self) { ValueText(text: $0).lineLimit(1).truncationMode(.middle).help($0) }
         }
         .blur(radius: isHidden ? blurRadius : 0)
         .layoutPriority(1)
@@ -115,10 +116,10 @@ struct RowView: View {
     @ViewBuilder
     private var value: some View {
         if let measurement = row.measurement {
-            ValueText(text: measurement, color: Palette.muted).fixedSize()
+            ValueText(text: measurement, color: Palette.muted, hasEqualDigits: true).fixedSize()
             ZStack(alignment: .trailing) {
-                ForEach(Array(values.enumerated()), id: \.offset) { ValueText(text: $0.element, hasEqualDigits: false).fixedSize().hidden() }
-                ValueText(text: row.value, color: valueColor, hasEqualDigits: false).fixedSize()
+                ForEach(Array(values.enumerated()), id: \.offset) { ValueText(text: $0.element).fixedSize().hidden() }
+                ValueText(text: row.value, color: valueColor).fixedSize()
             }
         } else if !row.value.isEmpty {
             ValueText(text: row.value, color: isExcluded ? Palette.muted : valueColor, hasEqualDigits: hasEqualDigits).multilineTextAlignment(.trailing).fixedSize()

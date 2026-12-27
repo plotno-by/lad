@@ -66,7 +66,6 @@ enum SettingsPage {
     case localNetwork
     case automation
     case files
-    case login
     case battery
 
     /**
@@ -83,7 +82,6 @@ enum SettingsPage {
         case .localNetwork: names = isRussian ? ["Конфиденциальность и безопасность", "Локальная сеть"] : ["Privacy & Security", "Local Network"]
         case .automation: names = isRussian ? ["Конфиденциальность и безопасность", "Автоматизация"] : ["Privacy & Security", "Automation"]
         case .files: names = isRussian ? ["Конфиденциальность и безопасность", "Файлы и папки"] : ["Privacy & Security", "Files & Folders"]
-        case .login: names = isRussian ? ["Основные", "Объекты входа и расширения"] : ["General", "Login Items & Extensions"]
         case .battery: names = isRussian ? ["Аккумулятор"] : ["Battery"]
         }
         return names.map { tr("“\($0)”", "«\($0)»", "«\($0)»") }.joined(separator: ", ")

@@ -15,8 +15,8 @@ struct Summary: View {
                 title: tr("Disk space", "Месца на дыску", "Место на диске"), state: report?.verdict ?? tr("Checking…", "Правяраю…", "Проверяю…"),
                 mark: report == nil ? Mark(symbol: "") : isBad ? .problem : .good, color: isBad ? Palette.warning : report == nil ? Palette.muted : Palette.text
             ) {}
-            if let advice = report?.advice {
-                Note(text: advice).padding(.top, 4)
+            if let tip = report?.tip {
+                Tip(text: tip).padding(.top, SectionStyle.lineGap)
             }
             if let disk = report?.disk {
                 diskBar(free: disk.free, total: disk.total).padding(.top, 12)
@@ -69,14 +69,14 @@ struct Summary: View {
     private func legendItem(_ name: String, _ value: String, _ color: Color) -> some View {
         HStack(spacing: 8) {
             Circle().fill(color).frame(width: 8, height: 8)
-            (Text(name + " ").font(Font(brandFont(12, .semibold))) + Text(value).foregroundStyle(Palette.muted)).typography(12).monospacedDigit().fixedSize()
+            (Text(name + " ").font(Font(brandFont(12, .semibold))) + Text(value).foregroundStyle(Palette.muted)).typography(12).fixedSize()
         }
     }
 
     private func fact(_ row: Row) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(row.title).typography(14, .semibold)
-            Text(row.value).typography(14).monospacedDigit().foregroundStyle(row.warning ? Palette.warning : Palette.muted)
+            ValueText(text: row.value, color: row.warning ? Palette.warning : Palette.muted, hasEqualDigits: true)
         }
         .fixedSize(horizontal: false, vertical: true)
     }

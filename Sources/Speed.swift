@@ -10,8 +10,8 @@ import Foundation
 /** Processor load, in percent of one core, from which a system service counts as busy. */
 let busyLoad = 15.0
 
-/** Advice for a load that macOS itself creates. */
-var passingAdvice: String {
+/** Text for a load that macOS itself creates. */
+var passingNote: String {
     tr("It usually passes by itself.", "Звычайна гэта праходзіць само.", "Обычно это проходит само.")
 }
 
@@ -52,14 +52,14 @@ func collectMemory() -> Report {
     report.isBad = pressure >= 2
     if pressure >= 4 {
         report.verdict = tr("Not enough", "Не хапае", "Не хватает")
-        report.advice = tr("This slows the Mac down. Close the apps and tabs you do not need.", "Праз гэта Mac тармозіць. Закрыйце непатрэбныя праграмы і ўкладкі.", "Из-за этого Mac тормозит. Закройте ненужные программы и вкладки.")
+        report.tip = tr("This slows the Mac down. Close the apps and tabs you do not need.", "Праз гэта Mac тармозіць. Закрыйце непатрэбныя праграмы і ўкладкі.", "Из-за этого Mac тормозит. Закройте ненужные программы и вкладки.")
     } else if report.isBad {
         report.verdict = tr("Almost full", "Амаль скончылася", "Почти закончилась")
-        report.advice = tr("Close what you do not need.", "Закрыйце лішняе.", "Закройте лишнее.")
+        report.tip = tr("Close what you do not need.", "Закрыйце лішняе.", "Закройте лишнее.")
     } else if Int64(swap.xsu_used) > total / 4 {
         report.verdict = tr("Enough for now", "Пакуль хапае", "Пока хватает")
-        report.advice = tr("Some apps may open slower.", "Частка праграм можа адкрывацца павольней.", "Часть программ может открываться медленнее.")
-        report.state = .informing
+        report.note = tr("Some apps may open slower.", "Частка праграм можа адкрывацца павольней.", "Часть программ может открываться медленнее.")
+        report.state = .limited
     } else {
         report.verdict = tr("Enough", "Хапае", "Хватает")
     }
@@ -90,10 +90,10 @@ func collectHeat() -> Report {
     report.isBad = heat.1
     if heat.1 {
         report.verdict = tr("Very hot", "Моцна нагрэўся", "Сильно нагрелся")
-        report.advice = tr("The Mac may slow down. Take it out of the sun and close heavy apps.", "Mac можа тармазіць. Прыбярыце яго з сонца, закрыйце цяжкія праграмы.", "Mac может тормозить. Уберите его с солнца, закройте тяжёлые программы.")
+        report.tip = tr("The Mac may slow down. Take it out of the sun and close heavy apps.", "Mac можа тармазіць. Прыбярыце яго з сонца, закрыйце цяжкія праграмы.", "Mac может тормозить. Уберите его с солнца, закройте тяжёлые программы.")
     } else if saving {
         report.verdict = tr("Works slower to save power", "Беражэ зарад, працуе павольней", "Бережёт заряд, работает медленнее")
-        report.advice = tr("You can turn this off in the settings: \(SettingsPage.battery.path).", "Гэта можна выключыць у наладах: \(SettingsPage.battery.path).", "Это можно выключить в Настройках: \(SettingsPage.battery.path).")
+        report.tip = tr("You can turn this off in the settings: \(SettingsPage.battery.path).", "Гэта можна выключыць у наладах: \(SettingsPage.battery.path).", "Это можно выключить в Настройках: \(SettingsPage.battery.path).")
         report.state = .advising
     } else {
         report.verdict = tr("Normal", "У норме", "В норме")
@@ -129,9 +129,9 @@ func collectBackground() -> Report {
             title: tr("Time Machine backup", "Рэзервовая копія Time Machine", "Резервная копия Time Machine"), detail: hasDisk ? "" : tr("Without it you may lose your files. Connect an external disk and turn on the backup in the settings", "Без яе файлы можна страціць. Падключыце знешні дыск і ўключыце яе ў наладах", "Без неё файлы можно потерять. Подключите внешний диск и включите её в Настройках"),
             value: isRunning ? tr("in progress", "ствараецца", "создаётся") : hasDisk ? tr("set up", "наладжана", "настроена") : tr("not set up", "не наладжана", "не настроена"), warning: isRunning), at: 1)
     let isBusy = report.rows.contains(where: \.warning)
-    report.state = isBusy ? .informing : nil
+    report.state = isBusy ? .limited : nil
     report.verdict = isBusy ? tr("May slow the Mac down", "Можа запавольваць Mac", "Может замедлять Mac") : tr("No heavy load", "Не нагружае", "Не нагружает")
-    report.advice = isBusy ? passingAdvice : nil
+    report.note = isBusy ? passingNote : nil
     return report
 }
 
@@ -175,9 +175,9 @@ func collectStartup() -> Report {
         report.verdict = report.notice == nil && report.access == nil ? tr("Nothing", "Нічога", "Ничего") : tr("Nothing found", "Нічога не знайшлі", "Ничего не нашли")
     } else {
         report.verdict = tr(plural(report.rows.count, "app", "apps"), count(report.rows.count, "праграма", "праграмы", "праграм"), count(report.rows.count, "программа", "программы", "программ"))
-        report.advice = tr("Turn off only what you know.", "Адключайце толькі тое, што ведаеце.", "Отключайте только то, что знаете.")
+        report.tip = tr("Turn off only what you know.", "Адключайце толькі тое, што ведаеце.", "Отключайте только то, что знаете.")
     }
-    report.notice = (report.notice ?? "") + tr("See the full list and turn items off in the settings: \(SettingsPage.login.path).", "Паглядзець увесь спіс і адключыць лішняе можна ў наладах: \(SettingsPage.login.path).", "Посмотреть весь список и отключить лишнее можно в Настройках: \(SettingsPage.login.path).")
+    report.notice = (report.notice ?? "") + tr("See the full list and turn items off in the settings.", "Паглядзець увесь спіс і адключыць лішняе можна ў наладах.", "Посмотреть весь список и отключить лишнее можно в настройках.")
     return report
 }
 

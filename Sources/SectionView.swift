@@ -1,5 +1,5 @@
 /**
- * @see https://developer.apple.com/documentation/swiftui/viewbuilder
+ * @see https://developer.apple.com/documentation/swiftui/foreach
  */
 import SwiftUI
 
@@ -23,10 +23,6 @@ struct SectionView: View {
     /** Title of the row whose process is explained. */
     let explained: String?
     let explain: (String) -> Void
-
-    private var style: SectionStyle {
-        .of(kind)
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -56,22 +52,22 @@ struct SectionView: View {
 
     /** Tells whether the section has more to show than its state. */
     private var hasDetails: Bool {
-        !isWaiting && ((style.isIntroInDetails && intro != nil) || !rows.isEmpty || report?.advice != nil || report?.tip != nil || report?.notice != nil)
+        !isWaiting && (note != nil || !rows.isEmpty || report?.tip != nil || report?.notice != nil)
     }
 
-    /** Text shown until the first check, nil after it starts. */
-    private var intro: String? {
-        report == nil && !isWaiting ? kind.introPhrase?.text : nil
+    /** Text above the rows, or the introduction until the first check starts. */
+    private var note: String? {
+        report == nil && !isWaiting ? kind.introPhrase?.text : report?.note
     }
 
     /** Extra space between the rows and the text next to them. */
     private var textGap: CGFloat {
-        rows.isEmpty ? 0 : style.textGap
+        rows.isEmpty ? 0 : SectionStyle.textGap
     }
 
     /** Space under the details, which depends on whether the last line holds a button. */
     private var bottomPadding: CGFloat {
-        !rows.isEmpty && report?.access != nil && report?.notice == nil ? style.buttonBottom : style.detailsBottom
+        !rows.isEmpty && report?.access != nil && report?.notice == nil ? SectionStyle.buttonBottom : SectionStyle.detailsBottom
     }
 
     /** Tells whether a click opens and closes the section. */
@@ -84,9 +80,14 @@ struct SectionView: View {
         isWaiting || report?.state == .unchecked || report?.state == .closed || (kind.purpose == .space && rows.isEmpty)
     }
 
-    /** Tells that the open section shows its state in the rows. */
+    /** Tells that the open section shows its state in the rows, or in the value of its only row. */
     private var isStateInRows: Bool {
-        isShowingAll && report?.isVerdictInRows == true
+        isShowingAll && !isWaiting && (report?.isVerdictInRows == true || (rows.count == 1 && rows[0].value == report?.verdict))
+    }
+
+    /** Tells that the state calls for attention. */
+    private var isAdvising: Bool {
+        report?.state == .advising || report?.state == .limited
     }
 
     private var state: String {
@@ -107,7 +108,7 @@ struct SectionView: View {
         if isBad {
             return .problem
         }
-        if report?.state == .advising {
+        if isAdvising {
             return .advice
         }
         return report != nil && report?.state == nil && kind.purpose == .health ? .good : nil
@@ -116,50 +117,46 @@ struct SectionView: View {
     private var head: some View {
         SectionHead(
             title: kind.title, state: state, mark: mark, color: isBad ? Palette.warning : isQuiet ? Palette.muted : Palette.text,
-            intro: style.isIntroInDetails ? nil : intro, style: style, folds: folds, isOpen: isOpen, toggle: toggle
-        ) {
-            if !isWaiting, rows.isEmpty, let access = report?.access {
-                accessButton(access)
-            }
-            if !isWaiting, let label = report?.action?.label ?? kind.buttonPhrase?.text {
-                SectionButton(label: label, isTinted: style.isButtonTinted, action: press)
-            }
-            if kind.settings != nil, !rows.isEmpty {
-                SectionButton(label: tr("Open Settings", "Адкрыць налады", "Открыть Настройки"), isTinted: true, action: openSettings)
-            }
+            hasEqualDigits: report?.size != nil, folds: folds, isOpen: isOpen, buttons: headButtons, toggle: toggle)
+    }
+
+    private var headButtons: [SectionButton] {
+        var buttons: [SectionButton] = []
+        if !isWaiting, rows.isEmpty, let access = report?.access {
+            buttons.append(accessButton(access))
         }
+        if !isWaiting, let label = report?.action?.label ?? kind.buttonPhrase?.text {
+            buttons.append(SectionButton(label: label, action: press))
+        }
+        if kind.settings != nil, !rows.isEmpty {
+            buttons.append(SectionButton(label: tr("Open settings", "Адкрыць налады", "Открыть настройки"), action: openSettings))
+        }
+        return buttons
     }
 
     /** Opens the step of the access wizard for one permission. */
-    private func accessButton(_ access: Access) -> some View {
+    private func accessButton(_ access: Access) -> SectionButton {
         SectionButton(label: tr("Allow…", "Дазволіць…", "Разрешить…")) { allow(access) }
     }
 
     private var details: some View {
         VStack(alignment: .leading, spacing: SectionStyle.lineGap) {
-            if style.isIntroInDetails, let intro {
-                Note(text: intro, size: 12)
-            }
-            if let advice = report?.advice {
-                if style.isAdviceMarked {
-                    Tip(text: advice).padding(.bottom, textGap)
-                } else {
-                    Note(text: advice)
-                }
-            }
             if let tip = report?.tip {
-                Tip(text: tip).padding(.bottom, rows.isEmpty ? 0 : 4)
+                Tip(text: tip).padding(.bottom, textGap)
+            }
+            if let note {
+                Note(text: note).padding(.bottom, textGap)
             }
             ForEach(rows) { row in
                 line(row)
                 if let key = row.keys.first, openedRows.contains(key) {
-                    ForEach(row.children) { line($0, parent: row).padding(.leading, 20) }
+                    ForEach(row.children) { line($0, parent: row).padding(.leading, SectionStyle.inset) }
                 }
             }
             if !rows.isEmpty, let access = report?.access {
                 HStack(spacing: SectionStyle.columnGap) {
                     Note(text: access.gap)
-                        .padding(.vertical, style.buttonTextPadding)
+                        .padding(.vertical, SectionStyle.buttonTextPadding)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     accessButton(access)
                 }
@@ -169,7 +166,8 @@ struct SectionView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(EdgeInsets(top: style.detailsTop, leading: SectionStyle.inset, bottom: bottomPadding, trailing: SectionStyle.inset))
+        .padding(.horizontal, SectionStyle.inset)
+        .padding(.bottom, bottomPadding)
     }
 
     /** Draws a row, with the exclusion of its parent when it has one. */
@@ -179,17 +177,20 @@ struct SectionView: View {
         return RowView(
             row: row, isExcluded: isInherited || row.isExcluded(in: excluded), isInherited: isInherited, isHidden: hidesPersonal && row.personal,
             isShowingChildren: openedRows.contains(key), isExplained: explained == row.title,
-            valueColor: valueColor(row), hasEqualDigits: style.hasEqualDigits, barColor: kind.isCleanable ? Palette.cleanable : Palette.bar,
+            valueColor: valueColor(row), hasEqualDigits: kind.purpose == .space || kind.hasEqualDigits, barColor: kind.isCleanable ? Palette.cleanable : Palette.bar,
             largestSize: largestSize, values: rows.map(\.value),
             explain: { explain(row.title) }, toggleExclusion: { toggleExclusion(row) }, toggleChildren: { toggleRow(key) })
     }
 
-    /** Color of a value: a problem, an advice or plain text. */
+    /** Color of a value: a problem, an advice or plain text. A row with a measurement is never a problem by itself. */
     private func valueColor(_ row: Row) -> Color {
         guard row.warning else {
             return Palette.text
         }
-        return isBad ? Palette.warning : style.isAdviceInValues && report?.state == .advising ? Palette.advice : Palette.text
+        if row.measurement != nil {
+            return Palette.advice
+        }
+        return isBad ? Palette.warning : isAdvising ? Palette.advice : Palette.text
     }
 
     private var largestSize: Int64 {

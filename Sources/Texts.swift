@@ -24,7 +24,7 @@ struct ValueText: View {
     let text: String
     var color = Palette.text
     /** Draws digits of equal width. */
-    var hasEqualDigits = true
+    var hasEqualDigits = false
 
     var body: some View {
         Group {

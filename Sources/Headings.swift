@@ -15,7 +15,7 @@ struct CheckTime: View {
 
     var body: some View {
         if let date {
-            Note(text: cleaning + tr("Checked at \(clock(date))", "Праверана ў \(clock(date))", "Проверено в \(clock(date))"), size: 12).monospacedDigit()
+            Note(text: cleaning + tr("Checked at \(clock(date))", "Праверана ў \(clock(date))", "Проверено в \(clock(date))"), size: 12)
         }
     }
 }
@@ -55,20 +55,22 @@ struct TitleLine<Accessory: View>: View {
     /** Mark of the state, nil when the state only informs. */
     var mark: Mark?
     var color = Palette.text
+    /** Draws the state with digits of equal width. */
+    var hasEqualDigits = false
     /** Content right after the title. */
     @ViewBuilder let accessory: Accessory
 
     var body: some View {
-        HStack(spacing: SectionStyle.columnGap) {
+        HStack(spacing: 0) {
             HStack(spacing: 8) {
                 Text(title).typography(14, .semibold)
                 accessory
             }
             .layoutPriority(1)
-            Spacer(minLength: 0)
+            Spacer(minLength: SectionStyle.columnGap)
             HStack(spacing: 8) {
                 mark
-                ValueText(text: state, color: color).multilineTextAlignment(.trailing)
+                ValueText(text: state, color: color, hasEqualDigits: hasEqualDigits).multilineTextAlignment(.trailing)
             }
         }
         .fixedSize(horizontal: false, vertical: true)

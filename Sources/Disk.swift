@@ -68,7 +68,7 @@ func collectSnapshots() -> Report {
     let names = run("/usr/bin/tmutil", ["listlocalsnapshots", "/"], timeout: 15).output.split(separator: "\n")
         .filter { $0.hasPrefix("com.apple.") }
     report.verdict = names.isEmpty ? nothing : tr(plural(names.count, "snapshot", "snapshots"), count(names.count, "здымак", "здымкі", "здымкаў"), count(names.count, "снимок", "снимка", "снимков"))
-    report.advice = names.isEmpty ? nil : tr("macOS usually deletes them itself.", "Звычайна macOS выдаляе іх сама.", "Обычно macOS удаляет их сама.")
+    report.note = names.isEmpty ? nil : tr("macOS usually deletes them itself.", "Звычайна macOS выдаляе іх сама.", "Обычно macOS удаляет их сама.")
     report.rows = names.map {
         Row(title: $0.contains("TimeMachine") ? tr("Time Machine snapshot", "Здымак Time Machine", "Снимок Time Machine") : tr("Snapshot before a macOS update", "Здымак перад абнаўленнем macOS", "Снимок перед обновлением macOS"), detail: snapshotDate(String($0)), keys: ["snapshot:" + $0])
     }
@@ -186,7 +186,7 @@ func collectApplications() -> Report {
     let old = found.filter(\.isOld)
     let days = Int(abandonedAge / 86400)
     report.verdict = old.isEmpty ? tr("No forgotten ones", "Забытых няма", "Забытых нет") : formatSize(old.map(\.size).reduce(0, +))
-    report.advice = (old.isEmpty
+    report.tip = (old.isEmpty
         ? ""
         : tr("You have not opened \(plural(old.count, "app", "apps")) for over \(days) days. ", "\(count(old.count, "праграму", "праграмы", "праграм")) вы не адкрывалі больш за \(days) дзён. ", "\(count(old.count, "программу", "программы", "программ")) вы не открывали больше \(days) дней. "))
         + tr("Before you remove an app, save your files from it.", "Перад выдаленнем праграмы захавайце з яе свае файлы.", "Перед удалением программы сохраните из неё свои файлы.")
@@ -218,7 +218,7 @@ func collectLeftovers() -> Report {
         })
     guard !installed.isEmpty else {
         report.verdict = tr("Could not check", "Праверыць не ўдалося", "Проверить не получилось")
-        report.advice = tr("Try again later.", "Паспрабуйце пазней.", "Попробуйте позже.")
+        report.tip = tr("Try again later.", "Паспрабуйце пазней.", "Попробуйте позже.")
         report.state = .unchecked
         return report
     }
@@ -245,7 +245,7 @@ func collectLeftovers() -> Report {
     let counted = report.rows.filter { !$0.isExcluded(in: excluded) }
     let leftoverTotal = counted.compactMap(\.size).reduce(0, +)
     report.verdict = counted.isEmpty ? nothing : formatSize(leftoverTotal)
-    report.advice = report.rows.isEmpty
+    report.tip = report.rows.isEmpty
         ? nil
         : tr("The list may contain mistakes, and the folders may hold your data. If you are not sure, do not delete them.", "У спісе могуць быць памылкі, а ў папках вашы даныя. Не ўпэўненыя, не выдаляйце.", "В списке могут быть ошибки, а в папках ваши данные. Не уверены, не удаляйте.")
     report.size = leftoverTotal
@@ -253,7 +253,7 @@ func collectLeftovers() -> Report {
 }
 
 /** Collects the sizes of folders and tells when some of them are closed. */
-func collectFolders(_ folders: [(title: String, path: String)], advice: String) -> Report {
+func collectFolders(_ folders: [(title: String, path: String)], tip: String) -> Report {
     var report = Report()
     var total: Int64 = 0
     var isClosed = false
@@ -278,7 +278,7 @@ func collectFolders(_ folders: [(title: String, path: String)], advice: String) 
         report.state = .closed
     }
     report.verdict = total > 0 ? formatSize(total) : isClosed ? noAccess : nothing
-    report.advice = report.rows.isEmpty ? nil : advice
+    report.tip = report.rows.isEmpty ? nil : tip
     return report
 }
 
@@ -286,7 +286,7 @@ func collectFolders(_ folders: [(title: String, path: String)], advice: String) 
 func collectBackups() -> Report {
     collectFolders(
         [(tr("Backups", "Рэзервовыя копіі", "Резервные копии"), home + "/Library/Application Support/MobileSync/Backup")],
-        advice: tr("Delete an old one only if there is a newer one or a copy in iCloud.", "Выдаляйце старую, толькі калі ёсць новая або копія ў iCloud.", "Удаляйте старую, только если есть новая или копия в iCloud."))
+        tip: tr("Delete an old one only if there is a newer one or a copy in iCloud.", "Выдаляйце старую, толькі калі ёсць новая або копія ў iCloud.", "Удаляйте старую, только если есть новая или копия в iCloud."))
 }
 
 /** Collects the simulators, the archives and the device files of Xcode. */
@@ -296,7 +296,7 @@ func collectXcode() -> Report {
         (tr("iOS for simulators", "iOS для сімулятараў", "iOS для симуляторов"), "/Library/Developer/CoreSimulator"),
         (tr("Archives of released apps", "Архівы выпушчаных праграм", "Архивы выпущенных приложений"), home + "/Library/Developer/Xcode/Archives"),
         (tr("Files of connected devices", "Файлы падключаных прылад", "Файлы подключённых устройств"), home + "/Library/Developer/Xcode/iOS DeviceSupport"),
-    ], advice: tr("If you do not build iPhone apps, you do not need these files. If you do, keep the archives.", "Калі вы не ствараеце праграмы пад iPhone, гэтыя файлы не патрэбныя. Калі ствараеце, не выдаляйце архівы.", "Если вы не создаёте приложения под iPhone, эти файлы не нужны. Если создаёте, не удаляйте архивы."))
+    ], tip: tr("If you do not build iPhone apps, you do not need these files. If you do, keep the archives.", "Калі вы не ствараеце праграмы пад iPhone, гэтыя файлы не патрэбныя. Калі ствараеце, не выдаляйце архівы.", "Если вы не создаёте приложения под iPhone, эти файлы не нужны. Если создаёте, не удаляйте архивы."))
 }
 
 /** Collects the attachments of Messages and Mail. */
@@ -304,7 +304,7 @@ func collectAttachments() -> Report {
     collectFolders([
         (tr("Files from Messages", "Файлы з «Паведамленняў»", "Файлы из «Сообщений»"), home + "/Library/Messages/Attachments"),
         (tr("Letters and files from Mail", "Лісты і файлы з «Пошты»", "Письма и файлы из «Почты»"), home + "/Library/Mail"),
-    ], advice: tr("Delete the ones you do not need in Messages and Mail. They may also disappear from your other devices.", "Непатрэбныя выдаляйце ў «Паведамленнях» і «Пошце». Яны могуць знікнуць і на іншых прыладах.", "Ненужные удаляйте в «Сообщениях» и «Почте». Они могут исчезнуть и на других устройствах."))
+    ], tip: tr("Delete the ones you do not need in Messages and Mail. They may also disappear from your other devices.", "Непатрэбныя выдаляйце ў «Паведамленнях» і «Пошце». Яны могуць знікнуць і на іншых прыладах.", "Ненужные удаляйте в «Сообщениях» и «Почте». Они могут исчезнуть и на других устройствах."))
 }
 
 /** Returns the date of the last change in a project. */
@@ -338,7 +338,7 @@ func collectModules() -> Report {
     let total = found.filter { !$0.1.isExcluded(in: excluded) }.map(\.0).reduce(0, +)
     found.sort { $0.0 > $1.0 }
     report.verdict = total == 0 ? nothing : formatSize(total)
-    report.advice = found.isEmpty ? nil : tr("Delete only the node_modules folder, not the project.", "Выдаляйце толькі папку node_modules, не сам праект.", "Удаляйте только папку node_modules, не сам проект.")
+    report.tip = found.isEmpty ? nil : tr("Delete only the node_modules folder, not the project.", "Выдаляйце толькі папку node_modules, не сам праект.", "Удаляйте только папку node_modules, не сам проект.")
     report.rows = found.map(\.1)
     report.size = total
     return report
@@ -426,7 +426,7 @@ func collectDuplicates() -> Report {
     report.verdict = closed.count == folders.count
         ? tr("Could not check", "Праверыць не ўдалося", "Проверить не получилось")
         : counted.isEmpty ? tr("None over \(formatSize(Int64(duplicateFileSize)))", "Няма большых за \(formatSize(Int64(duplicateFileSize)))", "Нет больше \(formatSize(Int64(duplicateFileSize)))") : formatSize(Int64(waste))
-    report.advice = groups.isEmpty
+    report.tip = groups.isEmpty
         ? nil
         : tr("Keep one of each. Before you delete a copy, make sure you do not need it.", "Пакіньце па адным. Перад выдаленнем праверце, што копія не патрэбная.", "Оставьте по одному. Перед удалением проверьте, что копия не нужна.")
     report.size = Int64(waste)
