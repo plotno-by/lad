@@ -1026,8 +1026,16 @@ struct Content: View {
         return zip(starts, starts.dropFirst() + [sections.count]).map { $0..<$1 }
     }
 
-    /** Orders the sections of a panel: problems, then advice, then the rest in the order of display. */
+    /**
+     * Orders the sections of a panel.
+     *
+     * - keeps the order of display when the sections are always open
+     * - otherwise puts problems first, then advice, then the rest in the order of display
+     */
     private func ordered(_ group: Range<Int>) -> [Int] {
+        if sections[group.lowerBound].isFixed {
+            return Array(group)
+        }
         func rank(_ index: Int) -> Int {
             let report = model.reports[index]
             return report?.isBad == true ? 0 : report?.state == .advising ? 1 : 2
