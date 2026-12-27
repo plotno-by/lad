@@ -1,0 +1,561 @@
+/**
+ * @see https://developer.apple.com/documentation/swiftui/app
+ * @see https://developer.apple.com/documentation/swiftui/imagerenderer
+ * @see https://developer.apple.com/documentation/corelocation/cllocationmanager
+ * @see https://developer.apple.com/documentation/appkit/nsapplication/occlusionstate-swift.property
+ * @see https://developer.apple.com/documentation/foundation/timer/tolerance
+ * @see https://developer.apple.com/documentation/servicemanagement/smappservice
+ * @see https://developer.apple.com/documentation/appkit/nsapplicationdelegate/applicationshouldterminateafterlastwindowclosed(_:)
+ * @see https://tailwindcss.com/docs/colors
+ */
+import CoreLocation
+import ServiceManagement
+import SwiftUI
+
+/** Purpose of a section, which sets its symbol. */
+enum Purpose {
+    /** Answers whether all is well. */
+    case health
+    /** Informs and advises. */
+    case advice
+    /** Shows what takes the disk. */
+    case space
+}
+
+/** Section of the window with the function that collects it. */
+struct SectionKind {
+    let name: Phrase
+    let purpose: Purpose
+    let collect: () -> Report
+    /** Heading that opens a group of sections. */
+    var headingPhrase: Phrase?
+    /** Reads many files, so it runs after the other heavy sections. */
+    var isHeavy = false
+    /** Label of the button that starts the section, when it does not start by itself. */
+    var buttonPhrase: Phrase?
+    /** Tells what the button gives before the first start. */
+    var introPhrase: Phrase?
+    /** Shows every row at all times. */
+    var isFixed = false
+    /** Title in the current language. */
+    var title: String {
+        name.text
+    }
+    /** Tells that a button starts the section. */
+    var isManual: Bool {
+        buttonPhrase != nil
+    }
+    /** Tells that the section holds the files that the cleaning deletes. */
+    var isCleanable: Bool {
+        name.en == cleanablePhrase.en
+    }
+    /** Seconds between two automatic checks. */
+    var interval: Double {
+        purpose == .space ? diskInterval : quickInterval
+    }
+}
+
+/** Seconds between the checks of the sections that read little. */
+let quickInterval = 120.0
+
+/** Seconds between the checks of the sections that read the disk. */
+let diskInterval = 3600.0
+
+/** Seconds between the searches for sections whose check is due. */
+let timerInterval = 30.0
+
+/** Title of the section whose size is marked on the disk bar. */
+private let cleanablePhrase = Phrase("What can be cleaned", "Што можна ачысціць", "Что можно почистить")
+
+/** Title of that section in the current language. */
+var cleanableTitle: String {
+    cleanablePhrase.text
+}
+
+/** Largest height of a snapshot in pixels that the renderer can draw. */
+let pictureHeight = 16000.0
+
+/** Sections in the order of display. */
+let sections = [
+    SectionKind(name: Phrase("My Mac", "Мой Mac", "Мой Mac"), purpose: .health, collect: collectMac),
+    SectionKind(name: Phrase("VPN", "VPN", "VPN"), purpose: .advice, collect: collectVpn),
+    SectionKind(name: Phrase("Network configuration", "Канфігурацыя сеткі", "Конфигурация сети"), purpose: .advice, collect: collectNetwork, isFixed: true),
+    SectionKind(name: Phrase("Wi-Fi", "Wi-Fi", "Wi-Fi"), purpose: .health, collect: collectWifi),
+    SectionKind(name: Phrase("Response time (ping)", "Час водгуку (пінг)", "Время отклика (пинг)"), purpose: .health, collect: collectResponse),
+    SectionKind(name: Phrase("Internet speed", "Хуткасць інтэрнэту", "Скорость интернета"), purpose: .health, collect: collectSpeed, buttonPhrase: Phrase("Check", "Праверыць", "Проверить"), introPhrase: Phrase("Find out whether your internet is fast enough for movies and video calls. The check takes about 10 seconds. On a fast connection it uses several hundred megabytes, so avoid it on mobile data.", "Даведайцеся, ці хопіць інтэрнэту для фільмаў і відэазванкоў. Праверка зойме каля 10 секунд. На хуткім інтэрнэце спатрэбіцца некалькі сотняў мегабайтаў, з мабільнага лепш не запускаць.", "Узнайте, хватит ли интернета для фильмов и видеозвонков. Проверка займёт около 10 секунд. На быстром интернете уйдёт несколько сотен мегабайт, с мобильного лучше не запускать.")),
+    SectionKind(name: cleanablePhrase, purpose: .space, collect: collectCleanable, headingPhrase: Phrase("What fills the disk", "Што займае дыск", "Что забивает диск"), isHeavy: true),
+    SectionKind(name: Phrase("Old files in Downloads", "Даўно ляжыць у «Загрузках»", "Давно лежит в «Загрузках»"), purpose: .space, collect: collectDownloads),
+    SectionKind(name: Phrase("Large files", "Вялікія файлы", "Большие файлы"), purpose: .space, collect: collectLargeFiles),
+    SectionKind(name: Phrase("Old Docker images", "Старыя вобразы Docker", "Старые образы Docker"), purpose: .space, collect: collectDocker),
+    SectionKind(name: Phrase("Apps you can remove", "Праграмы, якія можна выдаліць", "Программы, которые можно удалить"), purpose: .space, collect: collectApplications, isHeavy: true),
+    SectionKind(name: Phrase("Leftovers of removed apps", "Рэшткі выдаленых праграм", "Остатки удалённых программ"), purpose: .space, collect: collectLeftovers, isHeavy: true),
+    SectionKind(name: Phrase("Extra files in old projects", "Лішняе ў старых праектах", "Лишнее в старых проектах"), purpose: .space, collect: collectModules, isHeavy: true),
+    SectionKind(name: Phrase("Xcode files", "Файлы Xcode", "Файлы Xcode"), purpose: .space, collect: collectXcode, isHeavy: true),
+    SectionKind(name: Phrase("iPhone and iPad backups", "Рэзервовыя копіі iPhone і iPad", "Резервные копии iPhone и iPad"), purpose: .space, collect: collectBackups, isHeavy: true),
+    SectionKind(name: Phrase("Messages and Mail attachments", "Укладанні «Паведамленняў» і «Пошты»", "Вложения «Сообщений» и «Почты»"), purpose: .space, collect: collectAttachments, isHeavy: true),
+    SectionKind(name: Phrase("Local disk snapshots", "Лакальныя здымкі дыска", "Локальные снимки диска"), purpose: .space, collect: collectSnapshots),
+    SectionKind(name: Phrase("Duplicate files", "Аднолькавыя файлы", "Одинаковые файлы"), purpose: .space, collect: collectDuplicates, isHeavy: true, buttonPhrase: Phrase("Find", "Знайсці", "Найти"), introPhrase: Phrase("Find files that are stored in several places at once.", "Знайдзіце файлы, якія ляжаць адразу ў некалькіх месцах.", "Найдите файлы, которые лежат сразу в нескольких местах.")),
+    SectionKind(name: Phrase("Memory", "Аператыўная памяць", "Оперативная память"), purpose: .health, collect: collectMemory, headingPhrase: Phrase("What slows the Mac down", "Што тармозіць", "Что тормозит")),
+    SectionKind(name: Phrase("What loads the Mac now", "Што нагружае Mac зараз", "Что нагружает Mac сейчас"), purpose: .advice, collect: collectProcesses),
+    SectionKind(name: Phrase("Browser tabs", "Укладкі браўзера", "Вкладки браузера"), purpose: .advice, collect: collectTabs),
+    SectionKind(name: Phrase("Browser extensions", "Пашырэнні браўзераў", "Расширения браузеров"), purpose: .advice, collect: collectExtensions),
+    SectionKind(name: Phrase("Starts with the Mac", "Запускаецца разам з Mac", "Запускается вместе с Mac"), purpose: .advice, collect: collectStartup),
+    SectionKind(name: Phrase("What macOS is doing", "Чым занятая macOS", "Чем занята macOS"), purpose: .health, collect: collectBackground),
+    SectionKind(name: Phrase("Heat and power saving", "Перагрэў і эканомія зараду", "Перегрев и экономия заряда"), purpose: .health, collect: collectHeat),
+    SectionKind(name: Phrase("Malware", "Шкодныя праграмы", "Вредоносные программы"), purpose: .health, collect: collectThreats, headingPhrase: Phrase("Security", "Бяспека", "Безопасность")),
+]
+
+/** Question that the window asks before an action. */
+enum Question {
+    case clean
+    /** Work in the background for the chosen rule. */
+    case background(Schedule)
+}
+
+/** Reports of all sections and the location permission that Wi-Fi needs. */
+final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
+    @Published var reports: [Int: Report] = [:]
+    /** Sections that are being collected. */
+    @Published var loading = Set<Int>()
+    /** Times when the sections were last collected. */
+    @Published var checked: [Int: Date] = [:]
+    /** Sections that are being collected, with or without a sign in the window. */
+    private var running = Set<Int>()
+    /** Sections to collect once more when their check ends. */
+    private var stale = Set<Int>()
+    /** Keys of the items that the cleaning skips. */
+    @Published private(set) var excluded = excludedKeys()
+    /** Keys of the rows that show their items. */
+    @Published var openedRows = Set<String>()
+    /** Rule of the automatic cleaning. */
+    @Published private(set) var schedule = Schedule(rawValue: UserDefaults.standard.string(forKey: "schedule") ?? "") ?? .never
+    @Published var question: Question?
+    @Published var isCleaning = false {
+        didSet {
+            Model.isCleaningNow = isCleaning
+        }
+    }
+    /** Tells the delegate of the app that files are being deleted. */
+    private(set) static var isCleaningNow = false
+    /** Tells that the window was closed during the cleaning and nothing else keeps the app running. */
+    private var closesAfterCleaning: Bool {
+        schedule == .never && !NSApp.windows.contains { $0.isVisible && $0.canBecomeMain }
+    }
+    /** Time and result of the last cleaning. */
+    @Published var cleaned: (date: Date, size: Int64)? = {
+        guard let date = UserDefaults.standard.object(forKey: "cleanedAt") as? Date else {
+            return nil
+        }
+        return (date, Int64(UserDefaults.standard.integer(forKey: "cleanedSize")))
+    }()
+    /** Tells that the cleaning already ran since the last input of the user. */
+    private var isIdleCleaned = false
+    private let meter = LoadMeter()
+    /** Tells that the Mac was busy when the timer fired last. */
+    private var isBusy = false
+    /** Tells that the user has not accepted the current version of the agreement. */
+    @Published private(set) var needsAgreement = Agreement.accepted < Agreement.current.version
+    /** Language of the window. */
+    @Published private(set) var language = Language.current
+    /** Sections that carry out the button of their report. */
+    @Published var acting = Set<Int>()
+    /** Sections that show all their rows. */
+    @Published var opened = Set<Int>(UserDefaults.standard.string(forKey: "open") == "all" ? Array(sections.indices) : [])
+    @Published var hasAccess = hasFullAccess()
+    /** Turns true after the user opens the settings, because the permission may need a restart. */
+    @Published var needsRestart = false
+    private let location = CLLocationManager()
+    /** Runs the heavy sections one by one. */
+    private let heavyQueue = DispatchQueue(label: "by.plotno.lad.heavy", qos: .utility)
+
+    override init() {
+        super.init()
+        if !needsAgreement {
+            start()
+        }
+    }
+
+    /** Saves the acceptance of the agreement and starts the work of the app. */
+    func acceptAgreement() {
+        guard needsAgreement else {
+            return
+        }
+        UserDefaults.standard.set(Agreement.current.version, forKey: "agreement")
+        needsAgreement = false
+        start()
+    }
+
+    /**
+     * Starts the work of the app after the acceptance of the agreement.
+     *
+     * - asks for the permission that Wi-Fi needs
+     * - follows the activity and the visibility of the window
+     * - starts the timer and the first checks
+     */
+    private func start() {
+        location.delegate = self
+        location.requestWhenInUseAuthorization()
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(checkAccess), name: NSApplication.didBecomeActiveNotification, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(refreshDue), name: NSApplication.didChangeOcclusionStateNotification, object: nil)
+        let timer = Timer(timeInterval: timerInterval, target: self, selector: #selector(runDue), userInfo: nil, repeats: true)
+        timer.tolerance = timerInterval / 3
+        RunLoop.main.add(timer, forMode: .common)
+        if let title = UserDefaults.standard.string(forKey: "press"), let index = sections.firstIndex(where: { $0.name.en == title }) {
+            load(index, pressing: true)
+        }
+        if UserDefaults.standard.string(forKey: "snapshot") != nil {
+            refresh()
+        } else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.refreshDue() }
+        }
+    }
+
+    /**
+     * Checks the permissions again when the user returns to the window.
+     *
+     * - collects the incomplete sections again
+     * - collects every section when the full disk access appears
+     */
+    @objc private func checkAccess() {
+        refreshDue()
+        for (index, report) in reports where report.isIncomplete {
+            load(index)
+        }
+        guard !hasAccess, hasFullAccess() else {
+            return
+        }
+        hasAccess = true
+        refresh()
+    }
+
+    /**
+     * Changes the language of the window.
+     *
+     * - saves the language
+     * - drops the reports, because their texts are in the previous language
+     * - collects the sections that start by themselves
+     */
+    func choose(_ language: Language) {
+        guard language != self.language else {
+            return
+        }
+        Language.current = language
+        UserDefaults.standard.set(language.rawValue, forKey: "language")
+        self.language = language
+        guard !needsAgreement else {
+            return
+        }
+        reports = [:]
+        checked = [:]
+        stale = running
+        loading.formUnion(running)
+        refresh()
+    }
+
+    /** Opens the list of applications with full disk access in the settings. */
+    func openAccessSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_AllFiles") {
+            NSWorkspace.shared.open(url)
+            needsRestart = true
+        }
+    }
+
+    /** Starts a new copy of the app and quits this one. */
+    func restart() {
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.createsNewApplicationInstance = true
+        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration) { _, error in
+            if error == nil {
+                DispatchQueue.main.async { NSApp.terminate(nil) }
+            }
+        }
+    }
+
+    /** Collects every section that starts by itself. */
+    func refresh() {
+        for index in sections.indices where !sections[index].isManual {
+            load(index)
+        }
+    }
+
+    /**
+     * Collects the sections whose interval has passed.
+     *
+     * - stops when no part of the window is visible
+     * - skips the sections that a button starts
+     * - repeats a check only when the Mac is not busy
+     */
+    @objc private func refreshDue() {
+        guard NSApp.occlusionState.contains(.visible) else {
+            return
+        }
+        for index in sections.indices where !sections[index].isManual {
+            guard let date = checked[index] else {
+                load(index)
+                continue
+            }
+            if !isBusy, Date().timeIntervalSince(date) >= sections[index].interval {
+                load(index, isSilent: true)
+            }
+        }
+    }
+
+    /**
+     * Runs the work of the timer.
+     *
+     * - measures the load of the Mac
+     * - starts the cleaning when its rule allows it and the Mac is not busy
+     * - collects the sections whose interval has passed
+     */
+    @objc private func runDue() {
+        isBusy = meter.isBusy()
+        let isIdle = secondsWithoutInput() >= idleTime
+        if !isIdle {
+            isIdleCleaned = false
+        }
+        let isDue: Bool
+        switch schedule {
+        case .never: isDue = false
+        case .idle: isDue = isIdle && !isIdleCleaned
+        case .daily: isDue = !(cleaned.map { Calendar.current.isDateInToday($0.date) } ?? false)
+        }
+        if isDue, !isBusy {
+            isIdleCleaned = isIdle
+            startCleaning(isAutomatic: true)
+        }
+        refreshDue()
+    }
+
+    /**
+     * Deletes the cleanable files on the queue of the heavy sections and measures the disk again.
+     *
+     * - checks the load of the Mac once more before an automatic cleaning
+     * - stops the cleaning of the idle Mac when the user returns
+     */
+    func startCleaning(isAutomatic: Bool = false) {
+        guard !isCleaning else {
+            return
+        }
+        let needsIdle = isAutomatic && schedule == .idle
+        isCleaning = true
+        heavyQueue.async {
+            if isAutomatic {
+                let meter = LoadMeter()
+                Thread.sleep(forTimeInterval: 2)
+                guard !meter.isBusy(), !needsIdle || secondsWithoutInput() >= idleTime else {
+                    DispatchQueue.main.async { self.isCleaning = false }
+                    return
+                }
+            }
+            let size = clean { !needsIdle || secondsWithoutInput() >= idleTime }
+            DispatchQueue.main.async {
+                self.cleaned = (Date(), size)
+                UserDefaults.standard.set(Date(), forKey: "cleanedAt")
+                UserDefaults.standard.set(Int(size), forKey: "cleanedSize")
+                self.isCleaning = false
+                for index in sections.indices where index == 0 || sections[index].isCleanable {
+                    self.reload(index)
+                }
+                if self.closesAfterCleaning {
+                    NSApp.terminate(nil)
+                }
+            }
+        }
+    }
+
+    /**
+     * Excludes the items of a row from the cleaning, or returns them.
+     *
+     * - returns an item together with every key that protects it
+     * - saves the keys
+     * - collects the section and the cleanable files again
+     */
+    func toggleExclusion(_ row: Row, in index: Int) {
+        if row.isExcluded(in: excluded) {
+            row.keys.forEach { excluded.subtract(protectingKeys($0, in: excluded)) }
+        } else {
+            excluded.formUnion(row.keys)
+        }
+        UserDefaults.standard.set(excluded.sorted(), forKey: "excluded")
+        for section in sections.indices where section == index || sections[section].isCleanable {
+            reload(section)
+        }
+    }
+
+    /** Collects a section without a sign in the window, once more if its check is already running. */
+    private func reload(_ index: Int) {
+        if running.contains(index) {
+            stale.insert(index)
+        } else {
+            load(index, isSilent: true)
+        }
+    }
+
+    /** Changes the rule of the cleaning, after a question when it needs the work in the background. */
+    func choose(_ rule: Schedule) {
+        if rule == .never {
+            save(rule)
+            try? SMAppService.mainApp.unregister()
+        } else if schedule == .never {
+            question = .background(rule)
+        } else {
+            save(rule)
+        }
+    }
+
+    /**
+     * Turns on the work in the background.
+     *
+     * - saves the rule of the cleaning
+     * - adds the app to the login items
+     * - opens the login items in the settings when macOS waits for a permission there
+     */
+    func allowBackground(_ rule: Schedule) {
+        save(rule)
+        try? SMAppService.mainApp.register()
+        if SMAppService.mainApp.status != .enabled {
+            SMAppService.openSystemSettingsLoginItems()
+        }
+    }
+
+    private func save(_ rule: Schedule) {
+        schedule = rule
+        UserDefaults.standard.set(rule.rawValue, forKey: "schedule")
+    }
+
+    /** Returns the time of the oldest report among the sections that start by themselves, once all of them are collected. */
+    func checkTime(isDisk: Bool) -> Date? {
+        let indices = sections.indices.filter { !sections[$0].isManual && (sections[$0].purpose == .space) == isDisk }
+        let dates = indices.compactMap { checked[$0] }
+        return dates.count == indices.count ? dates.min() : nil
+    }
+
+    /**
+     * Collects one section on a background queue and publishes its report.
+     *
+     * - carries out the button of the report if it is pressed
+     * - shows the progress unless the check is silent
+     */
+    func load(_ index: Int, pressing: Bool = false, isSilent: Bool = false) {
+        guard running.insert(index).inserted else {
+            return
+        }
+        if !isSilent {
+            loading.insert(index)
+        }
+        let queue = sections[index].isHeavy ? heavyQueue : DispatchQueue.global(qos: .utility)
+        let language = self.language
+        queue.async {
+            var report = sections[index].collect()
+            let excludable = report.rows.filter { !$0.keys.isEmpty }
+            if !excludable.isEmpty, excludable.count == report.rows.count, excludable.allSatisfy({ $0.isExcluded(in: excludedKeys()) }) {
+                report.verdict = tr("Everything here is excluded.", "Усё тут у выключэннях.", "Всё здесь в исключениях.")
+            }
+            if pressing, let action = report.action {
+                DispatchQueue.main.async { self.acting.insert(index) }
+                action.run()
+                report = sections[index].collect()
+                if report.action != nil {
+                    report.verdict = action.failure
+                }
+            }
+            DispatchQueue.main.async {
+                if language == self.language {
+                    self.reports[index] = report
+                    self.checked[index] = Date()
+                }
+                self.running.remove(index)
+                self.loading.remove(index)
+                self.acting.remove(index)
+                if self.stale.remove(index) != nil, !sections[index].isManual || self.reports[index] != nil {
+                    self.load(index, isSilent: self.reports[index] != nil)
+                }
+                self.saveSnapshot()
+            }
+        }
+    }
+
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        if let index = sections.firstIndex(where: { $0.name.en == "Wi-Fi" }), reports[index] != nil {
+            load(index)
+        }
+    }
+
+    /** Saves the whole window as a picture to the path given at launch, with personal text hidden. */
+    private func saveSnapshot() {
+        guard running.isEmpty, let path = UserDefaults.standard.string(forKey: "snapshot") else {
+            return
+        }
+        MainActor.assumeIsolated {
+            let renderer = ImageRenderer(content: VStack(spacing: 0) {
+                WindowHeader(model: self)
+                Content(model: self, hidesPersonal: true)
+                WindowFooter(model: self)
+            }
+            .frame(width: 720).background(Palette.background).environment(\.colorScheme, .dark))
+            renderer.scale = 1
+            renderer.scale = min(2, pictureHeight / CGFloat(renderer.cgImage?.height ?? 1))
+            if let image = renderer.cgImage {
+                let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
+                try? data?.write(to: URL(fileURLWithPath: path))
+            }
+        }
+    }
+}
+
+/** Keeps the app running for the automatic cleaning. */
+final class Delegate: NSObject, NSApplicationDelegate {
+    /** Hides the window when macOS starts the app at login. */
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        let event = NSAppleEventManager.shared().currentAppleEvent
+        if event?.eventID == kAEOpenApplication, event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem {
+            NSApp.hide(nil)
+        }
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ application: NSApplication) -> Bool {
+        !Model.isCleaningNow && Schedule(rawValue: UserDefaults.standard.string(forKey: "schedule") ?? "") ?? .never == .never
+    }
+}
+
+@main
+struct LadApp: App {
+    @NSApplicationDelegateAdaptor(Delegate.self) private var delegate
+    @StateObject private var model = Model()
+
+    var body: some Scene {
+        Window("\(appName)", id: "main") {
+            VStack(spacing: 0) {
+                WindowHeader(model: model)
+                ScrollView {
+                    VStack(spacing: 0) {
+                        Content(model: model)
+                        WindowFooter(model: model)
+                    }
+                }
+            }
+            .ignoresSafeArea(.container, edges: .top)
+            .background(Palette.background)
+            .background(WindowButtons())
+            .preferredColorScheme(.dark)
+            .frame(minWidth: 560, minHeight: 480)
+            .modifier(Questions(model: model))
+            .sheet(isPresented: .constant(model.needsAgreement)) {
+                AgreementView(model: model).frame(width: 512, height: 448).preferredColorScheme(.dark).interactiveDismissDisabled()
+            }
+        }
+        .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 720, height: 860)
+        .commands {
+            CommandGroup(after: .toolbar) {
+                Button(tr("Refresh", "Абнавіць", "Обновить")) {
+                    model.refresh()
+                }
+                .disabled(model.needsAgreement)
+                .keyboardShortcut("r", modifiers: isDevelopment ? [.command, .control] : .command)
+            }
+        }
+    }
+}

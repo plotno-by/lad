@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleDevelopmentRegion</key><string>en</string>
+<key>CFBundleLocalizations</key><array><string>en</string><string>be</string><string>ru</string></array>
+<key>CFBundleName</key><string>Lad</string>
+<key>CFBundleDisplayName</key><string>Lad</string>
+<key>CFBundleIdentifier</key><string>by.plotno.lad</string>
+<key>CFBundleExecutable</key><string>Lad</string>
+<key>CFBundleIconFile</key><string>icon</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>0.1.0</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
+<key>LSMinimumSystemVersion</key><string>14.0</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>ATSApplicationFontsPath</key><string>.</string>
+<key>NSLocationWhenInUseUsageDescription</key><string>macOS gives the name of the Wi-Fi network only with this permission. Lad does not read the location itself.</string>
+<key>NSLocalNetworkUsageDescription</key><string>Lad measures how fast the router answers.</string>
+<key>NSDownloadsFolderUsageDescription</key><string>Lad shows which files have been in Downloads for a long time. It deletes nothing there.</string>
+<key>NSAppleEventsUsageDescription</key><string>Lad reads the list of open tabs and of the apps that start with the Mac. It changes nothing.</string>
+</dict></plist>

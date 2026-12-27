@@ -1,0 +1,4 @@
+NSLocationWhenInUseUsageDescription = "macOS отдаёт имя сети Wi-Fi только с этим разрешением. Само местоположение Lad не читает.";
+NSLocalNetworkUsageDescription = "Lad измерит, как быстро отвечает роутер.";
+NSDownloadsFolderUsageDescription = "Lad покажет, какие файлы давно лежат в «Загрузках». Из «Загрузок» он ничего не удаляет.";
+NSAppleEventsUsageDescription = "Lad прочитает список открытых вкладок и программ, которые запускаются вместе с Mac. Он ничего не меняет.";

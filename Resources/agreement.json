@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "date": "2026-12-27",
+  "sections": [
+    {
+      "title": {
+        "en": "The app",
+        "be": "Праграма",
+        "ru": "Программа"
+      },
+      "text": {
+        "en": "Lad is free and is in beta, so it may contain errors. The source code is open under the PolyForm Strict 1.0.0 license with additional permissions.",
+        "be": "Lad бясплатны і знаходзіцца ў бэта-версіі, таму ў ім могуць быць памылкі. Зыходны код адкрыты паводле ліцэнзіі PolyForm Strict 1.0.0 з дадатковымі дазволамі.",
+        "ru": "Lad бесплатен и находится в бета-версии, поэтому в нём могут быть ошибки. Исходный код открыт по лицензии PolyForm Strict 1.0.0 с дополнительными разрешениями."
+      }
+    },
+    {
+      "title": {
+        "en": "What Lad deletes",
+        "be": "Што Lad выдаляе",
+        "ru": "Что Lad удаляет"
+      },
+      "text": {
+        "en": "The cleaning deletes files forever, not to the Trash. It deletes app caches, old builds of projects, package caches, temporary Xcode files and app logs. Lad cannot restore them.\n“Clean now” shows what will be deleted and asks you first. The automatic cleaning deletes without asking. It is off until you turn it on.\nExclude everything that you want to keep, and have a backup of important files.",
+        "be": "Ачыстка выдаляе файлы назаўсёды, а не ў Сметніцу. Яна выдаляе кэш праграм, старыя зборкі праектаў, кэш пакетаў, часовыя файлы Xcode і журналы праграм. Аднавіць іх Lad не можа.\n«Ачысціць зараз» паказвае, што выдаліцца, і спачатку пытаецца. Аўтаачыстка выдаляе без пытанняў. Яна выключана, пакуль вы яе не ўключыце.\nДадайце ў выключэнні ўсё, што хочаце пакінуць, і майце рэзервовую копію важных файлаў.",
+        "ru": "Очистка удаляет файлы навсегда, а не в Корзину. Она удаляет кэш программ, старые сборки проектов, кэш пакетов, временные файлы Xcode и журналы программ. Восстановить их Lad не может.\n«Очистить сейчас» показывает, что удалится, и сначала спрашивает. Автоочистка удаляет без вопросов. Она выключена, пока вы её не включите.\nДобавьте в исключения всё, что хотите оставить, и имейте резервную копию важных файлов."
+      }
+    },
+    {
+      "title": {
+        "en": "Work in the background",
+        "be": "Праца ў фоне",
+        "ru": "Работа в фоне"
+      },
+      "text": {
+        "en": "If you turn on the automatic cleaning, Lad starts with the Mac and works with its window closed. To stop this, choose “Never”.",
+        "be": "Калі вы ўключыце аўтаачыстку, Lad будзе запускацца разам з Mac і працаваць з закрытым акном. Каб спыніць гэта, выберыце «Ніколі».",
+        "ru": "Если вы включите автоочистку, Lad будет запускаться вместе с Mac и работать с закрытым окном. Чтобы прекратить это, выберите «Никогда»."
+      }
+    },
+    {
+      "title": {
+        "en": "Your data",
+        "be": "Вашы даныя",
+        "ru": "Ваши данные"
+      },
+      "text": {
+        "en": "Lad reads the lists of files, apps, processes, browser tabs and extensions on this Mac and sends them nowhere. There is no account, no ads and no analytics.\nTo find your external IP address, Lad contacts Cloudflare. To check the response time, it contacts Google, Apple and Wikipedia. When you start the speed check, it exchanges test data with the servers of Apple. These services see your IP address.",
+        "be": "Lad чытае спісы файлаў, праграм, працэсаў, укладак і пашырэнняў браўзераў на гэтым Mac і нікуды іх не адпраўляе. Акаўнта, рэкламы і аналітыкі няма.\nКаб даведацца знешні IP-адрас, Lad звяртаецца да Cloudflare. Каб праверыць час водгуку, звяртаецца да Google, Apple і Wikipedia. Калі вы запускаеце праверку хуткасці, абменьваецца тэставымі данымі з серверамі Apple. Гэтыя сэрвісы бачаць ваш IP-адрас.",
+        "ru": "Lad читает списки файлов, программ, процессов, вкладок и расширений браузеров на этом Mac и никуда их не отправляет. Аккаунта, рекламы и аналитики нет.\nЧтобы узнать внешний IP-адрес, Lad обращается к Cloudflare. Чтобы проверить время отклика, обращается к Google, Apple и Wikipedia. Когда вы запускаете проверку скорости, обменивается тестовыми данными с серверами Apple. Эти сервисы видят ваш IP-адрес."
+      }
+    },
+    {
+      "title": {
+        "en": "No warranty",
+        "be": "Без гарантый",
+        "ru": "Без гарантий"
+      },
+      "text": {
+        "en": "Lad is provided “as is”. Its advice may be wrong, and it does not replace an antivirus. You decide what to delete. To the extent that the law allows, we are not liable for lost data and other losses from the use of Lad.",
+        "be": "Lad прадастаўляецца «як ёсць». Яго парады могуць быць памылковымі, і антывірус ён не замяняе. Што выдаляць, вырашаеце вы. У межах, дазволеных законам, мы не адказваем за страту даных і іншыя страты ад выкарыстання Lad.",
+        "ru": "Lad предоставляется «как есть». Его советы могут быть ошибочными, и антивирус он не заменяет. Что удалять, решаете вы. В пределах, разрешённых законом, мы не отвечаем за потерю данных и другие убытки от использования Lad."
+      }
+    },
+    {
+      "title": {
+        "en": "Changes and contacts",
+        "be": "Змены і кантакты",
+        "ru": "Изменения и контакты"
+      },
+      "text": {
+        "en": "When the agreement changes, Lad shows what has changed and does not work until you agree to the new version. Write to us at github.com/plotno-by/lad/issues. Everyone can see the messages there, so do not include personal data.",
+        "be": "Калі пагадненне зменіцца, Lad пакажа, што змянілася, і не будзе працаваць, пакуль вы не згодныя з новай версіяй. Пішыце нам на github.com/plotno-by/lad/issues. Звароты там бачныя ўсім, таму не ўстаўляйце асабістыя даныя.",
+        "ru": "Когда соглашение изменится, Lad покажет, что поменялось, и не будет работать, пока вы не согласитесь с новой версией. Пишите нам на github.com/plotno-by/lad/issues. Обращения там видны всем, поэтому не вставляйте личные данные."
+      }
+    }
+  ],
+  "changes": []
+}
