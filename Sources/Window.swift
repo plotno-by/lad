@@ -474,7 +474,12 @@ struct Hover<Content: View>: View {
 struct ControlStyle: ButtonStyle {
     var isMain = false
     var isQuiet = false
+    /** Draws a quiet button in the color of the text. */
+    var isBright = false
     var isDanger = false
+
+    /** Space between the edge of the button and its text. */
+    static let inset: CGFloat = 13
 
     /** Tells that the button is filled with a color. */
     private var isFilled: Bool {
@@ -485,8 +490,8 @@ struct ControlStyle: ButtonStyle {
         Hover { isHovered in
             configuration.label
                 .typography(14, isQuiet ? .medium : .semibold).lineLimit(1).fixedSize()
-                .foregroundStyle(isFilled ? Palette.background : isQuiet && !isHovered ? Palette.muted : Palette.text)
-                .padding(.horizontal, 13)
+                .foregroundStyle(isFilled ? Palette.background : isQuiet && !isBright && !isHovered ? Palette.muted : Palette.text)
+                .padding(.horizontal, Self.inset)
                 .frame(height: 36)
                 .background(isFilled ? (isDanger ? Palette.warning : Palette.text).opacity(isHovered ? 0.8 : 1) : !isQuiet ? Palette.card : isHovered ? Palette.hover : Color.clear, in: RoundedRectangle(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(isFilled || isQuiet ? Color.clear : Palette.control))
@@ -810,6 +815,11 @@ struct SectionView: View {
             if !isWaiting, let label = report?.action?.label ?? kind.buttonPhrase?.text {
                 Button(label, action: press).buttonStyle(ControlStyle())
             }
+            if kind.settings != nil, !rows.isEmpty {
+                Button(tr("Open Settings", "Адкрыць налады", "Открыть Настройки"), action: openSettings)
+                    .buttonStyle(ControlStyle(isQuiet: true, isBright: true))
+                    .padding(.trailing, -ControlStyle.inset)
+            }
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 8)
@@ -864,11 +874,6 @@ struct SectionView: View {
             }
             if let notice = report?.notice {
                 Text(notice).typography(14).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
-            }
-            if kind.settings != nil, !rows.isEmpty {
-                Button(tr("Open Settings", "Адкрыць налады", "Открыть Настройки"), action: openSettings).buttonStyle(ControlStyle())
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                    .padding(.top, 4)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
