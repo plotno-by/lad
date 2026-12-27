@@ -18,6 +18,9 @@ enum Palette {
     static let muted = pair(0x525252, 0xA1A1A1)
     static let control = pair(0x737373, 0x737373)
     static let hover = pair(0x0A0A0A, 0x262626, 0.05, 0.6)
+    static let accent = pair(0x9810FA, 0x9810FA)
+    static let accentHover = pair(0x8200DB, 0x8200DB)
+    static let accentText = pair(0xFFFFFF, 0xFFFFFF)
     static let tint = pair(0xE5E5E5, 0x404040)
     static let tintHover = pair(0xD4D4D4, 0x525252)
     static let selected = pair(0x0A0A0A, 0x262626, 0.05, 1)
@@ -479,6 +482,8 @@ struct ControlStyle: ButtonStyle {
     /** Draws a light fill without a border, for a button in a heading. */
     var isTinted = false
     var isDanger = false
+    /** Draws the main action of the window in a bright color. */
+    var isAccent = false
 
     /** Tells that the button is filled with a color. */
     private var isFilled: Bool {
@@ -489,11 +494,11 @@ struct ControlStyle: ButtonStyle {
         Hover { isHovered in
             configuration.label
                 .typography(14, isQuiet ? .medium : .semibold).lineLimit(1).fixedSize()
-                .foregroundStyle(isFilled ? Palette.background : isQuiet && !isHovered ? Palette.muted : Palette.text)
+                .foregroundStyle(isAccent ? Palette.accentText : isFilled ? Palette.background : isQuiet && !isHovered ? Palette.muted : Palette.text)
                 .padding(.horizontal, 13)
                 .frame(height: 36)
-                .background(isFilled ? (isDanger ? Palette.warning : Palette.text).opacity(isHovered ? 0.8 : 1) : isTinted ? (isHovered ? Palette.tintHover : Palette.tint) : !isQuiet ? Palette.card : isHovered ? Palette.hover : Color.clear, in: RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(isFilled || isQuiet || isTinted ? Color.clear : Palette.control))
+                .background(isAccent ? (isHovered ? Palette.accentHover : Palette.accent) : isFilled ? (isDanger ? Palette.warning : Palette.text).opacity(isHovered ? 0.8 : 1) : isTinted ? (isHovered ? Palette.tintHover : Palette.tint) : !isQuiet ? Palette.card : isHovered ? Palette.hover : Color.clear, in: RoundedRectangle(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(isAccent || isFilled || isQuiet || isTinted ? Color.clear : Palette.control))
                 .opacity(configuration.isPressed ? 0.7 : 1)
                 .contentShape(Rectangle())
         }
@@ -1007,7 +1012,7 @@ struct Content: View {
             Text(model.needsRestart ? tr("Turn on \(appName) in the list and press “Restart”", "Уключыце \(appName) у спісе і націсніце «Перазапусціць»", "Включите \(appName) в списке и нажмите «Перезапустить»") : tr("A full check needs full disk access", "Для поўнай праверкі патрэбны поўны доступ да дыска", "Для полной проверки нужен полный доступ к диску"))
                 .typography(14).fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Button(tr("Request access", "Запытаць доступ", "Запросить доступ"), action: model.openAccessSettings).buttonStyle(ControlStyle(isMain: !model.needsRestart))
+            Button(tr("Request access", "Запытаць доступ", "Запросить доступ"), action: model.openAccessSettings).buttonStyle(ControlStyle(isAccent: !model.needsRestart))
             if model.needsRestart {
                 Button(tr("Restart", "Перазапусціць", "Перезапустить"), action: model.restart).buttonStyle(ControlStyle(isMain: true))
             }
