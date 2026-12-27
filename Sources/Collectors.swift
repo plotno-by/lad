@@ -160,7 +160,7 @@ func formatDuration(_ minutes: Int) -> String {
  *
  * - lists the profiles with their states
  * - tells whether the internet goes through a VPN
- * - adds a tip when there are several profiles
+ * - adds a tip when the internet goes past the VPN or there are several profiles
  */
 func collectVpn() -> Report {
     var report = Report()
@@ -182,7 +182,8 @@ func collectVpn() -> Report {
         report.isVerdictInRows = connected
     } else if connected {
         report.verdict = tr("On, your address may be visible", "Уключаны, ваш адрас можа быць бачны", "Включён, ваш адрес может быть виден")
-        report.advice = tr("For a work VPN this is normal.", "Для працоўнага VPN гэта нармальна.", "Для рабочего VPN это нормально.")
+        report.isVerdictInRows = true
+        report.tip = tr("Your address may be visible. For a work VPN this is normal.", "Ваш адрас можа быць бачны. Для працоўнага VPN гэта нармальна.", "Ваш адрес может быть виден. Для рабочего VPN это нормально.")
         report.state = .advising
     } else {
         report.verdict = tr("Off", "Выключаны", "Выключен")

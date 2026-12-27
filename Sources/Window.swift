@@ -762,17 +762,25 @@ struct SectionView: View {
         isWaiting || report?.state == .unchecked || report?.state == .closed || (kind.purpose == .space && rows.isEmpty)
     }
 
+    /** Tells that the open section shows its state in the rows. */
+    private var isStateInRows: Bool {
+        isShowingAll && report?.isVerdictInRows == true
+    }
+
     private var state: String {
         if isWaiting {
             return isActing ? tr("Starting, this may take a couple of minutes…", "Запускаю, гэта можа заняць пару хвілін…", "Запускаю, это может занять пару минут…") : tr("Checking…", "Правяраю…", "Проверяю…")
         }
-        return isShowingAll && report?.isVerdictInRows == true ? "" : report?.verdict ?? ""
+        return isStateInRows ? "" : report?.verdict ?? ""
     }
 
     /** Mark of the state, nil when the state only informs. */
     private var mark: Mark? {
         if isLoading {
             return Mark(symbol: "")
+        }
+        if isStateInRows {
+            return nil
         }
         if isBad {
             return .problem
