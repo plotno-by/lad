@@ -727,11 +727,10 @@ struct SectionView: View {
     private func line(_ row: Row, parent: Row? = nil) -> some View {
         let isInherited = parent?.isExcluded(in: excluded) ?? false
         let isExcluded = isInherited || row.isExcluded(in: excluded)
-        let isTail = row.detail.isEmpty && row.value.isEmpty
         let isHidden = hidesPersonal && row.personal
         return HStack(alignment: .firstTextBaseline, spacing: 16) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(row.title).typography(isTail ? 12 : 14).foregroundStyle(isTail || isExcluded ? Palette.muted : Palette.text)
+                Text(row.title).typography(14).foregroundStyle(isExcluded ? Palette.muted : Palette.text)
                     .lineLimit(1).truncationMode(.middle)
                     .blur(radius: isHidden && !row.detail.isEmpty ? 4 : 0)
                 if isExcluded {

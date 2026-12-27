@@ -99,7 +99,7 @@ func collectMac() -> Report {
     if let hardware = (json?["SPHardwareDataType"] as? [[String: Any]])?.first {
         report.rows.append(Row(title: tr("Model", "Мадэль", "Модель"), value: hardware["machine_name"] as? String ?? "Mac"))
         report.rows.append(Row(title: tr("Chip", "Чып", "Чип"), value: hardware["chip_type"] as? String ?? ""))
-        report.rows.append(Row(title: tr("Memory", "Аператыўная памяць", "Оперативная память"), detail: tr("For open apps", "Для адкрытых праграм", "Для открытых программ"), value: formatBytes(Int64(ProcessInfo.processInfo.physicalMemory), .memory)))
+        report.rows.append(Row(title: tr("Memory", "Аператыўная памяць", "Оперативная память"), value: formatBytes(Int64(ProcessInfo.processInfo.physicalMemory), .memory)))
     }
     let version = ProcessInfo.processInfo.operatingSystemVersion
     report.rows.append(
@@ -240,15 +240,15 @@ func collectWifi() -> Report {
     }
     report.rows.append(
         Row(title: tr("Signal", "Сігнал", "Сигнал"), value: signal > -60 ? tr("good", "добры", "хороший") : signal > -75 ? tr("fair", "сярэдні", "средний") : tr("weak", "слабы", "слабый"), warning: report.isBad))
-    let bands: [CWChannelBand: (String, String)] = [
-        .band2GHz: (tr("2.4 GHz", "2,4 ГГц", "2,4 ГГц"), tr("reaches farther but slower", "ловіць далей, але павольней", "ловит дальше, но медленнее")), .band5GHz: (tr("5 GHz", "5 ГГц", "5 ГГц"), tr("fast but only near the router", "хуткі, але толькі недалёка ад роўтара", "быстрый, но только недалеко от роутера")),
-        .band6GHz: (tr("6 GHz", "6 ГГц", "6 ГГц"), tr("the fastest but only next to the router", "самы хуткі, але толькі побач з роўтарам", "самый быстрый, но только рядом с роутером")),
+    let bands: [CWChannelBand: String] = [
+        .band2GHz: tr("2.4 GHz", "2,4 ГГц", "2,4 ГГц"), .band5GHz: tr("5 GHz", "5 ГГц", "5 ГГц"),
+        .band6GHz: tr("6 GHz", "6 ГГц", "6 ГГц"),
     ]
     if let band = bands[channel.channelBand] {
-        report.rows.append(Row(title: tr("Wi-Fi band", "Дыяпазон Wi-Fi", "Диапазон Wi-Fi"), detail: band.1, value: band.0))
+        report.rows.append(Row(title: tr("Wi-Fi band", "Дыяпазон Wi-Fi", "Диапазон Wi-Fi"), value: band))
     }
     report.rows.append(
-        Row(title: tr("Wi-Fi speed", "Хуткасць Wi-Fi", "Скорость Wi-Fi"), detail: tr("Between the Mac and the router", "Паміж Mac і роўтарам", "Между Mac и роутером"), value: tr("\(Int(wifi.transmitRate())) Mbps", "\(Int(wifi.transmitRate())) Мбіт/с", "\(Int(wifi.transmitRate())) Мбит/с")))
+        Row(title: tr("Wi-Fi speed", "Хуткасць Wi-Fi", "Скорость Wi-Fi"), value: tr("\(Int(wifi.transmitRate())) Mbps", "\(Int(wifi.transmitRate())) Мбіт/с", "\(Int(wifi.transmitRate())) Мбит/с")))
     return report
 }
 
@@ -273,12 +273,11 @@ func collectCleanable() -> Report {
             Row(title: path.hasPrefix(home + "/Library/") ? (path as NSString).lastPathComponent : shortPath(path), value: formatSize(sizes[path] ?? 0), size: sizes[path] ?? 0, keys: [path])
         }.sorted { $0.size! > $1.size! }
         let size = sizes.values.reduce(0, +)
-        return size > 0 ? Row(title: kind.title, detail: kind.detail, value: formatSize(size), size: size, keys: [kind.key], children: children) : nil
+        return size > 0 ? Row(title: kind.title, value: formatSize(size), size: size, keys: [kind.key], children: children) : nil
     }.sorted { $0.size! > $1.size! }
     let total = report.rows.map { cleanableSize($0, excluding: excluded) }.reduce(0, +)
     report.size = total
     report.verdict = total == 0 ? tr("Nothing to clean.", "Ачышчаць няма чаго.", "Чистить нечего.") : tr("You can free up to \(formatSize(total)).", "Можна вызваліць да \(formatSize(total)).", "Можно освободить до \(formatSize(total)).")
-    report.notice = tr("Caches of open apps are not included.", "Кэш адкрытых праграм не ўлічаны.", "Кэш открытых программ не учтён.")
     return report
 }
 
@@ -354,15 +353,14 @@ func collectLargeFiles() -> Report {
     let excluded = excludedKeys()
     let counted = files.filter { protectingKeys($0.path, in: excluded).isEmpty }
     report.verdict = counted.isEmpty
-        ? tr("There are no very large files.", "Вельмі вялікіх файлаў няма.", "Очень больших файлов нет.")
-        : tr("\(plural(counted.count, "file takes", "files take")) \(formatSize(counted.map(\.size).reduce(0, +))). Delete only your own and leave the Library folder alone.", "\(count(counted.count, "файл займае", "файлы займаюць", "файлаў займаюць")) \(formatSize(counted.map(\.size).reduce(0, +))). Выдаляйце толькі свае, папку Library не чапайце.", "\(count(counted.count, "файл занимает", "файла занимают", "файлов занимают")) \(formatSize(counted.map(\.size).reduce(0, +))). Удаляйте только свои, папку Library не трогайте.")
+        ? tr("There are no files over \(formatSize(largeFileSize)).", "Файлаў большых за \(formatSize(largeFileSize)) няма.", "Файлов больше \(formatSize(largeFileSize)) нет.")
+        : tr("\(plural(counted.count, "file", "files")) over \(formatSize(largeFileSize)) \(counted.count == 1 ? "takes" : "take") \(formatSize(counted.map(\.size).reduce(0, +))). Delete only your own and leave the Library folder alone.", "\(count(counted.count, "файл большы за \(formatSize(largeFileSize)) займае", "файлы большыя за \(formatSize(largeFileSize)) займаюць", "файлаў большых за \(formatSize(largeFileSize)) займаюць")) \(formatSize(counted.map(\.size).reduce(0, +))). Выдаляйце толькі свае, папку Library не чапайце.", "\(count(counted.count, "файл больше \(formatSize(largeFileSize)) занимает", "файла больше \(formatSize(largeFileSize)) занимают", "файлов больше \(formatSize(largeFileSize)) занимают")) \(formatSize(counted.map(\.size).reduce(0, +))). Удаляйте только свои, папку Library не трогайте.")
     report.rows = files.map {
         Row(
             title: ($0.path as NSString).lastPathComponent,
             detail: shortPath(($0.path as NSString).deletingLastPathComponent), value: formatSize($0.size), size: $0.size, keys: [$0.path])
     }
     report.size = counted.map(\.size).reduce(0, +)
-    report.notice = tr("Only files over \(formatSize(largeFileSize)) are shown. Hidden folders are not checked.", "Паказаны толькі файлы большыя за \(formatSize(largeFileSize)). Схаваныя папкі не правяраюцца.", "Показаны только файлы больше \(formatSize(largeFileSize)). Скрытые папки не проверяются.")
     return report
 }
 

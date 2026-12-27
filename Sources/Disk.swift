@@ -59,7 +59,7 @@ func collectSnapshots() -> Report {
         .filter { $0.hasPrefix("com.apple.") }
     report.verdict = names.isEmpty
         ? tr("There are no local snapshots.", "Лакальных здымкаў няма.", "Локальных снимков нет.")
-        : tr("macOS keeps \(plural(names.count, "local snapshot", "local snapshots")) of the disk: temporary copies that it usually deletes itself.", "macOS захоўвае \(count(names.count, "лакальны здымак", "лакальныя здымкі", "лакальных здымкаў")) дыска: часовыя копіі, звычайна яна выдаляе іх сама.", "macOS хранит \(count(names.count, "локальный снимок", "локальных снимка", "локальных снимков")) диска: временные копии, обычно она удаляет их сама.")
+        : tr("macOS keeps \(plural(names.count, "local snapshot", "local snapshots")) of the disk. It usually deletes them itself.", "macOS захоўвае \(count(names.count, "лакальны здымак", "лакальныя здымкі", "лакальных здымкаў")) дыска. Звычайна яна выдаляе іх сама.", "macOS хранит \(count(names.count, "локальный снимок", "локальных снимка", "локальных снимков")) диска. Обычно она удаляет их сама.")
     report.rows = names.map {
         Row(title: $0.contains("TimeMachine") ? tr("Time Machine snapshot", "Здымак Time Machine", "Снимок Time Machine") : tr("Snapshot before a macOS update", "Здымак перад абнаўленнем macOS", "Снимок перед обновлением macOS"), detail: snapshotDate(String($0)), keys: ["snapshot:" + $0])
     }
@@ -421,7 +421,7 @@ func collectDuplicates() -> Report {
     let waste = counted.map { $0.size * ($0.paths.count - 1) }.reduce(0, +)
     report.verdict = closed.count == folders.count
         ? tr("Could not check: no access to the folders.", "Праверыць не ўдалося: няма доступу да папак.", "Проверить не удалось: нет доступа к папкам.")
-        : counted.isEmpty ? tr("No duplicate files.", "Аднолькавых файлаў не знайшлі.", "Одинаковых файлов не нашли.") : tr("Keep one of each to free up to \(formatSize(Int64(waste))). Before you delete a copy, make sure you do not need it.", "Калі пакінуць па адным, вызваліцца да \(formatSize(Int64(waste))). Перад выдаленнем праверце, што копія не патрэбная.", "Если оставить по одному, освободится до \(formatSize(Int64(waste))). Перед удалением проверьте, что копия не нужна.")
+        : counted.isEmpty ? tr("No duplicate files over \(formatSize(Int64(duplicateFileSize))).", "Аднолькавых файлаў большых за \(formatSize(Int64(duplicateFileSize))) не знайшлі.", "Одинаковых файлов больше \(formatSize(Int64(duplicateFileSize))) не нашли.") : tr("Keep one of each to free up to \(formatSize(Int64(waste))). Before you delete a copy, make sure you do not need it.", "Калі пакінуць па адным, вызваліцца да \(formatSize(Int64(waste))). Перад выдаленнем праверце, што копія не патрэбная.", "Если оставить по одному, освободится до \(formatSize(Int64(waste))). Перед удалением проверьте, что копия не нужна.")
     report.size = Int64(waste)
     report.state = closed.count == folders.count ? .closed : nil
     report.rows = groups.map { group in
@@ -430,9 +430,8 @@ func collectDuplicates() -> Report {
             detail: tr("\(plural(group.paths.count, "copy", "copies")): ", "\(count(group.paths.count, "копія", "копіі", "копій")): ", "\(count(group.paths.count, "копия", "копии", "копий")): ") + group.paths.map { shortPath(($0 as NSString).deletingLastPathComponent) }.joined(separator: ", "),
             value: formatSize(Int64(group.size * (group.paths.count - 1))), personal: true, size: Int64(group.size * (group.paths.count - 1)), keys: group.paths)
     }
-    report.notice = tr("Only files over \(formatSize(Int64(duplicateFileSize))) are compared.", "Параўноўваюцца толькі файлы большыя за \(formatSize(Int64(duplicateFileSize))).", "Сравниваются только файлы больше \(formatSize(Int64(duplicateFileSize))).")
     if !closed.isEmpty {
-        report.notice! += tr("\nNo access to the folders: ", "\nНяма доступу да папак: ", "\nНет доступа к папкам: ") + closed.map { FileManager.default.displayName(atPath: $0) }.joined(separator: ", ") + "."
+        report.notice = tr("No access to the folders: ", "Няма доступу да папак: ", "Нет доступа к папкам: ") + closed.map { FileManager.default.displayName(atPath: $0) }.joined(separator: ", ") + "."
     }
     return report
 }

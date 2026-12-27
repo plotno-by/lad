@@ -41,7 +41,7 @@ func collectMemory() -> Report {
     sysctlbyname("vm.swapusage", &swap, &size, nil, 0)
     report.rows.append(
         Row(
-            title: tr("Swap file", "Файл падпампоўкі", "Файл подкачки"), detail: tr("Memory that did not fit and is kept on the disk. The larger it is, the slower the Mac", "Тое, што не змясцілася ў памяць. Чым ён большы, тым павольней Mac", "То, что не поместилось в память. Чем он больше, тем медленнее Mac"),
+            title: tr("Swap file", "Файл падпампоўкі", "Файл подкачки"),
             value: formatMemory(Int64(swap.xsu_used)), warning: Int64(swap.xsu_used) > total / 4))
     let pressure = kernelValue("kern.memorystatus_vm_pressure_level")
     report.isBad = pressure >= 2
@@ -142,7 +142,7 @@ func collectStartup() -> Report {
     }
     if let items, items.status == 0 {
         let names = items.output.components(separatedBy: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-        report.rows += names.filter { !$0.isEmpty }.sorted().map { Row(title: $0, detail: tr("opens with the Mac", "адкрываецца разам з Mac", "открывается вместе с Mac")) }
+        report.rows += names.filter { !$0.isEmpty }.sorted().map { Row(title: $0) }
     } else if items != nil {
         report.notice = tr("Part of the list is hidden. Turn on System Events for \(appName) in the settings: \(SettingsPage.automation.path).\n", "Частка спіса схаваная. Уключыце System Events для \(appName) у наладах: \(SettingsPage.automation.path).\n", "Часть списка скрыта. Включите System Events для \(appName) в Настройках: \(SettingsPage.automation.path).\n")
     }

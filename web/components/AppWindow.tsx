@@ -153,14 +153,9 @@ export function AppWindow({ locale, label }: AppWindowProps) {
               size={texts.cleanableSize}
             />
             <div className="flex flex-col gap-3 px-4 pt-1 pb-4 sm:pr-5 sm:pl-12">
-              {texts.files.map(({ name, detail, size, share }) => (
+              {texts.files.map(({ name, size, share }) => (
                 <div key={name} className="flex items-start gap-4">
-                  <div className="flex-1">
-                    <p>{name}</p>
-                    <p className="hidden text-xs text-muted sm:block">
-                      {detail}
-                    </p>
-                  </div>
+                  <p className="flex-1">{name}</p>
                   <span className="mt-2 h-1 w-16 shrink-0 overflow-hidden rounded-full bg-neutral-800">
                     <span
                       className={`block h-full rounded-full bg-lime-400 ${share}`}

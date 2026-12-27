@@ -33,7 +33,7 @@ struct SectionKind {
     var isHeavy = false
     /** Label of the button that starts the section, when it does not start by itself. */
     var buttonPhrase: Phrase?
-    /** Tells what the button gives before the first start. */
+    /** Text shown before the first start. */
     var introPhrase: Phrase?
     /** Shows every row at all times. */
     var isFixed = false
@@ -82,19 +82,19 @@ let sections = [
     SectionKind(name: Phrase("Network configuration", "Канфігурацыя сеткі", "Конфигурация сети"), purpose: .advice, collect: collectNetwork, isFixed: true),
     SectionKind(name: Phrase("Wi-Fi", "Wi-Fi", "Wi-Fi"), purpose: .health, collect: collectWifi),
     SectionKind(name: Phrase("Response time (ping)", "Час водгуку (пінг)", "Время отклика (пинг)"), purpose: .health, collect: collectResponse),
-    SectionKind(name: Phrase("Internet speed", "Хуткасць інтэрнэту", "Скорость интернета"), purpose: .health, collect: collectSpeed, buttonPhrase: Phrase("Check", "Праверыць", "Проверить"), introPhrase: Phrase("Find out whether your internet is fast enough for movies and video calls. The check may use several hundred megabytes.", "Даведайцеся, ці хопіць інтэрнэту для фільмаў і відэазванкоў. На праверку можа пайсці некалькі сотняў мегабайтаў.", "Узнайте, хватит ли интернета для фильмов и видеозвонков. На проверку может уйти несколько сотен мегабайт.")),
+    SectionKind(name: Phrase("Internet speed", "Хуткасць інтэрнэту", "Скорость интернета"), purpose: .health, collect: collectSpeed, buttonPhrase: Phrase("Check", "Праверыць", "Проверить"), introPhrase: Phrase("The check may use several hundred megabytes.", "На праверку можа пайсці некалькі сотняў мегабайтаў.", "На проверку может уйти несколько сотен мегабайт.")),
     SectionKind(name: cleanablePhrase, purpose: .space, collect: collectCleanable, headingPhrase: Phrase("What fills the disk", "Што займае дыск", "Что забивает диск"), isHeavy: true),
     SectionKind(name: Phrase("Old files in Downloads", "Даўно ляжыць у «Загрузках»", "Давно лежит в «Загрузках»"), purpose: .space, collect: collectDownloads),
     SectionKind(name: Phrase("Large files", "Вялікія файлы", "Большие файлы"), purpose: .space, collect: collectLargeFiles),
     SectionKind(name: Phrase("Old Docker images", "Старыя вобразы Docker", "Старые образы Docker"), purpose: .space, collect: collectDocker),
     SectionKind(name: Phrase("Apps you can remove", "Праграмы, якія можна выдаліць", "Программы, которые можно удалить"), purpose: .space, collect: collectApplications, isHeavy: true),
     SectionKind(name: Phrase("Leftovers of removed apps", "Рэшткі выдаленых праграм", "Остатки удалённых программ"), purpose: .space, collect: collectLeftovers, isHeavy: true),
-    SectionKind(name: Phrase("Extra files in old projects", "Лішняе ў старых праектах", "Лишнее в старых проектах"), purpose: .space, collect: collectModules, isHeavy: true),
+    SectionKind(name: Phrase("node_modules in old projects", "node_modules у старых праектах", "node_modules в старых проектах"), purpose: .space, collect: collectModules, isHeavy: true),
     SectionKind(name: Phrase("Xcode files", "Файлы Xcode", "Файлы Xcode"), purpose: .space, collect: collectXcode, isHeavy: true),
     SectionKind(name: Phrase("iPhone and iPad backups", "Рэзервовыя копіі iPhone і iPad", "Резервные копии iPhone и iPad"), purpose: .space, collect: collectBackups, isHeavy: true),
     SectionKind(name: Phrase("Messages and Mail attachments", "Укладанні «Паведамленняў» і «Пошты»", "Вложения «Сообщений» и «Почты»"), purpose: .space, collect: collectAttachments, isHeavy: true),
     SectionKind(name: Phrase("Local disk snapshots", "Лакальныя здымкі дыска", "Локальные снимки диска"), purpose: .space, collect: collectSnapshots),
-    SectionKind(name: Phrase("Duplicate files", "Аднолькавыя файлы", "Одинаковые файлы"), purpose: .space, collect: collectDuplicates, isHeavy: true, buttonPhrase: Phrase("Find", "Знайсці", "Найти"), introPhrase: Phrase("Find files that are stored in several places at once.", "Знайдзіце файлы, якія ляжаць адразу ў некалькіх месцах.", "Найдите файлы, которые лежат сразу в нескольких местах.")),
+    SectionKind(name: Phrase("Duplicate files", "Аднолькавыя файлы", "Одинаковые файлы"), purpose: .space, collect: collectDuplicates, isHeavy: true, buttonPhrase: Phrase("Find", "Знайсці", "Найти")),
     SectionKind(name: Phrase("Memory", "Аператыўная памяць", "Оперативная память"), purpose: .health, collect: collectMemory, headingPhrase: Phrase("What slows the Mac down", "Што тармозіць", "Что тормозит")),
     SectionKind(name: Phrase("What loads the Mac now", "Што нагружае Mac зараз", "Что нагружает Mac сейчас"), purpose: .advice, collect: collectProcesses),
     SectionKind(name: Phrase("Browser tabs", "Укладкі браўзера", "Вкладки браузера"), purpose: .advice, collect: collectTabs),

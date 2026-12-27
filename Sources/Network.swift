@@ -238,8 +238,8 @@ func collectSpeed() -> Report {
     let megabits = (down: down / 1_000_000, up: up / 1_000_000)
     (report.verdict, report.isBad) = describeSpeed(down: megabits.down, up: megabits.up)
     report.rows = [
-        Row(title: tr("Download speed", "Хуткасць спампоўвання", "Скорость скачивания"), detail: tr("movies, pages, files", "фільмы, старонкі, файлы", "фильмы, страницы, файлы"), value: tr("about \(Int(megabits.down.rounded())) Mbps", "прыкладна \(Int(megabits.down.rounded())) Мбіт/с", "примерно \(Int(megabits.down.rounded())) Мбит/с"), warning: megabits.down < filmSpeed),
-        Row(title: tr("Upload speed", "Хуткасць адпраўкі", "Скорость отправки"), detail: tr("video calls, sending files", "відэазванкі, адпраўка файлаў", "видеозвонки, отправка файлов"), value: tr("about \(Int(megabits.up.rounded())) Mbps", "прыкладна \(Int(megabits.up.rounded())) Мбіт/с", "примерно \(Int(megabits.up.rounded())) Мбит/с"), warning: megabits.up < callSpeed),
+        Row(title: tr("Download speed", "Хуткасць спампоўвання", "Скорость скачивания"), value: tr("about \(Int(megabits.down.rounded())) Mbps", "прыкладна \(Int(megabits.down.rounded())) Мбіт/с", "примерно \(Int(megabits.down.rounded())) Мбит/с"), warning: megabits.down < filmSpeed),
+        Row(title: tr("Upload speed", "Хуткасць адпраўкі", "Скорость отправки"), value: tr("about \(Int(megabits.up.rounded())) Mbps", "прыкладна \(Int(megabits.up.rounded())) Мбіт/с", "примерно \(Int(megabits.up.rounded())) Мбит/с"), warning: megabits.up < callSpeed),
     ]
     report.notice = isVpnActive() ? tr("Measured through the VPN. It may be faster without it.", "Вымералі праз VPN. Без яго можа быць хутчэй.", "Измерили через VPN. Без него может быть быстрее.") : nil
     return report

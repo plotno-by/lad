@@ -189,7 +189,7 @@ func collectTabs() -> Report {
     } else if forgotten > 0 {
         report.verdict = tr("You have not opened \(plural(forgotten, "tab", "tabs")) for a long time. Close the ones you do not need to free memory.", "\(count(forgotten, "укладку", "укладкі", "укладак")) вы даўно не адкрывалі. Закрыйце непатрэбныя, каб вызваліць памяць.", "\(count(forgotten, "вкладку", "вкладки", "вкладок")) вы давно не открывали. Закройте ненужные, чтобы освободить память.")
     } else if total > 0 {
-        report.verdict = tr("\(plural(total, "tab is", "tabs are")) open. You can close the ones you do not need.", "Адкрыта \(count(total, "укладка", "укладкі", "укладак")). Непатрэбныя можна закрыць.", "\(total % 10 == 1 && total % 100 != 11 ? "Открыта" : "Открыто") \(count(total, "вкладка", "вкладки", "вкладок")). Ненужные можно закрыть.")
+        report.verdict = tr("\(plural(total, "tab is", "tabs are")) open.", "Адкрыта \(count(total, "укладка", "укладкі", "укладак")).", "\(total % 10 == 1 && total % 100 != 11 ? "Открыта" : "Открыто") \(count(total, "вкладка", "вкладки", "вкладок")).")
     } else if isHidden {
         report.verdict = tr("\(appName) cannot see the tabs. Allow it in the settings: \(SettingsPage.automation.path).", "\(appName) не бачыць укладкі. Дазвольце ў наладах: \(SettingsPage.automation.path).", "\(appName) не видит вкладки. Разрешите в Настройках: \(SettingsPage.automation.path).")
     }

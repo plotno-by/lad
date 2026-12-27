@@ -1,9 +1,8 @@
 import type { Locale } from "@/lib/locales";
 
-/** Row of the list of files: the name, the explanation, the size and its share of the largest one. */
+/** Row of the list of files: the name, the size and its share of the largest one. */
 interface FileRow {
   name: string;
-  detail: string;
   size: string;
   share: "w-full" | "w-3/4" | "w-1/3" | "w-1/6" | "w-1/12";
 }
@@ -49,41 +48,36 @@ export const WINDOW_TEXTS: Record<Locale, WindowTexts> = {
       { name: "Time since restart", value: "3 days 4 h" },
     ],
     diskHeading: "What fills the disk",
-    cleanableVerdict:
-      "You can free up to 24.6 GB. Apps create temporary files again.",
+    cleanableVerdict: "You can free up to 24.6 GB.",
     files: [
       {
         name: "Builds of your projects",
-        detail: "For developers: the next build creates them again",
         size: "12.8 GB",
         share: "w-full",
       },
       {
         name: "App caches",
-        detail: "Temporary files, apps create them again",
         size: "9.1 GB",
         share: "w-3/4",
       },
       {
         name: "Package caches",
-        detail: "For developers: downloaded again when needed",
         size: "2.2 GB",
         share: "w-1/6",
       },
       {
         name: "App logs",
-        detail: "Needed only to find the cause of an error",
         size: "0.5 GB",
         share: "w-1/12",
       },
     ],
     apps: "Apps you can remove",
     appsVerdict:
-      "You have not opened 3 apps for over 30 days. If you do not need them, 4.7 GB will be freed.",
+      "You have not opened 3 apps for over 30 days. You can free up to 4.7 GB.",
     appsSize: "4.7 GB",
     slowHeading: "What slows the Mac down",
     memory: "Memory",
-    memoryVerdict: "There is enough memory, no need to close apps.",
+    memoryVerdict: "There is enough memory.",
   },
   be: {
     schedule: "Аўтаачыстка: падчас прастою",
@@ -101,41 +95,36 @@ export const WINDOW_TEXTS: Record<Locale, WindowTexts> = {
       { name: "Працуе без перазагрузкі", value: "3 дні 4 гадз" },
     ],
     diskHeading: "Што займае дыск",
-    cleanableVerdict:
-      "Можна вызваліць да 24,6 ГБ. Часовыя файлы праграмы створаць зноў.",
+    cleanableVerdict: "Можна вызваліць да 24,6 ГБ.",
     files: [
       {
         name: "Зборкі вашых праектаў",
-        detail: "Для распрацоўшчыкаў: з’явяцца пры наступнай зборцы",
         size: "12,8 ГБ",
         share: "w-full",
       },
       {
         name: "Кэш праграм",
-        detail: "Часовыя файлы, праграмы створаць іх зноў",
         size: "9,1 ГБ",
         share: "w-3/4",
       },
       {
         name: "Кэш пакетаў",
-        detail: "Для распрацоўшчыкаў: спампуюцца зноў",
         size: "2,2 ГБ",
         share: "w-1/6",
       },
       {
         name: "Журналы праграм (логі)",
-        detail: "Патрэбныя, толькі калі шукаюць прычыну памылкі",
         size: "0,5 ГБ",
         share: "w-1/12",
       },
     ],
     apps: "Праграмы, якія можна выдаліць",
     appsVerdict:
-      "3 праграмы вы не адкрывалі больш за 30 дзён. Калі яны не патрэбныя, вызваліцца 4,7 ГБ.",
+      "3 праграмы вы не адкрывалі больш за 30 дзён. Можна вызваліць да 4,7 ГБ.",
     appsSize: "4,7 ГБ",
     slowHeading: "Што тармозіць",
     memory: "Аператыўная памяць",
-    memoryVerdict: "Памяці хапае, закрываць праграмы не трэба.",
+    memoryVerdict: "Памяці хапае.",
   },
   ru: {
     schedule: "Автоочистка: при простое",
@@ -153,40 +142,35 @@ export const WINDOW_TEXTS: Record<Locale, WindowTexts> = {
       { name: "Работает без перезагрузки", value: "3 дня 4 ч." },
     ],
     diskHeading: "Что забивает диск",
-    cleanableVerdict:
-      "Можно освободить до 24,6 ГБ. Временные файлы программы создадут снова.",
+    cleanableVerdict: "Можно освободить до 24,6 ГБ.",
     files: [
       {
         name: "Сборки ваших проектов",
-        detail: "Для разработчиков: появятся при следующей сборке",
         size: "12,8 ГБ",
         share: "w-full",
       },
       {
         name: "Кэш программ",
-        detail: "Временные файлы, программы создадут их снова",
         size: "9,1 ГБ",
         share: "w-3/4",
       },
       {
         name: "Кэш пакетов",
-        detail: "Для разработчиков: скачаются снова",
         size: "2,2 ГБ",
         share: "w-1/6",
       },
       {
         name: "Журналы программ (логи)",
-        detail: "Нужны, только если ищут причину ошибки",
         size: "0,5 ГБ",
         share: "w-1/12",
       },
     ],
     apps: "Программы, которые можно удалить",
     appsVerdict:
-      "3 программы вы не открывали больше 30 дней. Если они не нужны, освободится 4,7 ГБ.",
+      "3 программы вы не открывали больше 30 дней. Можно освободить до 4,7 ГБ.",
     appsSize: "4,7 ГБ",
     slowHeading: "Что тормозит",
     memory: "Оперативная память",
-    memoryVerdict: "Памяти хватает, закрывать программы не нужно.",
+    memoryVerdict: "Памяти хватает.",
   },
 };

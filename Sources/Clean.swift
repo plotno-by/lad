@@ -63,7 +63,6 @@ struct CleanableKind {
     /** Name under which the whole kind is excluded. */
     let key: String
     let title: String
-    let detail: String
     var paths: [String]
     /** Tells whether nobody uses an item now. */
     let isUnused: (String, Activity) -> Bool
@@ -170,22 +169,22 @@ func cleanableKinds() -> [CleanableKind] {
     let activity = Activity.read()
     return [
         CleanableKind(
-            key: "kind:caches", title: tr("App caches", "Кэш праграм", "Кэш программ"), detail: tr("Temporary files, apps create them again", "Часовыя файлы, праграмы створаць іх зноў", "Временные файлы, программы создадут их снова"),
+            key: "kind:caches", title: tr("App caches", "Кэш праграм", "Кэш программ"),
             paths: knownCaches.map { home + "/Library/Caches/" + $0.folder } + items(home + "/Library/Caches").filter { path in !knownCaches.contains { path.hasSuffix("/Caches/" + $0.folder) } },
             isUnused: isUnusedCache),
         CleanableKind(
-            key: "kind:builds", title: tr("Builds of your projects", "Зборкі вашых праектаў", "Сборки ваших проектов"), detail: tr("For developers: the next build creates them again (target, .next)", "Для распрацоўшчыкаў: з’явяцца пры наступнай зборцы (target, .next)", "Для разработчиков: появятся при следующей сборке (target, .next)"),
+            key: "kind:builds", title: tr("Builds of your projects", "Зборкі вашых праектаў", "Сборки ваших проектов"),
             paths: buildFolders(), isUnused: isUnusedBuild),
         CleanableKind(
-            key: "kind:packages", title: tr("Package caches", "Кэш пакетаў", "Кэш пакетов"), detail: tr("For developers: downloaded again when needed (npm, bun, cargo)", "Для распрацоўшчыкаў: спампуюцца зноў (npm, bun, cargo)", "Для разработчиков: скачаются снова (npm, bun, cargo)"),
+            key: "kind:packages", title: tr("Package caches", "Кэш пакетаў", "Кэш пакетов"),
             paths: ["/.npm/_cacache", "/.bun/install/cache", "/.cargo/registry"].map { home + $0 },
             isUnused: { path, activity in !activity.runs(["cargo", "rustc", "rust-analyzer", "npm", "npx", "bun", "bunx", "pnpm", "node"]) && !activity.uses(path) }),
         CleanableKind(
-            key: "kind:xcode", title: tr("Temporary Xcode files", "Часовыя файлы Xcode", "Временные файлы Xcode"), detail: tr("For developers: the next build creates them again", "Для распрацоўшчыкаў: з’явяцца пры наступнай зборцы", "Для разработчиков: появятся при следующей сборке"),
+            key: "kind:xcode", title: tr("Temporary Xcode files", "Часовыя файлы Xcode", "Временные файлы Xcode"),
             paths: items(home + "/Library/Developer/Xcode/DerivedData"),
             isUnused: { path, activity in !activity.runs(["Xcode", "xcodebuild"]) && !activity.uses(path) && isSettled(path) }),
         CleanableKind(
-            key: "kind:logs", title: tr("App logs", "Журналы праграм (логі)", "Журналы программ (логи)"), detail: tr("Needed only to find errors", "Патрэбныя толькі для пошуку памылак", "Нужны только для поиска ошибок"),
+            key: "kind:logs", title: tr("App logs", "Журналы праграм (логі)", "Журналы программ (логи)"),
             paths: items(home + "/Library/Logs"), isUnused: { path, _ in isSettled(path) }),
     ].map { kind in
         var kind = kind

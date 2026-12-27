@@ -180,6 +180,5 @@ func collectThreats() -> Report {
     report.rows = found.map {
         Row(title: tr("Looks like \($0.threat.name)", "Падобна на \($0.threat.name)", "Похоже на \($0.threat.name)"), detail: "\($0.threat.kind.text); \($0.traces.joined(separator: ", "))", value: tr("check it", "праверце", "проверьте"), warning: true)
     }
-    report.notice = tr("\(appName) does not replace an antivirus.", "\(appName) не замяняе антывірус.", "\(appName) не заменяет антивирус.")
     return report
 }
