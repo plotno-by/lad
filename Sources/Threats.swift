@@ -180,7 +180,7 @@ func collectThreats() -> Report {
         ? nil
         : tr("Check the Mac with an antivirus. If the malware steals passwords, change them on another device.", "Праверце Mac антывірусам. Калі шкодная праграма крадзе паролі, змяніце іх з іншай прылады.", "Проверьте Mac антивирусом. Если вредоносная программа крадёт пароли, смените их с другого устройства.")
     report.rows = found.map {
-        Row(title: tr("Looks like \($0.threat.name)", "Падобна на \($0.threat.name)", "Похоже на \($0.threat.name)"), detail: "\($0.threat.kind.text); \($0.traces.joined(separator: ", "))", value: tr("check it", "праверце", "проверьте"), warning: true)
+        Row(title: tr("Looks like \($0.threat.name)", "Падобна на \($0.threat.name)", "Похоже на \($0.threat.name)"), detail: "\($0.threat.kind.text); \($0.traces.joined(separator: ", "))", value: tr("Check it", "Праверце", "Проверьте"), warning: true)
     }
     return report
 }

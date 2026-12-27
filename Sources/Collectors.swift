@@ -530,7 +530,7 @@ func collectProcesses() -> Report {
         processes.map(\.memory).reduce(0, +)
     }
     let load: ([ProcessEntry]) -> String = { processes in
-        tr("CPU \(Int(processes.map(\.load).reduce(0, +)))%, memory \(formatSize(memory(processes)))", "працэсар \(Int(processes.map(\.load).reduce(0, +))) %, памяць \(formatSize(memory(processes)))", "процессор \(Int(processes.map(\.load).reduce(0, +))) %, память \(formatSize(memory(processes)))")
+        tr("CPU \(Int(processes.map(\.load).reduce(0, +)))%, memory \(formatSize(memory(processes)))", "Працэсар \(Int(processes.map(\.load).reduce(0, +))) %, памяць \(formatSize(memory(processes)))", "Процессор \(Int(processes.map(\.load).reduce(0, +))) %, память \(formatSize(memory(processes)))")
     }
     let named = Dictionary(grouping: greedy) { (process: ProcessEntry) -> String in applicationName(process.path) ?? process.name }
     let busy = named.sorted { memory($0.value) > memory($1.value) }
@@ -547,7 +547,7 @@ func collectProcesses() -> Report {
     let small = orphaned + dead
     if !small.isEmpty {
         let names = Set(orphaned.map(\.name)).sorted().prefix(3).joined(separator: ", ")
-        report.rows.append(Row(title: tr("Processes of closed apps: \(small.count)", "Працэсы закрытых праграм: \(small.count)", "Процессы закрытых программ: \(small.count)"), detail: (names.isEmpty ? "" : names + ", ") + tr("can be left alone", "можна не чапаць", "можно не трогать"), value: load(small)))
+        report.rows.append(Row(title: tr("Processes of closed apps: \(small.count)", "Працэсы закрытых праграм: \(small.count)", "Процессы закрытых программ: \(small.count)"), detail: (names.isEmpty ? "" : names + ", ") + (names.isEmpty ? tr("Can be left alone", "Можна не чапаць", "Можно не трогать") : tr("can be left alone", "можна не чапаць", "можно не трогать")), value: load(small)))
     }
     guard let first = loudest?.key ?? apps.first?.key else {
         report.verdict = busy.isEmpty ? tr("Nothing", "Нічога", "Ничего") : tr("macOS itself is busy", "Занятая сама macOS", "Занята сама macOS")

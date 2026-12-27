@@ -193,7 +193,7 @@ func collectTabs() -> Report {
     } else if total == 0, isHidden {
         report.verdict = noAccess
         report.state = .unchecked
-        report.tip = tr("Allow it in the settings: \(SettingsPage.automation.path).", "Дазвольце ў наладах: \(SettingsPage.automation.path).", "Разрешите в Настройках: \(SettingsPage.automation.path).")
+        report.tip = tr("Allow it in the settings: \(SettingsPage.automation.path).", "Дазвольце ў наладах: \(SettingsPage.automation.path).", "Разрешите в настройках: \(SettingsPage.automation.path).")
     } else {
         report.verdict = tr(plural(total, "tab", "tabs"), count(total, "укладка", "укладкі", "укладак"), count(total, "вкладка", "вкладки", "вкладок"))
     }
