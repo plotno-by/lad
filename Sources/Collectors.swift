@@ -124,7 +124,7 @@ func collectMac() -> Report {
     var size = MemoryLayout<timeval>.size
     sysctlbyname("kern.boottime", &started, &size, nil, 0)
     let minutes = (Int(Date().timeIntervalSince1970) - started.tv_sec) / 60
-    report.rows.append(Row(title: tr("Time since restart", "Працуе без перазагрузкі", "Работает без перезагрузки"), value: formatDuration(minutes)))
+    report.rows.append(Row(title: tr("Time since restart", "Без перазагрузкі", "Без перезагрузки"), value: formatDuration(minutes)))
     for power in json?["SPPowerDataType"] as? [[String: Any]] ?? [] {
         if let health = power["sppower_battery_health_info"] as? [String: Any] {
             let capacity = health["sppower_battery_health_maximum_capacity"] as? String ?? ""
@@ -489,6 +489,7 @@ func readProcesses() -> [ProcessEntry] {
  * - selects greedy processes by processor load and memory
  * - selects processes of the user that lost their parent and do not belong to launchd
  * - joins orphaned processes with the same name
+ * - puts the app with the greatest load first
  */
 func collectProcesses() -> Report {
     var report = Report()
@@ -509,16 +510,16 @@ func collectProcesses() -> Report {
     }
     let named = Dictionary(grouping: greedy) { (process: ProcessEntry) -> String in applicationName(process.path) ?? process.name }
     let busy = named.sorted { memory($0.value) > memory($1.value) }
-    report.rows = busy.prefix(rowLimit).map { name, processes in
+    let loudest = busy.filter { $0.value.contains { $0.load >= greedyLoad } }
+        .max { $0.value.map(\.load).reduce(0, +) < $1.value.map(\.load).reduce(0, +) }
+    report.rows = (busy.filter { $0.key == loudest?.key } + busy.filter { $0.key != loudest?.key }).prefix(rowLimit).map { name, processes in
         Row(title: name, value: load(processes), warning: true)
     }
     let small = orphaned + dead
     if !small.isEmpty {
-        let names = Set(small.map(\.name)).sorted().prefix(3).joined(separator: ", ")
-        report.rows.append(Row(title: tr("Background processes of closed apps: \(small.count)", "Фонавыя працэсы закрытых праграм: \(small.count)", "Фоновые процессы закрытых программ: \(small.count)"), detail: tr("\(names), can be left alone", "\(names), можна не чапаць", "\(names), можно не трогать"), value: load(small)))
+        let names = Set(orphaned.map(\.name)).sorted().prefix(3).joined(separator: ", ")
+        report.rows.append(Row(title: tr("Processes of closed apps: \(small.count)", "Працэсы закрытых праграм: \(small.count)", "Процессы закрытых программ: \(small.count)"), detail: (names.isEmpty ? "" : names + ", ") + tr("can be left alone", "можна не чапаць", "можно не трогать"), value: load(small)))
     }
-    let loudest = busy.filter { $0.value.contains { $0.load >= greedyLoad } }
-        .max { $0.value.map(\.load).reduce(0, +) < $1.value.map(\.load).reduce(0, +) }
     guard let first = loudest?.key ?? busy.first?.key else {
         report.verdict = tr("Nothing", "Нічога", "Ничего")
         return report

@@ -614,7 +614,7 @@ struct SectionView: View {
 
     /** Tells that there is nothing to look at. */
     private var isQuiet: Bool {
-        isWaiting || (kind.purpose == .space && rows.isEmpty)
+        isWaiting || report?.state == .unchecked || report?.state == .closed || (kind.purpose == .space && rows.isEmpty)
     }
 
     private var state: String {
@@ -650,6 +650,7 @@ struct SectionView: View {
                     Text(intro).typography(12).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
                 }
             }
+            .padding(.vertical, 4)
             if !isWaiting, rows.isEmpty, let access = report?.access {
                 accessButton(access)
             }
@@ -706,7 +707,7 @@ struct SectionView: View {
                 }
             }
             if let notice = report?.notice {
-                Text(notice).typography(12).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                Text(notice).typography(14).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -742,6 +743,7 @@ struct SectionView: View {
                 Text(row.title).typography(14).foregroundStyle(isExcluded ? Palette.muted : Palette.text)
                     .lineLimit(1).truncationMode(.middle)
                     .blur(radius: isHidden && !row.detail.isEmpty ? 4 : 0)
+                    .help(row.title)
                 if isExcluded {
                     Text(tr("Excluded", "У выключэннях", "В исключениях")).typography(12, .medium).foregroundStyle(Palette.muted)
                 } else if !row.detail.isEmpty {

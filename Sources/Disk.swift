@@ -270,7 +270,7 @@ func collectFolders(_ folders: [(title: String, path: String)], advice: String) 
             report.rows.append(Row(title: folder.title, value: formatSize(size), size: size, keys: [folder.path]))
         }
     }
-    if isClosed {
+    if isClosed, !report.rows.isEmpty {
         report.notice = accessNotice
     }
     report.size = total

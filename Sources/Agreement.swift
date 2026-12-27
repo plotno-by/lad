@@ -99,7 +99,7 @@ struct AgreementView: View {
         accepted > 0
     }
 
-    /** Changes since the accepted version, then the sections with the first one emphasized. */
+    /** Changes since the accepted version, then the sections. */
     private var text: some View {
         VStack(alignment: .leading, spacing: 0) {
             if isUpdate {
@@ -115,9 +115,8 @@ struct AgreementView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /** Draws a section, the first one with a medium first paragraph. */
+    /** Draws a section. */
     private func section(_ index: Int) -> some View {
-        let isMain = index == 0
         let paragraphs = agreement.sections[index].text.text.components(separatedBy: "\n")
         return VStack(alignment: .leading, spacing: 4) {
             Text(agreement.sections[index].title.text).typography(14, .semibold)
@@ -125,7 +124,7 @@ struct AgreementView: View {
                 .accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(paragraphs.indices, id: \.self) { position in
-                    Text(paragraphs[position]).typography(14, isMain && position == 0 ? .medium : .regular)
+                    Text(paragraphs[position]).typography(14)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
