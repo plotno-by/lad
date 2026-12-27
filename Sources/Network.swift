@@ -25,6 +25,8 @@ let pageSpeed = 1.0
 let probeCount = 10
 /** Number of lost probes after which the site is not probed further. */
 let lostLimit = 3
+/** Longest duration of the probes of one site in seconds. */
+let probeDuration = 8.0
 /** Longest duration of the speed measurement in seconds. */
 let speedDuration = 8
 /** Sites whose response time is measured. */
@@ -63,10 +65,11 @@ func routerAddress() -> String? {
     return nil
 }
 
-/** Result of several probes: the average time in milliseconds and the number of lost probes. */
+/** Result of several probes: the average time in milliseconds, the number of lost probes and of all probes. */
 struct Probe {
     var time: Double?
     var lost: Int
+    var total = probeCount
 }
 
 /** Measures the response of the router with ping. */
@@ -83,7 +86,7 @@ func probeRouter(_ address: String) -> Probe {
  *
  * - opens the connection with a request that does not count
  * - repeats the request over the open connection
- * - stops when too many requests stay without an answer
+ * - stops when too many requests stay without an answer or the time is over
  * - averages the time from the request to the answer
  */
 func probeSite(_ url: URL) -> Probe {
@@ -96,6 +99,7 @@ func probeSite(_ url: URL) -> Probe {
     request.httpMethod = "HEAD"
     var times: [Double] = []
     var lost = 0
+    let end = Date().addingTimeInterval(probeDuration)
     for index in 0...probeCount {
         let done = DispatchSemaphore(value: 0)
         let start = DispatchTime.now().uptimeNanoseconds
@@ -116,11 +120,11 @@ func probeSite(_ url: URL) -> Probe {
         if index > 0, time == nil {
             lost += 1
         }
-        if lost == lostLimit {
+        if lost == lostLimit || Date() > end {
             break
         }
     }
-    return Probe(time: times.isEmpty ? nil : times.reduce(0, +) / Double(times.count), lost: lost)
+    return Probe(time: times.isEmpty ? nil : times.reduce(0, +) / Double(times.count), lost: lost, total: max(1, times.count + lost))
 }
 
 /** Tells whether at least one of the probed sites answers. */
@@ -139,27 +143,24 @@ func hasInternet() -> Bool {
 /** Explains the probes in words. */
 func describeResponse(router: Probe?, sites: [Probe]) -> (text: String, isBad: Bool) {
     guard let fastest = sites.compactMap(\.time).min() else {
-        return (tr("There seems to be no internet. Check the Wi-Fi or the cable, then restart the router.", "Падобна, інтэрнэту няма. Праверце Wi-Fi або кабель, потым перазагрузіце роўтар.", "Похоже, интернета нет. Проверьте Wi-Fi или кабель, затем перезагрузите роутер."), true)
+        return (tr("None of the checked sites answered. If other sites do not open either, check the Wi-Fi or the cable.", "Ніводны з правераных сайтаў не адказаў. Калі не адкрываюцца і іншыя, праверце Wi-Fi або кабель.", "Ни один из проверенных сайтов не ответил. Если не открываются и другие, проверьте Wi-Fi или кабель."), true)
     }
     if let router, let time = router.time, time > slowRouter || router.lost > 1 {
         return (tr("The router seems to answer slowly. Move closer to it or restart it.", "Падобна, павольна адказвае роўтар. Сядзьце бліжэй да яго або перазагрузіце яго.", "Похоже, медленно отвечает роутер. Сядьте ближе к нему или перезагрузите его."), true)
+    }
+    let answered = sites.filter { $0.time != nil }
+    if answered.count < sites.count {
+        return (tr("The internet works, but some sites do not open. They may be blocked or down.", "Інтэрнэт працуе, але частка сайтаў не адкрываецца. Магчыма, яны заблакаваныя або не працуюць.", "Интернет работает, но часть сайтов не открывается. Возможно, они заблокированы или не работают."), false)
     }
     if fastest > slowSite {
         let reason = isVpnActive() ? tr("Try turning off the VPN: answers take longer through it.", "Паспрабуйце выключыць VPN: праз яго адказ ідзе даўжэй.", "Попробуйте выключить VPN: через него ответ идёт дольше.") : tr("It does not look like a Wi-Fi problem. If it does not pass, ask your provider.", "Падобна, справа не ў Wi-Fi. Калі не пройдзе, спытайце правайдара.", "Похоже, дело не в Wi-Fi. Если не пройдёт, спросите провайдера.")
         return (tr("Sites answer slowly, calls may have pauses. ", "Сайты адказваюць павольна, у званках магчымыя паўзы. ", "Сайты отвечают медленно, в звонках возможны паузы. ") + (router?.time == nil && !isVpnActive() ? "" : reason), true)
     }
-    let answered = sites.filter { $0.time != nil }
     if answered.allSatisfy({ $0.lost > 0 }) {
         return (tr("Sites answer quickly but not every time. The sound may drop in calls.", "Сайты адказваюць хутка, але не кожны раз. У званках можа прападаць гук.", "Сайты отвечают быстро, но не каждый раз. В звонках может пропадать звук."), true)
     }
-    if answered.count < sites.count {
-        return (tr("The internet works, but some sites do not open. They may be blocked or down.", "Інтэрнэт працуе, але частка сайтаў не адкрываецца. Магчыма, яны заблакаваныя або не працуюць.", "Интернет работает, но часть сайтов не открывается. Возможно, они заблокированы или не работают."), false)
-    }
-    if answered.contains(where: { $0.lost > 0 }) {
-        return (tr("Some sites answer not every time, the rest quickly. The sites themselves are most likely the cause.", "Частка сайтаў адказвае не кожны раз, астатнія хутка. Справа, хутчэй за ўсё, у саміх сайтах.", "Часть сайтов отвечает не каждый раз, остальные быстро. Дело, скорее всего, в самих сайтах."), false)
-    }
-    if answered.contains(where: { ($0.time ?? 0) > slowSite }) {
-        return (tr("Some sites answer slowly, the rest quickly. The sites themselves are most likely the cause.", "Частка сайтаў адказвае павольна, астатнія хутка. Справа, хутчэй за ўсё, у саміх сайтах.", "Часть сайтов отвечает медленно, остальные быстро. Дело, скорее всего, в самих сайтах."), false)
+    if answered.contains(where: { $0.lost > 0 || ($0.time ?? 0) > slowSite }) {
+        return (tr("Some sites answer slowly or not every time. The sites themselves are most likely the cause.", "Частка сайтаў адказвае павольна або не кожны раз. Справа, хутчэй за ўсё, у саміх сайтах.", "Часть сайтов отвечает медленно или не каждый раз. Дело, скорее всего, в самих сайтах."), false)
     }
     return (tr("Sites answer quickly enough for calls.", "Сайты адказваюць хутка, для званкоў гэтага дастаткова.", "Сайты отвечают быстро, для звонков этого достаточно."), false)
 }
@@ -186,7 +187,7 @@ func collectResponse() -> Report {
         }
         let isSlow = time > limit
         let value = isSlow ? tr("slow", "павольна", "медленно") : probe.lost > 0 ? tr("not every time", "не кожны раз", "не каждый раз") : tr("fast", "хутка", "быстро")
-        let loss = probe.lost == 0 ? "" : tr(", no answer \(probe.lost) of \(probeCount)", ", без адказу \(probe.lost) з \(probeCount)", ", без ответа \(probe.lost) из \(probeCount)")
+        let loss = probe.lost == 0 ? "" : tr(", no answer \(probe.lost) of \(probe.total)", ", без адказу \(probe.lost) з \(probe.total)", ", без ответа \(probe.lost) из \(probe.total)")
         return Row(title: title, detail: tr("\(max(1, Int(time.rounded()))) ms", "\(max(1, Int(time.rounded()))) мс", "\(max(1, Int(time.rounded()))) мс") + loss, value: value, warning: isSlow || probe.lost > 0)
     }
     if let router {
@@ -227,7 +228,7 @@ func collectSpeed() -> Report {
         report.isBad = !hasInternet()
         report.verdict = report.isBad
             ? tr("Could not check. Make sure you are online and try again.", "Праверыць не ўдалося. Пераканайцеся, што інтэрнэт ёсць, і паспрабуйце яшчэ раз.", "Проверить не получилось. Убедитесь, что интернет есть, и попробуйте ещё раз.")
-            : tr("Could not check: the Apple servers do not answer. The internet works.", "Праверыць не ўдалося: серверы Apple не адказваюць. Інтэрнэт працуе.", "Проверить не получилось: серверы Apple не отвечают. Интернет работает.")
+            : tr("Could not measure the speed. The internet works.", "Вымераць хуткасць не ўдалося. Інтэрнэт працуе.", "Измерить скорость не получилось. Интернет работает.")
         return report
     }
     let megabits = (down: down / 1_000_000, up: up / 1_000_000)
