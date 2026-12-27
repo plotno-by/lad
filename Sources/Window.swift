@@ -18,6 +18,8 @@ enum Palette {
     static let muted = pair(0x525252, 0xA1A1A1)
     static let control = pair(0x737373, 0x737373)
     static let hover = pair(0x0A0A0A, 0x262626, 0.05, 0.6)
+    static let tint = pair(0xE5E5E5, 0x404040)
+    static let tintHover = pair(0xD4D4D4, 0x525252)
     static let selected = pair(0x0A0A0A, 0x262626, 0.05, 1)
     static let warning = pair(0xC10007, 0xFF6467)
     static let advice = pair(0xA65F00, 0xF0B100)
@@ -474,12 +476,9 @@ struct Hover<Content: View>: View {
 struct ControlStyle: ButtonStyle {
     var isMain = false
     var isQuiet = false
-    /** Draws a quiet button in the color of the text. */
-    var isBright = false
+    /** Draws a light fill without a border, for a button in a heading. */
+    var isTinted = false
     var isDanger = false
-
-    /** Space between the edge of the button and its text. */
-    static let inset: CGFloat = 13
 
     /** Tells that the button is filled with a color. */
     private var isFilled: Bool {
@@ -490,11 +489,11 @@ struct ControlStyle: ButtonStyle {
         Hover { isHovered in
             configuration.label
                 .typography(14, isQuiet ? .medium : .semibold).lineLimit(1).fixedSize()
-                .foregroundStyle(isFilled ? Palette.background : isQuiet && !isBright && !isHovered ? Palette.muted : Palette.text)
-                .padding(.horizontal, Self.inset)
+                .foregroundStyle(isFilled ? Palette.background : isQuiet && !isHovered ? Palette.muted : Palette.text)
+                .padding(.horizontal, 13)
                 .frame(height: 36)
-                .background(isFilled ? (isDanger ? Palette.warning : Palette.text).opacity(isHovered ? 0.8 : 1) : !isQuiet ? Palette.card : isHovered ? Palette.hover : Color.clear, in: RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(isFilled || isQuiet ? Color.clear : Palette.control))
+                .background(isFilled ? (isDanger ? Palette.warning : Palette.text).opacity(isHovered ? 0.8 : 1) : isTinted ? (isHovered ? Palette.tintHover : Palette.tint) : !isQuiet ? Palette.card : isHovered ? Palette.hover : Color.clear, in: RoundedRectangle(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(isFilled || isQuiet || isTinted ? Color.clear : Palette.control))
                 .opacity(configuration.isPressed ? 0.7 : 1)
                 .contentShape(Rectangle())
         }
@@ -817,8 +816,7 @@ struct SectionView: View {
             }
             if kind.settings != nil, !rows.isEmpty {
                 Button(tr("Open Settings", "Адкрыць налады", "Открыть Настройки"), action: openSettings)
-                    .buttonStyle(ControlStyle(isQuiet: true, isBright: true))
-                    .padding(.trailing, -ControlStyle.inset)
+                    .buttonStyle(ControlStyle(isTinted: true))
             }
         }
         .padding(.horizontal, 20)
