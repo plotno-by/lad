@@ -973,7 +973,13 @@ struct SectionView: View {
                     .alignmentGuide(.firstTextBaseline) { $0[.bottom] + 3 }
                     .accessibilityHidden(true)
             }
-            if !row.value.isEmpty {
+            if let measurement = row.measurement {
+                Text(measurement).typography(14).monospacedDigit().foregroundStyle(Palette.muted).fixedSize()
+                ZStack(alignment: .trailing) {
+                    ForEach(rows) { Text($0.value).typography(14).fixedSize().hidden() }
+                    Text(row.value).typography(14).fixedSize().foregroundStyle(valueColor(row))
+                }
+            } else if !row.value.isEmpty {
                 Text(row.value).typography(14).monospacedDigit().multilineTextAlignment(.trailing).fixedSize()
                     .foregroundStyle(isExcluded ? Palette.muted : valueColor(row))
                     .blur(radius: isHidden && row.detail.isEmpty ? 4 : 0)

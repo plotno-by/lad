@@ -211,12 +211,13 @@ func collectResponse() -> Report {
     }
     func row(_ title: String, _ probe: Probe, limit: Double) -> Row {
         guard let time = probe.time else {
-            return Row(title: title, value: tr("No answer", "Не адказаў", "Не ответил"), warning: true)
+            return Row(title: title, value: tr("No answer", "Не адказаў", "Не ответил"), measurement: "", warning: true)
         }
         let isSlow = time > limit
         let value = isSlow ? tr("Slow", "Павольна", "Медленно") : probe.lost > 0 ? tr("Not every time", "Не кожны раз", "Не каждый раз") : tr("Fast", "Хутка", "Быстро")
-        let loss = probe.lost == 0 ? "" : tr(", no answer \(probe.lost) of \(probe.total)", ", без адказу \(probe.lost) з \(probe.total)", ", без ответа \(probe.lost) из \(probe.total)")
-        return Row(title: title, detail: tr("\(max(1, Int(time.rounded()))) ms", "\(max(1, Int(time.rounded()))) мс", "\(max(1, Int(time.rounded()))) мс") + loss, value: value, warning: isSlow || probe.lost > 0)
+        let duration = max(1, Int(time.rounded()))
+        let loss = probe.lost == 0 ? "" : tr("No answer \(probe.lost) of \(probe.total), ", "Без адказу \(probe.lost) з \(probe.total), ", "Без ответа \(probe.lost) из \(probe.total), ")
+        return Row(title: title, value: value, measurement: loss + tr("\(duration) ms", "\(duration) мс", "\(duration) мс"), warning: isSlow || probe.lost > 0)
     }
     if let router {
         report.rows.append(row(tr("Router", "Роўтар", "Роутер"), router, limit: slowRouter))

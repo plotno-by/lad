@@ -14,6 +14,8 @@ struct Row: Identifiable {
     var title: String
     var detail: String = ""
     var value: String = ""
+    /** Measurement shown before the value in its own column, empty when there is none, nil when the row has no such column. */
+    var measurement: String?
     /** Marks a value that needs attention. */
     var warning = false
     /** Marks personal text that a snapshot hides. */
