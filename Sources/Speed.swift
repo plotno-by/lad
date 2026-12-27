@@ -46,10 +46,17 @@ func collectMemory() -> Report {
     let pressure = kernelValue("kern.memorystatus_vm_pressure_level")
     report.isBad = pressure >= 2
     if pressure >= 4 {
-        report.verdict = tr("There is not enough memory, so the Mac is slow. Close the apps and tabs you do not need.", "Памяці не хапае, таму Mac тармозіць. Закрыйце непатрэбныя праграмы і ўкладкі.", "Памяти не хватает, поэтому Mac тормозит. Закройте ненужные программы и вкладки.")
+        report.verdict = tr("Not enough", "Не хапае", "Не хватает")
+        report.advice = tr("This slows the Mac down. Close the apps and tabs you do not need.", "Праз гэта Mac тармозіць. Закрыйце непатрэбныя праграмы і ўкладкі.", "Из-за этого Mac тормозит. Закройте ненужные программы и вкладки.")
+    } else if report.isBad {
+        report.verdict = tr("Almost full", "Амаль скончылася", "Почти закончилась")
+        report.advice = tr("Close what you do not need.", "Закрыйце лішняе.", "Закройте лишнее.")
+    } else if Int64(swap.xsu_used) > total / 4 {
+        report.verdict = tr("Enough for now", "Пакуль хапае", "Пока хватает")
+        report.advice = tr("Some apps may open slower.", "Частка праграм можа адкрывацца павольней.", "Часть программ может открываться медленнее.")
+        report.state = .informing
     } else {
-        report.verdict = report.isBad ? tr("Memory is almost full. Close what you do not need.", "Памяць амаль скончылася. Закрыйце лішняе.", "Память почти закончилась. Закройте лишнее.") : Int64(swap.xsu_used) > total / 4
-            ? tr("There is enough memory now, but some apps may open slower.", "Зараз памяці хапае, але частка праграм можа адкрывацца павольней.", "Сейчас памяти хватает, но часть программ может открываться медленнее.") : tr("There is enough memory.", "Памяці хапае.", "Памяти хватает.")
+        report.verdict = tr("Enough", "Хапае", "Хватает")
     }
     return report
 }
@@ -75,11 +82,16 @@ func collectHeat() -> Report {
         Row(title: tr("Heat", "Нагрэў", "Нагрев"), value: heat.0, warning: heat.1),
         Row(title: tr("Low Power Mode", "Рэжым энергазберажэння", "Режим энергосбережения"), value: saving ? tr("on", "уключаны", "включён") : tr("off", "выключаны", "выключен"), warning: saving),
     ]
-    report.isBad = heat.1 || saving
+    report.isBad = heat.1
     if heat.1 {
-        report.verdict = tr("The Mac is very hot and may slow down. Take it out of the sun and close heavy apps.", "Mac моцна нагрэўся і можа тармазіць. Прыбярыце яго з сонца, закрыйце цяжкія праграмы.", "Mac сильно нагрелся и может тормозить. Уберите его с солнца, закройте тяжёлые программы.")
+        report.verdict = tr("Very hot", "Моцна нагрэўся", "Сильно нагрелся")
+        report.advice = tr("The Mac may slow down. Take it out of the sun and close heavy apps.", "Mac можа тармазіць. Прыбярыце яго з сонца, закрыйце цяжкія праграмы.", "Mac может тормозить. Уберите его с солнца, закройте тяжёлые программы.")
+    } else if saving {
+        report.verdict = tr("Works slower to save power", "Беражэ зарад, працуе павольней", "Бережёт заряд, работает медленнее")
+        report.advice = tr("You can turn this off in the settings: \(SettingsPage.battery.path).", "Гэта можна выключыць у наладах: \(SettingsPage.battery.path).", "Это можно выключить в Настройках: \(SettingsPage.battery.path).")
+        report.state = .advising
     } else {
-        report.verdict = saving ? tr("The Mac saves power and works slower. You can turn this off in the settings: \(SettingsPage.battery.path).", "Mac беражэ зарад і працуе павольней. Гэта можна выключыць у наладах: \(SettingsPage.battery.path).", "Mac бережёт заряд и работает медленнее. Это можно выключить в Настройках: \(SettingsPage.battery.path).") : tr("The Mac is not overheated and does not limit its speed.", "Mac не перагрэты і не абмяжоўвае хуткасць.", "Mac не перегрет и не ограничивает скорость.")
+        report.verdict = tr("Normal", "У норме", "В норме")
     }
     return report
 }
@@ -102,8 +114,7 @@ func collectBackground() -> Report {
     ]
     for (title, names) in services {
         let value = load(names)
-        report.rows.append(
-            Row(title: title, value: tr("load \(Int(value))%", "нагрузка \(Int(value)) %", "нагрузка \(Int(value)) %"), warning: value >= busyLoad))
+        report.rows.append(Row(title: title, value: tr("load \(Int(value))%", "нагрузка \(Int(value)) %", "нагрузка \(Int(value)) %"), warning: value >= busyLoad))
     }
     let backup = run("/usr/bin/tmutil", ["status"], timeout: 10).output
     let hasDisk = run("/usr/bin/tmutil", ["destinationinfo"], timeout: 10).output.contains("ID")
@@ -113,9 +124,9 @@ func collectBackground() -> Report {
             title: tr("Time Machine backup", "Рэзервовая копія Time Machine", "Резервная копия Time Machine"), detail: hasDisk ? "" : tr("Without it you may lose your files. Connect an external disk and turn on the backup in the settings", "Без яе файлы можна страціць. Падключыце знешні дыск і ўключыце яе ў наладах", "Без неё файлы можно потерять. Подключите внешний диск и включите её в Настройках"),
             value: isRunning ? tr("in progress", "ствараецца", "создаётся") : hasDisk ? tr("set up", "наладжана", "настроена") : tr("not set up", "не наладжана", "не настроена"), warning: isRunning), at: 1)
     let isBusy = report.rows.contains(where: \.warning)
-    report.state = isBusy ? .informing : nil
-    report.verdict = isBusy
-        ? tr("macOS is busy and may slow the Mac down. It usually passes by itself.", "macOS занятая і можа запавольваць Mac. Звычайна гэта праходзіць само.", "macOS занята и может замедлять Mac. Обычно это проходит само.") : tr("macOS does not slow the Mac down.", "macOS не запавольвае Mac.", "macOS не замедляет Mac.")
+    report.state = isBusy ? .advising : nil
+    report.verdict = isBusy ? tr("May slow the Mac down", "Можа запавольваць Mac", "Может замедлять Mac") : tr("No heavy load", "Не нагружае", "Не нагружает")
+    report.advice = isBusy ? tr("It usually passes by itself.", "Звычайна гэта праходзіць само.", "Обычно это проходит само.") : nil
     return report
 }
 
@@ -146,7 +157,7 @@ func collectStartup() -> Report {
     } else if items != nil {
         report.notice = tr("Part of the list is hidden. Turn on System Events for \(appName) in the settings: \(SettingsPage.automation.path).\n", "Частка спіса схаваная. Уключыце System Events для \(appName) у наладах: \(SettingsPage.automation.path).\n", "Часть списка скрыта. Включите System Events для \(appName) в Настройках: \(SettingsPage.automation.path).\n")
     }
-    var services: Set<String> = []
+    var services = Set<String>()
     for folder in [home + "/Library/LaunchAgents", "/Library/LaunchAgents", "/Library/LaunchDaemons"] {
         for file in (try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? [] where file.hasSuffix(".plist") {
             let job = NSDictionary(contentsOfFile: folder + "/" + file)
@@ -155,9 +166,12 @@ func collectStartup() -> Report {
         }
     }
     report.rows += services.sorted { $0.lowercased() < $1.lowercased() }.map { Row(title: $0) }
-    report.verdict = report.rows.isEmpty
-        ? report.notice == nil ? tr("Nothing starts with the Mac.", "Разам з Mac нічога не запускаецца.", "Вместе с Mac ничего не запускается.") : tr("Nothing found, but part of the list is hidden.", "Нічога не знайшлі, але частка спіса схаваная.", "Ничего не нашли, но часть списка скрыта.")
-        : tr("Total: \(report.rows.count). Turn off only what you know.", "Усяго: \(report.rows.count). Адключайце толькі тое, што ведаеце.", "Всего: \(report.rows.count). Отключайте только то, что знаете.")
+    if report.rows.isEmpty {
+        report.verdict = report.notice == nil && report.access == nil ? tr("Nothing", "Нічога", "Ничего") : tr("Nothing found", "Нічога не знайшлі", "Ничего не нашли")
+    } else {
+        report.verdict = tr(plural(report.rows.count, "app", "apps"), count(report.rows.count, "праграма", "праграмы", "праграм"), count(report.rows.count, "программа", "программы", "программ"))
+        report.advice = tr("Turn off only what you know.", "Адключайце толькі тое, што ведаеце.", "Отключайте только то, что знаете.")
+    }
     report.notice = (report.notice ?? "") + tr("See the full list and turn items off in the settings: \(SettingsPage.login.path).", "Паглядзець увесь спіс і адключыць лішняе можна ў наладах: \(SettingsPage.login.path).", "Посмотреть весь список и отключить лишнее можно в Настройках: \(SettingsPage.login.path).")
     return report
 }
@@ -200,7 +214,7 @@ func collectExtensions() -> Report {
             total += names.count
             report.rows += names.sorted().map { Row(title: $0, value: "Chrome") }
         } else {
-            report.notice = tr("Seeing Chrome extensions needs full disk access.", "Каб убачыць пашырэнні Chrome, патрэбны поўны доступ да дыска.", "Чтобы увидеть расширения Chrome, нужен полный доступ к диску.")
+            report.notice = tr("To see Chrome extensions, full disk access is needed.", "Каб убачыць пашырэнні Chrome, патрэбны поўны доступ да дыска.", "Чтобы увидеть расширения Chrome, нужен полный доступ к диску.")
         }
     }
     var safari = Set<String>()
@@ -214,9 +228,9 @@ func collectExtensions() -> Report {
     total += safari.count
     report.rows += safari.sorted().map { Row(title: $0, value: "Safari") }
     if total > 0 {
-        report.verdict = tr("\(plural(total, "extension is", "extensions are")) installed.", "Усталявана \(count(total, "пашырэнне", "пашырэнні", "пашырэнняў")).", "Установлено \(count(total, "расширение", "расширения", "расширений")).")
+        report.verdict = tr(plural(total, "extension", "extensions"), count(total, "пашырэнне", "пашырэнні", "пашырэнняў"), count(total, "расширение", "расширения", "расширений"))
     } else {
-        report.verdict = report.notice == nil ? tr("There are no extensions in Chrome and Safari.", "У Chrome і Safari пашырэнняў няма.", "В Chrome и Safari расширений нет.") : tr("There are no Safari extensions.", "Пашырэнняў Safari няма.", "Расширений Safari нет.")
+        report.verdict = report.notice == nil ? nothing : tr("None in Safari", "У Safari няма", "В Safari нет")
     }
     return report
 }

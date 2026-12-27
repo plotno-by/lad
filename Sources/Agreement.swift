@@ -115,7 +115,7 @@ struct AgreementView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /** Draws a section, the first one with a bold first paragraph. */
+    /** Draws a section, the first one with a medium first paragraph. */
     private func section(_ index: Int) -> some View {
         let isMain = index == 0
         let paragraphs = agreement.sections[index].text.text.components(separatedBy: "\n")
@@ -125,7 +125,7 @@ struct AgreementView: View {
                 .accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(paragraphs.indices, id: \.self) { position in
-                    Text(paragraphs[position]).typography(14, isMain && position == 0 ? .semibold : .regular)
+                    Text(paragraphs[position]).typography(14, isMain && position == 0 ? .medium : .regular)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }

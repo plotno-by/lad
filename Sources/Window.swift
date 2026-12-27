@@ -18,6 +18,7 @@ enum Palette {
     static let hover = pair(0x0A0A0A, 0x262626, 0.05, 0.6)
     static let selected = pair(0x0A0A0A, 0x262626, 0.05, 1)
     static let warning = pair(0xC10007, 0xFF6467)
+    static let advice = pair(0xA65F00, 0xF0B100)
     static let changes = pair(0xF0B100, 0xF0B100)
     static let changesText = pair(0x0A0A0A, 0x0A0A0A)
     static let good = pair(0x497D00, 0x9AE600)
@@ -398,6 +399,12 @@ struct Mark: View {
     }
 }
 
+extension Mark {
+    static let good = Mark(symbol: "checkmark.circle.fill", color: Palette.good)
+    static let advice = Mark(symbol: "exclamationmark.triangle.fill", color: Palette.advice)
+    static let problem = Mark(symbol: "exclamationmark.circle.fill", color: Palette.warning)
+}
+
 /** Formats the time of a day in the current language. */
 func clock(_ date: Date) -> String {
     date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: Language.current.locale))
@@ -428,34 +435,66 @@ extension CheckTime {
     }
 }
 
+/** Heading of a group of panels, with the time of its last check. */
+struct GroupHeading: View {
+    let title: String
+    var time: CheckTime?
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 16) {
+            Text(title).typography(18, .semibold).accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            time
+        }
+        .padding(.horizontal, 20)
+        .padding(.bottom, 12)
+    }
+}
+
+/** Title of a row with its state at the right edge. */
+struct TitleLine<Accessory: View>: View {
+    let title: String
+    let state: String
+    /** Mark of the state, nil when the state only informs. */
+    var mark: Mark?
+    var color = Palette.text
+    /** Content right after the title. */
+    @ViewBuilder let accessory: Accessory
+
+    var body: some View {
+        HStack(spacing: 16) {
+            HStack(spacing: 8) {
+                Text(title).typography(14, .semibold)
+                accessory
+            }
+            .layoutPriority(1)
+            Spacer(minLength: 0)
+            HStack(spacing: 8) {
+                mark
+                Text(state).typography(14).monospacedDigit().multilineTextAlignment(.trailing).foregroundStyle(color)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
 /** First panel with the state of the disk and the facts about the Mac. */
 struct Summary: View {
-    let title: String
     let report: Report?
     /** Bytes that can be cleaned, once they are known. */
     let cleanable: Int64?
-    /** Time of the last check of the sections that read little. */
-    let checked: Date?
-    /** Time and result of the last cleaning. */
-    let cleaned: (date: Date, size: Int64)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 12) {
-                Mark(
-                    symbol: report == nil ? "" : isBad ? "exclamationmark.circle.fill" : "checkmark.circle.fill",
-                    color: isBad ? Palette.warning : Palette.good)
-                Text(title).typography(12, .medium).foregroundStyle(Palette.muted)
-                Spacer()
-                CheckTime(date: checked, cleaned: cleaned)
-            }
-            Text(headline).typography(20, .semibold).foregroundStyle(isBad ? Palette.warning : Palette.text)
-                .fixedSize(horizontal: false, vertical: true).padding(.top, 4)
-            if !advice.isEmpty {
-                Text(advice).typography(14).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
+            TitleLine(
+                title: tr("Disk space", "Месца на дыску", "Место на диске"), state: report?.verdict ?? tr("Checking…", "Правяраю…", "Проверяю…"),
+                mark: report == nil ? Mark(symbol: "") : isBad ? .problem : .good, color: isBad ? Palette.warning : report == nil ? Palette.muted : Palette.text
+            ) {}
+            if let advice = report?.advice {
+                Text(advice).typography(14).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
             }
             if let disk = report?.disk {
-                diskBar(free: disk.free, total: disk.total).padding(.top, 16)
+                diskBar(free: disk.free, total: disk.total).padding(.top, 12)
                 legend(free: disk.free, total: disk.total).padding(.top, 8)
             }
             if let rows = report?.rows, !rows.isEmpty {
@@ -471,20 +510,6 @@ struct Summary: View {
 
     private var isBad: Bool {
         report?.isBad == true
-    }
-
-    /** First sentence of the verdict. */
-    private var headline: String {
-        guard let verdict = report?.verdict else {
-            return tr("Checking…", "Правяраю…", "Проверяю…")
-        }
-        return verdict.range(of: ". ").map { String(verdict[..<$0.lowerBound]) + "." } ?? verdict
-    }
-
-    /** Verdict without its first sentence. */
-    private var advice: String {
-        let verdict = report?.verdict ?? ""
-        return verdict.range(of: ". ").map { String(verdict[$0.upperBound...]) } ?? ""
     }
 
     /** Draws the used, the cleanable and the free part of the disk. */
@@ -512,30 +537,27 @@ struct Summary: View {
                 legendItem(cleanableTitle, formatSize(cleanable), Palette.cleanable)
             }
             Spacer(minLength: 0)
-            legendItem(tr("Free disk space", "Вольна на дыску", "Свободно на диске"), tr("\(formatSize(free)) of \(formatSize(total))", "\(formatSize(free)) з \(formatSize(total))", "\(formatSize(free)) из \(formatSize(total))"), Palette.free)
+            legendItem(tr("Free", "Вольна", "Свободно"), tr("\(formatSize(free)) of \(formatSize(total))", "\(formatSize(free)) з \(formatSize(total))", "\(formatSize(free)) из \(formatSize(total))"), Palette.free)
         }
     }
 
     private func legendItem(_ name: String, _ value: String, _ color: Color) -> some View {
         HStack(spacing: 8) {
             Circle().fill(color).frame(width: 8, height: 8)
-            (Text(name + " ").foregroundStyle(Palette.muted) + Text(value).font(Font(brandFont(12, .semibold)))).typography(12).monospacedDigit().fixedSize()
+            (Text(name + " ").font(Font(brandFont(12, .semibold))) + Text(value).foregroundStyle(Palette.muted)).typography(12).monospacedDigit().fixedSize()
         }
     }
 
     private func fact(_ row: Row) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(row.title).typography(12).foregroundStyle(Palette.muted)
-            Text(row.value).typography(14, .medium).monospacedDigit().foregroundStyle(row.warning ? Palette.warning : Palette.text)
-            if !row.detail.isEmpty {
-                Text(row.detail).typography(12).foregroundStyle(Palette.muted)
-            }
+            Text(row.title).typography(14, .semibold)
+            Text(row.value).typography(14).monospacedDigit().foregroundStyle(row.warning ? Palette.warning : Palette.muted)
         }
         .fixedSize(horizontal: false, vertical: true)
     }
 }
 
-/** One section of a panel: the verdict, and the rows when it is open. */
+/** One section of a panel: its title and its state, and when it is open, the advice and the rows. */
 struct SectionView: View {
     let kind: SectionKind
     let report: Report?
@@ -557,7 +579,7 @@ struct SectionView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             head
-            if !shownRows.isEmpty {
+            if isShowingAll, hasDetails {
                 details
             }
         }
@@ -580,68 +602,53 @@ struct SectionView: View {
         kind.isFixed || isOpen
     }
 
-    private var shownRows: [Row] {
-        isShowingAll ? rows : rows.filter(\.warning)
+    /** Tells whether the section has more to show than its state. */
+    private var hasDetails: Bool {
+        !isWaiting && (!rows.isEmpty || report?.advice != nil || report?.notice != nil)
     }
 
-    /** Tells whether the closed section hides rows, explanations or the notice. */
+    /** Tells whether a click opens and closes the section. */
     private var folds: Bool {
-        !kind.isFixed && !rows.isEmpty
-            && (rows.contains { !$0.warning } || report?.notice != nil || report?.access != nil || (kind.purpose != .space && rows.contains { !$0.detail.isEmpty }))
+        !kind.isFixed && hasDetails
     }
 
-    /** Tells that there is nothing to clean. */
+    /** Tells that there is nothing to look at. */
     private var isQuiet: Bool {
-        kind.purpose == .space && report != nil && report?.state == nil && !isWaiting && !isBad && rows.isEmpty
+        isWaiting || (kind.purpose == .space && rows.isEmpty)
     }
 
-    private var verdict: String {
+    private var state: String {
         if isWaiting {
             return isActing ? tr("Starting, this may take a couple of minutes…", "Запускаю, гэта можа заняць пару хвілін…", "Запускаю, это может занять пару минут…") : tr("Checking…", "Правяраю…", "Проверяю…")
         }
-        return report?.verdict ?? (kind.introPhrase?.text ?? "")
+        return report?.verdict ?? ""
     }
 
-    private var mark: Mark {
+    /** Mark of the state, nil when the state only informs. */
+    private var mark: Mark? {
         if isLoading {
             return Mark(symbol: "")
         }
         if isBad {
-            return Mark(symbol: "exclamationmark.circle.fill", color: Palette.warning)
+            return .problem
         }
-        switch report?.state {
-        case .closed: return Mark(symbol: "lock.fill")
-        case .unchecked: return Mark(symbol: "circle.dashed")
-        case .informing: return Mark(symbol: "info.circle")
-        case nil: break
+        if report?.state == .advising {
+            return .advice
         }
-        guard report != nil else {
-            return Mark(symbol: "circle.dashed")
-        }
-        switch kind.purpose {
-        case .health: return Mark(symbol: "checkmark.circle.fill", color: Palette.good)
-        case .advice: return Mark(symbol: "info.circle")
-        case .space: return isQuiet ? Mark(symbol: "checkmark") : Mark(symbol: "internaldrive", color: Palette.text)
-        }
+        return report != nil && report?.state == nil && kind.purpose == .health ? .good : nil
     }
 
     private var head: some View {
-        HStack(spacing: 12) {
-            mark
-            VStack(alignment: .leading, spacing: 2) {
-                Text(kind.title).typography(12, .medium).foregroundStyle(Palette.muted)
-                if !verdict.isEmpty {
-                    Text(verdict).typography(14, isBad || (kind.purpose == .space && !rows.isEmpty) ? .medium : .regular)
-                        .foregroundStyle(isBad ? Palette.warning : isWaiting || isQuiet ? Palette.muted : Palette.text)
+        HStack(spacing: 16) {
+            VStack(alignment: .leading, spacing: 4) {
+                TitleLine(title: kind.title, state: state, mark: mark, color: isBad ? Palette.warning : isQuiet ? Palette.muted : Palette.text) {
+                    if folds {
+                        chevron
+                    }
                 }
-                if rows.isEmpty, !isWaiting, let notice = report?.notice {
-                    Text(notice).typography(12).foregroundStyle(Palette.muted)
+                if report == nil, !isWaiting, let intro = kind.introPhrase?.text {
+                    Text(intro).typography(12).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
                 }
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if !rows.isEmpty, let size = report?.size, size > 0 {
-                Text(formatSize(size)).typography(14, .semibold).monospacedDigit().fixedSize()
             }
             if !isWaiting, rows.isEmpty, let access = report?.access {
                 accessButton(access)
@@ -649,19 +656,10 @@ struct SectionView: View {
             if !isWaiting, let label = report?.action?.label ?? kind.buttonPhrase?.text {
                 Button(label, action: press).buttonStyle(ControlStyle())
             }
-            if folds {
-                Button(action: toggle) {
-                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.muted)
-                        .rotationEffect(.degrees(isOpen ? 90 : 0)).frame(width: 12, height: 20)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(kind.title)
-                .accessibilityValue(isOpen ? tr("expanded", "разгорнута", "раскрыто") : tr("collapsed", "згорнута", "свёрнуто"))
-            }
         }
         .padding(.horizontal, 20)
-        .padding(.top, isQuiet ? 8 : 12)
-        .padding(.bottom, isQuiet ? 8 : verdict.isEmpty && !shownRows.isEmpty ? 4 : 12)
+        .padding(.vertical, 8)
+        .frame(minHeight: 52)
         .background(folds && isHovered.wrappedValue ? Palette.hover : .clear)
         .contentShape(Rectangle())
         .onHover { isHovered.wrappedValue = $0 }
@@ -672,6 +670,17 @@ struct SectionView: View {
         }
     }
 
+    /** Button that points right when the section is closed and down when it is open. */
+    private var chevron: some View {
+        Button(action: toggle) {
+            Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.muted)
+                .rotationEffect(.degrees(isOpen ? 90 : 0)).frame(width: 12, height: 20)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(kind.title)
+        .accessibilityValue(isOpen ? tr("expanded", "разгорнута", "раскрыто") : tr("collapsed", "згорнута", "свёрнуто"))
+    }
+
     /** Opens the step of the access wizard for one permission. */
     private func accessButton(_ access: Access) -> some View {
         Button(tr("Allow…", "Дазволіць…", "Разрешить…")) { allow(access) }.buttonStyle(ControlStyle())
@@ -679,41 +688,41 @@ struct SectionView: View {
 
     private var details: some View {
         VStack(alignment: .leading, spacing: 12) {
-            ForEach(shownRows) { row in
+            if let advice = report?.advice {
+                Text(advice).typography(14).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+            }
+            ForEach(rows) { row in
                 line(row)
                 if let key = row.keys.first, openedRows.contains(key) {
                     ForEach(row.children) { line($0, parent: row).padding(.leading, 20) }
                 }
             }
-            if shownRows.count < rows.count {
-                Button(tr("and \(rows.count - shownRows.count) more", "і яшчэ \(rows.count - shownRows.count)", "и ещё \(rows.count - shownRows.count)"), action: toggle)
-                    .buttonStyle(.plain).typography(14, .medium).foregroundStyle(Palette.muted)
-            }
-            if isShowingAll, let access = report?.access {
-                HStack(spacing: 12) {
-                    Text(access.gap).typography(12).foregroundStyle(Palette.muted)
+            if !rows.isEmpty, let access = report?.access {
+                HStack(spacing: 16) {
+                    Text(access.gap).typography(14).foregroundStyle(Palette.muted)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     accessButton(access)
                 }
             }
-            if isShowingAll, let notice = report?.notice {
+            if let notice = report?.notice {
                 Text(notice).typography(12).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(EdgeInsets(top: 4, leading: 52, bottom: 16, trailing: 44))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(EdgeInsets(top: -4, leading: 20, bottom: 16, trailing: 20))
     }
 
     /** Button that excludes a row from the cleaning or returns it. */
     private func exclusionButton(_ row: Row, isExcluded: Bool) -> some View {
         Button { toggleExclusion(row) } label: {
             Image(systemName: isExcluded ? "arrow.uturn.backward" : "minus.circle").font(.system(size: 14)).foregroundStyle(Palette.muted)
-                .frame(width: 24, height: 20).contentShape(Rectangle())
+                .frame(width: 24, height: 20, alignment: .trailing).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .help(isExcluded ? tr("Remove from exclusions", "Вярнуць з выключэнняў", "Вернуть из исключений") : tr("Exclude from cleaning", "Не ачышчаць", "Не очищать"))
         .accessibilityLabel((isExcluded ? tr("Remove from exclusions: ", "Вярнуць з выключэнняў: ", "Вернуть из исключений: ") : tr("Exclude: ", "Дадаць у выключэнні: ", "Добавить в исключения: ")) + row.title)
-        .offset(x: 28)
+        .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
     }
 
     /** Button under a row that shows or hides the items it sums up. */
@@ -735,7 +744,7 @@ struct SectionView: View {
                     .blur(radius: isHidden && !row.detail.isEmpty ? 4 : 0)
                 if isExcluded {
                     Text(tr("Excluded", "У выключэннях", "В исключениях")).typography(12, .medium).foregroundStyle(Palette.muted)
-                } else if !row.detail.isEmpty, isShowingAll || kind.purpose == .space {
+                } else if !row.detail.isEmpty {
                     Text(row.detail).typography(12).foregroundStyle(Palette.muted).lineLimit(2).truncationMode(.middle)
                 }
                 if !row.children.isEmpty {
@@ -743,6 +752,9 @@ struct SectionView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            if !row.keys.isEmpty, !isInherited {
+                exclusionButton(row, isExcluded: isExcluded)
+            }
             if let size = row.size {
                 Capsule().fill(Palette.border).frame(width: 64, height: 4)
                     .overlay(alignment: .leading) {
@@ -757,11 +769,6 @@ struct SectionView: View {
                     .foregroundStyle(isExcluded ? Palette.muted : isBad && row.warning ? Palette.warning : Palette.text)
                     .blur(radius: isHidden && row.detail.isEmpty ? 4 : 0)
                     .frame(minWidth: 80, alignment: .trailing)
-            }
-        }
-        .overlay(alignment: .topTrailing) {
-            if !row.keys.isEmpty, !isInherited {
-                exclusionButton(row, isExcluded: isExcluded)
             }
         }
     }
@@ -781,28 +788,20 @@ struct Content: View {
             if !model.hasAccess {
                 access.padding(.top, 8)
             }
-            Summary(
-                title: sections[0].title, report: model.reports[0],
-                cleanable: sections.firstIndex { $0.isCleanable }.flatMap { model.reports[$0]?.size },
-                checked: model.checkTime(isDisk: false), cleaned: model.cleaned
-            )
-            .padding(.top, model.hasAccess ? 8 : 16)
+            GroupHeading(title: sections[0].title, time: CheckTime(date: model.checkTime(isDisk: false), cleaned: model.cleaned))
+                .padding(.top, model.hasAccess ? 8 : 24)
+            Summary(report: model.reports[0], cleanable: sections.firstIndex { $0.isCleanable }.flatMap { model.reports[$0]?.size })
             ForEach(groups, id: \.lowerBound) { group in
                 if let heading = sections[group.lowerBound].headingPhrase?.text {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(heading).typography(18, .semibold)
-                        Spacer()
-                        if sections[group.lowerBound].purpose == .space {
-                            CheckTime(date: model.checkTime(isDisk: true)).padding(.trailing, 20)
-                        }
-                    }
-                    .padding(.top, 32).padding(.bottom, 12)
+                    GroupHeading(title: heading, time: sections[group.lowerBound].purpose == .space ? CheckTime(date: model.checkTime(isDisk: true)) : nil)
+                        .padding(.top, 32)
                 } else {
                     Spacer().frame(height: 16)
                 }
                 VStack(spacing: 0) {
-                    ForEach(group, id: \.self) { index in
-                        if index > group.lowerBound {
+                    let order = ordered(group)
+                    ForEach(order, id: \.self) { index in
+                        if index != order.first {
                             Palette.border.frame(height: 1)
                         }
                         section(index)
@@ -825,6 +824,15 @@ struct Content: View {
         return zip(starts, starts.dropFirst() + [sections.count]).map { $0..<$1 }
     }
 
+    /** Orders the sections of a panel: problems, then advice, then the rest in the order of display. */
+    private func ordered(_ group: Range<Int>) -> [Int] {
+        func rank(_ index: Int) -> Int {
+            let report = model.reports[index]
+            return report?.isBad == true ? 0 : report?.state == .advising ? 1 : 2
+        }
+        return group.sorted { (rank($0), $0) < (rank($1), $1) }
+    }
+
     /** Request for the full disk access. */
     private var access: some View {
         HStack(spacing: 12) {
@@ -836,7 +844,7 @@ struct Content: View {
                 Button(tr("Restart", "Перазапусціць", "Перезапустить"), action: model.restart).buttonStyle(ControlStyle(isMain: true))
             }
         }
-        .padding(EdgeInsets(top: 12, leading: 20, bottom: 12, trailing: 12))
+        .padding(EdgeInsets(top: 12, leading: 20, bottom: 12, trailing: 20))
         .background(Palette.selected, in: RoundedRectangle(cornerRadius: 12))
     }
 

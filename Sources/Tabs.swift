@@ -155,7 +155,7 @@ func collectTabs() -> Report {
         let files = sessionFiles()
         let parsed = files?.map { try? parseSession(Data(contentsOf: $0)) }
         if files == nil || files?.isEmpty == true {
-            notices.append(tr("Finding forgotten tabs needs full disk access.", "Каб знайсці забытыя ўкладкі, патрэбны поўны доступ да дыска.", "Чтобы найти забытые вкладки, нужен полный доступ к диску."))
+            notices.append(tr("To find forgotten tabs, full disk access is needed.", "Каб знайсці забытыя ўкладкі, патрэбны поўны доступ да дыска.", "Чтобы найти забытые вкладки, нужен полный доступ к диску."))
         } else if parsed?.contains(where: { $0 == nil }) == true {
             notices.append(tr("Chrome does not show forgotten tabs.", "Забытыя ўкладкі Chrome не паказвае.", "Забытые вкладки Chrome не показывает."))
         }
@@ -181,17 +181,20 @@ func collectTabs() -> Report {
             report.access = report.access ?? .safari
         }
     }
-    if report.rows.isEmpty, let access = report.access {
-        report.verdict = access.gap
+    if report.rows.isEmpty, report.access != nil {
+        report.verdict = noAccess
         report.state = .unchecked
     } else if report.rows.isEmpty {
-        report.verdict = tr("Chrome and Safari are closed.", "Chrome і Safari закрытыя.", "Chrome и Safari закрыты.")
+        report.verdict = tr("Chrome and Safari are closed", "Chrome і Safari закрытыя", "Chrome и Safari закрыты")
     } else if forgotten > 0 {
-        report.verdict = tr("You have not opened \(plural(forgotten, "tab", "tabs")) for a long time. Close the ones you do not need to free memory.", "\(count(forgotten, "укладку", "укладкі", "укладак")) вы даўно не адкрывалі. Закрыйце непатрэбныя, каб вызваліць памяць.", "\(count(forgotten, "вкладку", "вкладки", "вкладок")) вы давно не открывали. Закройте ненужные, чтобы освободить память.")
-    } else if total > 0 {
-        report.verdict = tr("\(plural(total, "tab is", "tabs are")) open.", "Адкрыта \(count(total, "укладка", "укладкі", "укладак")).", "\(total % 10 == 1 && total % 100 != 11 ? "Открыта" : "Открыто") \(count(total, "вкладка", "вкладки", "вкладок")).")
-    } else if isHidden {
-        report.verdict = tr("\(appName) cannot see the tabs. Allow it in the settings: \(SettingsPage.automation.path).", "\(appName) не бачыць укладкі. Дазвольце ў наладах: \(SettingsPage.automation.path).", "\(appName) не видит вкладки. Разрешите в Настройках: \(SettingsPage.automation.path).")
+        report.verdict = tr("\(forgotten) not opened for a long time", "\(forgotten) даўно не адкрывалі", "\(forgotten) давно не открывали")
+        report.advice = tr("Close the ones you do not need to free memory.", "Закрыйце непатрэбныя, каб вызваліць памяць.", "Закройте ненужные, чтобы освободить память.")
+        report.state = .advising
+    } else if total == 0, isHidden {
+        report.verdict = noAccess
+        report.advice = tr("Allow it in the settings: \(SettingsPage.automation.path).", "Дазвольце ў наладах: \(SettingsPage.automation.path).", "Разрешите в Настройках: \(SettingsPage.automation.path).")
+    } else {
+        report.verdict = tr(plural(total, "tab", "tabs"), count(total, "укладка", "укладкі", "укладак"), count(total, "вкладка", "вкладки", "вкладок"))
     }
     report.notice = notices.isEmpty ? nil : notices.joined(separator: "\n")
     return report

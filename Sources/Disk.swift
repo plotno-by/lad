@@ -12,6 +12,16 @@ var accessNotice: String {
     tr("Full disk access is needed.", "Патрэбны поўны доступ да дыска.", "Нужен полный доступ к диску.")
 }
 
+/** State of a section whose data the app may not read. */
+var noAccess: String {
+    tr("No access", "Няма доступу", "Нет доступа")
+}
+
+/** State of a section that found nothing. */
+var nothing: String {
+    tr("None", "Няма", "Нет")
+}
+
 /** Age after which an unopened application or an untouched project counts as abandoned. */
 let abandonedAge: TimeInterval = 30 * 86400
 /** Age after which an unchanged folder counts as left by a removed application. */
@@ -57,9 +67,8 @@ func collectSnapshots() -> Report {
     var report = Report()
     let names = run("/usr/bin/tmutil", ["listlocalsnapshots", "/"], timeout: 15).output.split(separator: "\n")
         .filter { $0.hasPrefix("com.apple.") }
-    report.verdict = names.isEmpty
-        ? tr("There are no local snapshots.", "Лакальных здымкаў няма.", "Локальных снимков нет.")
-        : tr("macOS keeps \(plural(names.count, "local snapshot", "local snapshots")) of the disk. It usually deletes them itself.", "macOS захоўвае \(count(names.count, "лакальны здымак", "лакальныя здымкі", "лакальных здымкаў")) дыска. Звычайна яна выдаляе іх сама.", "macOS хранит \(count(names.count, "локальный снимок", "локальных снимка", "локальных снимков")) диска. Обычно она удаляет их сама.")
+    report.verdict = names.isEmpty ? nothing : tr(plural(names.count, "snapshot", "snapshots"), count(names.count, "здымак", "здымкі", "здымкаў"), count(names.count, "снимок", "снимка", "снимков"))
+    report.advice = names.isEmpty ? nil : tr("macOS usually deletes them itself.", "Звычайна macOS выдаляе іх сама.", "Обычно macOS удаляет их сама.")
     report.rows = names.map {
         Row(title: $0.contains("TimeMachine") ? tr("Time Machine snapshot", "Здымак Time Machine", "Снимок Time Machine") : tr("Snapshot before a macOS update", "Здымак перад абнаўленнем macOS", "Снимок перед обновлением macOS"), detail: snapshotDate(String($0)), keys: ["snapshot:" + $0])
     }
@@ -176,12 +185,13 @@ func collectApplications() -> Report {
     found.sort { $0.date < $1.date }
     let old = found.filter(\.isOld)
     let days = Int(abandonedAge / 86400)
-    report.verdict = old.isEmpty
-        ? tr("No forgotten apps.", "Забытых праграм не знайшлі.", "Забытых программ не нашли.")
-        : tr("You have not opened \(plural(old.count, "app", "apps")) for over \(days) days. You can free up to \(formatSize(old.map(\.size).reduce(0, +))).", "\(count(old.count, "праграму", "праграмы", "праграм")) вы не адкрывалі больш за \(days) дзён. Можна вызваліць да \(formatSize(old.map(\.size).reduce(0, +))).", "\(count(old.count, "программу", "программы", "программ")) вы не открывали больше \(days) дней. Можно освободить до \(formatSize(old.map(\.size).reduce(0, +))).")
+    report.verdict = old.isEmpty ? tr("No forgotten ones", "Забытых няма", "Забытых нет") : formatSize(old.map(\.size).reduce(0, +))
+    report.advice = (old.isEmpty
+        ? ""
+        : tr("You have not opened \(plural(old.count, "app", "apps")) for over \(days) days. ", "\(count(old.count, "праграму", "праграмы", "праграм")) вы не адкрывалі больш за \(days) дзён. ", "\(count(old.count, "программу", "программы", "программ")) вы не открывали больше \(days) дней. "))
+        + tr("Before you remove an app, save your files from it.", "Перад выдаленнем праграмы захавайце з яе свае файлы.", "Перед удалением программы сохраните из неё свои файлы.")
     report.rows = found.map(\.row)
     report.size = old.map(\.size).reduce(0, +)
-    report.notice = tr("Before you remove an app, save your files from it.", "Перад выдаленнем праграмы захавайце з яе свае файлы.", "Перед удалением программы сохраните из неё свои файлы.")
     return report
 }
 
@@ -207,7 +217,8 @@ func collectLeftovers() -> Report {
             line.range(of: marker).map { developer(String(line[$0.upperBound...]).trimmingCharacters(in: .whitespaces)) }
         })
     guard !installed.isEmpty else {
-        report.verdict = tr("Could not check. Try again later.", "Праверыць не ўдалося. Паспрабуйце пазней.", "Проверить не получилось. Попробуйте позже.")
+        report.verdict = tr("Could not check", "Праверыць не ўдалося", "Проверить не получилось")
+        report.advice = tr("Try again later.", "Паспрабуйце пазней.", "Попробуйте позже.")
         report.state = .unchecked
         return report
     }
@@ -233,15 +244,16 @@ func collectLeftovers() -> Report {
     report.rows = sizes.sorted { $0.value > $1.value }.map { Row(title: $0.key, value: formatSize($0.value), size: $0.value, keys: paths[$0.key] ?? []) }
     let counted = report.rows.filter { !$0.isExcluded(in: excluded) }
     let leftoverTotal = counted.compactMap(\.size).reduce(0, +)
-    report.verdict = counted.isEmpty
-        ? tr("No leftovers of removed apps.", "Рэшткаў выдаленых праграм не знайшлі.", "Остатков удалённых программ не нашли.")
-        : tr("Removed apps seem to have left \(formatSize(leftoverTotal)). The folders may hold your data: if you are not sure, do not delete them.", "Падобна, ад выдаленых праграм засталося \(formatSize(leftoverTotal)). У папках могуць быць вашы даныя: не ўпэўненыя, не выдаляйце.", "Похоже, от удалённых программ осталось \(formatSize(leftoverTotal)). В папках могут быть ваши данные: не уверены, не удаляйте.")
+    report.verdict = counted.isEmpty ? nothing : formatSize(leftoverTotal)
+    report.advice = report.rows.isEmpty
+        ? nil
+        : tr("The list may contain mistakes, and the folders may hold your data. If you are not sure, do not delete them.", "У спісе могуць быць памылкі, а ў папках вашы даныя. Не ўпэўненыя, не выдаляйце.", "В списке могут быть ошибки, а в папках ваши данные. Не уверены, не удаляйте.")
     report.size = leftoverTotal
     return report
 }
 
 /** Collects the sizes of folders and tells when some of them are closed. */
-func collectFolders(_ folders: [(title: String, path: String)], empty: String, found: (String) -> String) -> Report {
+func collectFolders(_ folders: [(title: String, path: String)], advice: String) -> Report {
     var report = Report()
     var total: Int64 = 0
     var isClosed = false
@@ -265,11 +277,8 @@ func collectFolders(_ folders: [(title: String, path: String)], empty: String, f
     if report.rows.isEmpty, isClosed {
         report.state = .closed
     }
-    if total > 0 {
-        report.verdict = found(formatSize(total))
-    } else if !isClosed {
-        report.verdict = empty
-    }
+    report.verdict = total > 0 ? formatSize(total) : isClosed ? noAccess : nothing
+    report.advice = report.rows.isEmpty ? nil : advice
     return report
 }
 
@@ -277,8 +286,7 @@ func collectFolders(_ folders: [(title: String, path: String)], empty: String, f
 func collectBackups() -> Report {
     collectFolders(
         [(tr("Backups", "Рэзервовыя копіі", "Резервные копии"), home + "/Library/Application Support/MobileSync/Backup")],
-        empty: tr("There are no iPhone and iPad backups.", "Рэзервовых копій iPhone і iPad няма.", "Резервных копий iPhone и iPad нет."),
-        found: { tr("Backups take \($0). Delete an old one only if there is a newer one or a copy in iCloud.", "Копіі займаюць \($0). Выдаляйце старую, толькі калі ёсць новая або копія ў iCloud.", "Копии занимают \($0). Удаляйте старую, только если есть новая или копия в iCloud.") })
+        advice: tr("Delete an old one only if there is a newer one or a copy in iCloud.", "Выдаляйце старую, толькі калі ёсць новая або копія ў iCloud.", "Удаляйте старую, только если есть новая или копия в iCloud."))
 }
 
 /** Collects the simulators, the archives and the device files of Xcode. */
@@ -288,8 +296,7 @@ func collectXcode() -> Report {
         (tr("iOS for simulators", "iOS для сімулятараў", "iOS для симуляторов"), "/Library/Developer/CoreSimulator"),
         (tr("Archives of released apps", "Архівы выпушчаных праграм", "Архивы выпущенных приложений"), home + "/Library/Developer/Xcode/Archives"),
         (tr("Files of connected devices", "Файлы падключаных прылад", "Файлы подключённых устройств"), home + "/Library/Developer/Xcode/iOS DeviceSupport"),
-    ], empty: tr("There are no Xcode files.", "Файлаў Xcode няма.", "Файлов Xcode нет."),
-        found: { tr("Files for building iPhone apps take \($0). If you do not build apps, you do not need them. If you do, keep the archives.", "Файлы для стварэння праграм пад iPhone займаюць \($0). Калі вы не ствараеце праграмы, яны не патрэбныя. Калі ствараеце, не выдаляйце архівы.", "Файлы для создания приложений под iPhone занимают \($0). Если вы не создаёте приложения, они не нужны. Если создаёте, не удаляйте архивы.") })
+    ], advice: tr("If you do not build iPhone apps, you do not need these files. If you do, keep the archives.", "Калі вы не ствараеце праграмы пад iPhone, гэтыя файлы не патрэбныя. Калі ствараеце, не выдаляйце архівы.", "Если вы не создаёте приложения под iPhone, эти файлы не нужны. Если создаёте, не удаляйте архивы."))
 }
 
 /** Collects the attachments of Messages and Mail. */
@@ -297,8 +304,7 @@ func collectAttachments() -> Report {
     collectFolders([
         (tr("Files from Messages", "Файлы з «Паведамленняў»", "Файлы из «Сообщений»"), home + "/Library/Messages/Attachments"),
         (tr("Letters and files from Mail", "Лісты і файлы з «Пошты»", "Письма и файлы из «Почты»"), home + "/Library/Mail"),
-    ], empty: tr("There are no attachments.", "Укладанняў няма.", "Вложений нет."),
-        found: { tr("Letters, photos and files from your conversations take \($0). Delete the ones you do not need in Messages and Mail, but they may also disappear from your other devices.", "Лісты, фота і файлы з перапіскі займаюць \($0). Непатрэбныя выдаляйце ў «Паведамленнях» і «Пошце», але яны могуць знікнуць і на іншых прыладах.", "Письма, фото и файлы из переписки занимают \($0). Ненужные удаляйте в «Сообщениях» и «Почте», но они могут исчезнуть и на других устройствах.") })
+    ], advice: tr("Delete the ones you do not need in Messages and Mail. They may also disappear from your other devices.", "Непатрэбныя выдаляйце ў «Паведамленнях» і «Пошце». Яны могуць знікнуць і на іншых прыладах.", "Ненужные удаляйте в «Сообщениях» и «Почте». Они могут исчезнуть и на других устройствах."))
 }
 
 /** Returns the date of the last change in a project. */
@@ -331,9 +337,8 @@ func collectModules() -> Report {
     let excluded = excludedKeys()
     let total = found.filter { !$0.1.isExcluded(in: excluded) }.map(\.0).reduce(0, +)
     found.sort { $0.0 > $1.0 }
-    report.verdict = total == 0
-        ? tr("Nothing to clean in the Projects folder.", "У папцы Projects ачышчаць няма чаго.", "В папке Projects чистить нечего.")
-        : tr("You can free \(formatSize(total)). Delete only the node_modules folder, not the project.", "Можна вызваліць \(formatSize(total)). Выдаляйце толькі папку node_modules, не сам праект.", "Можно освободить \(formatSize(total)). Удаляйте только папку node_modules, не сам проект.")
+    report.verdict = total == 0 ? nothing : formatSize(total)
+    report.advice = found.isEmpty ? nil : tr("Delete only the node_modules folder, not the project.", "Выдаляйце толькі папку node_modules, не сам праект.", "Удаляйте только папку node_modules, не сам проект.")
     report.rows = found.map(\.1)
     report.size = total
     return report
@@ -419,8 +424,11 @@ func collectDuplicates() -> Report {
     let counted = groups.filter { group in group.paths.contains { protectingKeys($0, in: excluded).isEmpty } }
     let waste = counted.map { $0.size * ($0.paths.count - 1) }.reduce(0, +)
     report.verdict = closed.count == folders.count
-        ? tr("Could not check: no access to the folders.", "Праверыць не ўдалося: няма доступу да папак.", "Проверить не получилось: нет доступа к папкам.")
-        : counted.isEmpty ? tr("No duplicate files over \(formatSize(Int64(duplicateFileSize))).", "Аднолькавых файлаў большых за \(formatSize(Int64(duplicateFileSize))) не знайшлі.", "Одинаковых файлов больше \(formatSize(Int64(duplicateFileSize))) не нашли.") : tr("Keep one of each to free up to \(formatSize(Int64(waste))). Before you delete a copy, make sure you do not need it.", "Калі пакінуць па адным, вызваліцца да \(formatSize(Int64(waste))). Перад выдаленнем праверце, што копія не патрэбная.", "Если оставить по одному, освободится до \(formatSize(Int64(waste))). Перед удалением проверьте, что копия не нужна.")
+        ? tr("Could not check", "Праверыць не ўдалося", "Проверить не получилось")
+        : counted.isEmpty ? tr("None over \(formatSize(Int64(duplicateFileSize)))", "Няма большых за \(formatSize(Int64(duplicateFileSize)))", "Нет больше \(formatSize(Int64(duplicateFileSize)))") : formatSize(Int64(waste))
+    report.advice = groups.isEmpty
+        ? nil
+        : tr("Keep one of each. Before you delete a copy, make sure you do not need it.", "Пакіньце па адным. Перад выдаленнем праверце, што копія не патрэбная.", "Оставьте по одному. Перед удалением проверьте, что копия не нужна.")
     report.size = Int64(waste)
     report.state = closed.count == folders.count ? .closed : nil
     report.rows = groups.map { group in

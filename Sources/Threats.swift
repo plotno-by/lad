@@ -174,9 +174,10 @@ func collectThreats() -> Report {
     let processes = readProcesses()
     let found = findThreats(items: items, processes: processes)
     report.isBad = !found.isEmpty
-    report.verdict = found.isEmpty
-        ? tr("No malware from the \(appName) list was found.", "Шкодных праграм са спіса \(appName) не знайшлі.", "Вредоносных программ из списка \(appName) не нашли.")
-        : tr("There seems to be malware on the Mac. Do not enter passwords here, check the Mac with an antivirus. If the malware steals passwords, change them on another device.", "Падобна, на Mac шкодная праграма. Не ўводзьце тут паролі, праверце Mac антывірусам. Калі яна крадзе паролі, змяніце іх з іншай прылады.", "Похоже, на Mac вредоносная программа. Не вводите здесь пароли, проверьте Mac антивирусом. Если она крадёт пароли, смените их с другого устройства.")
+    report.verdict = found.isEmpty ? tr("None found", "Не знайшлі", "Не нашли") : tr("Likely found, do not enter passwords", "Падобна, ёсць, не ўводзьце паролі", "Похоже, есть, не вводите пароли")
+    report.advice = found.isEmpty
+        ? tr("Checked against the \(appName) list.", "Праверылі па спісе \(appName).", "Проверили по списку \(appName).")
+        : tr("Check the Mac with an antivirus. If the malware steals passwords, change them on another device.", "Праверце Mac антывірусам. Калі шкодная праграма крадзе паролі, змяніце іх з іншай прылады.", "Проверьте Mac антивирусом. Если вредоносная программа крадёт пароли, смените их с другого устройства.")
     report.rows = found.map {
         Row(title: tr("Looks like \($0.threat.name)", "Падобна на \($0.threat.name)", "Похоже на \($0.threat.name)"), detail: "\($0.threat.kind.text); \($0.traces.joined(separator: ", "))", value: tr("check it", "праверце", "проверьте"), warning: true)
     }

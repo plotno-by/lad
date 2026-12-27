@@ -140,29 +140,44 @@ func hasInternet() -> Bool {
     return isAnswered
 }
 
-/** Explains the probes in words. */
-func describeResponse(router: Probe?, sites: [Probe]) -> (text: String, isBad: Bool) {
+/**
+ * Describes the probes in words.
+ *
+ * - looks for a problem from the router to the single sites
+ * - sets the state, the advice and the mark of the report
+ */
+func describeResponse(router: Probe?, sites: [Probe], in report: inout Report) {
     guard let fastest = sites.compactMap(\.time).min() else {
-        return (tr("The checked sites did not answer. Check the Wi-Fi or the cable.", "Правераныя сайты не адказалі. Праверце Wi-Fi або кабель.", "Проверенные сайты не ответили. Проверьте Wi-Fi или кабель."), true)
-    }
-    if let router, let time = router.time, time > slowRouter || router.lost > 1 {
-        return (tr("The router seems to answer slowly. Move closer or restart it.", "Падобна, роўтар адказвае павольна. Сядзьце бліжэй або перазагрузіце яго.", "Похоже, роутер отвечает медленно. Сядьте ближе или перезагрузите его."), true)
+        report.isBad = true
+        report.verdict = tr("Sites do not answer", "Сайты не адказваюць", "Сайты не отвечают")
+        report.advice = tr("Check the Wi-Fi or the cable.", "Праверце Wi-Fi або кабель.", "Проверьте Wi-Fi или кабель.")
+        return
     }
     let answered = sites.filter { $0.time != nil }
-    if answered.count < sites.count {
-        return (tr("The internet works, but some sites do not open.", "Інтэрнэт працуе, але частка сайтаў не адкрываецца.", "Интернет работает, но часть сайтов не открывается."), false)
+    if let router, let time = router.time, time > slowRouter || router.lost > 1 {
+        report.isBad = true
+        report.verdict = tr("The router answers slowly", "Роўтар адказвае павольна", "Роутер отвечает медленно")
+        report.advice = tr("Move closer or restart it.", "Сядзьце бліжэй або перазагрузіце яго.", "Сядьте ближе или перезагрузите его.")
+    } else if answered.count < sites.count {
+        report.state = .informing
+        report.verdict = tr("Some sites do not open", "Частка сайтаў не адкрываецца", "Часть сайтов не открывается")
+        report.advice = tr("The internet works.", "Інтэрнэт працуе.", "Интернет работает.")
+    } else if fastest > slowSite {
+        let reason = isVpnActive() ? tr(" Try turning off the VPN.", " Паспрабуйце выключыць VPN.", " Попробуйте выключить VPN.") : tr(" It does not look like a Wi-Fi problem, ask your provider.", " Падобна, справа не ў Wi-Fi, спытайце правайдара.", " Похоже, дело не в Wi-Fi, спросите провайдера.")
+        report.isBad = true
+        report.verdict = tr("Sites answer slowly", "Сайты адказваюць павольна", "Сайты отвечают медленно")
+        report.advice = tr("Calls may have pauses.", "У званках магчымыя паўзы.", "В звонках возможны паузы.") + (router?.time == nil && !isVpnActive() ? "" : reason)
+    } else if answered.allSatisfy({ $0.lost > 0 }) {
+        report.isBad = true
+        report.verdict = tr("Sites do not answer every time", "Сайты адказваюць не кожны раз", "Сайты отвечают не каждый раз")
+        report.advice = tr("The sound may drop in calls.", "У званках можа прападаць гук.", "В звонках может пропадать звук.")
+    } else if answered.contains(where: { $0.lost > 0 || ($0.time ?? 0) > slowSite }) {
+        report.state = .informing
+        report.verdict = tr("Some sites answer poorly", "Частка сайтаў адказвае дрэнна", "Часть сайтов отвечает плохо")
+        report.advice = tr("The sites themselves are most likely the cause.", "Хутчэй за ўсё, справа ў саміх сайтах.", "Скорее всего, дело в самих сайтах.")
+    } else {
+        report.verdict = tr("Enough for calls", "Хопіць для званкоў", "Хватит для звонков")
     }
-    if fastest > slowSite {
-        let reason = isVpnActive() ? tr("Try turning off the VPN.", "Паспрабуйце выключыць VPN.", "Попробуйте выключить VPN.") : tr("It does not look like a Wi-Fi problem, ask your provider.", "Падобна, справа не ў Wi-Fi, спытайце правайдара.", "Похоже, дело не в Wi-Fi, спросите провайдера.")
-        return (tr("Sites answer slowly, calls may have pauses. ", "Сайты адказваюць павольна, у званках магчымыя паўзы. ", "Сайты отвечают медленно, в звонках возможны паузы. ") + (router?.time == nil && !isVpnActive() ? "" : reason), true)
-    }
-    if answered.allSatisfy({ $0.lost > 0 }) {
-        return (tr("Sites do not answer every time, the sound may drop in calls.", "Сайты адказваюць не кожны раз, у званках можа прападаць гук.", "Сайты отвечают не каждый раз, в звонках может пропадать звук."), true)
-    }
-    if answered.contains(where: { $0.lost > 0 || ($0.time ?? 0) > slowSite }) {
-        return (tr("Some sites answer slowly or not every time. The sites themselves are most likely the cause.", "Частка сайтаў адказвае павольна або не кожны раз. Хутчэй за ўсё, справа ў іх.", "Часть сайтов отвечает медленно или не каждый раз. Скорее всего, дело в них."), false)
-    }
-    return (tr("Sites answer quickly enough for calls.", "Сайты адказваюць хутка, для званкоў гэтага дастаткова.", "Сайты отвечают быстро, для звонков этого достаточно."), false)
 }
 
 /** Measures the response of the router and of several sites at the same time. */
@@ -198,7 +213,7 @@ func collectResponse() -> Report {
         report.rows.append(row(tr("Router", "Роўтар", "Роутер"), router, limit: slowRouter))
     }
     report.rows += zip(probedSites, sites).map { row($0.0, $1, limit: slowSite) }
-    (report.verdict, report.isBad) = describeResponse(router: router, sites: sites)
+    describeResponse(router: router, sites: sites, in: &report)
     if router != nil, router?.time == nil {
         report.notice = tr("To check the router, turn on \(appName) in the settings: \(SettingsPage.localNetwork.path).", "Каб праверыць роўтар, уключыце \(appName) у наладах: \(SettingsPage.localNetwork.path).", "Чтобы проверить роутер, включите \(appName) в Настройках: \(SettingsPage.localNetwork.path).")
         report.isIncomplete = true
@@ -206,19 +221,37 @@ func collectResponse() -> Report {
     return report
 }
 
-/** Explains the measured speed in words. */
-func describeSpeed(down: Double, up: Double) -> (text: String, isBad: Bool) {
-    let calls = up < callSpeed ? tr(" You will be hard to see in video calls.", " У відэазванках вас будзе дрэнна відаць.", " В видеозвонках вас будет плохо видно.") : ""
-    if down >= bestFilmSpeed {
-        return (tr("The internet is good: enough for movies in the highest quality\(calls.isEmpty ? " and video calls." : "." + calls)", "Інтэрнэт добры: хопіць для фільмаў у найвышэйшай якасці\(calls.isEmpty ? " і відэазванкоў." : "." + calls)", "Интернет хороший: хватит для фильмов в самом высоком качестве\(calls.isEmpty ? " и видеозвонков." : "." + calls)"), !calls.isEmpty)
+/**
+ * Describes the measured speed in words.
+ *
+ * - names the speed by the download, or by the upload when only the upload is low
+ * - tells what the speed is enough for
+ */
+func describeSpeed(down: Double, up: Double, in report: inout Report) {
+    let hasCalls = up >= callSpeed
+    report.isBad = down < filmSpeed || !hasCalls
+    if down < pageSpeed {
+        report.verdict = tr("Almost none", "Амаль няма", "Почти нет")
+        report.advice = tr("Even pages will take long to open.", "Нават старонкі будуць адкрывацца доўга.", "Даже страницы будут открываться долго.")
+        return
     }
-    if down >= filmSpeed {
-        return (tr("The internet is fine: enough for movies in good quality\(calls.isEmpty ? " and video calls." : "." + calls)", "Інтэрнэт нармальны: хопіць для фільмаў у добрай якасці\(calls.isEmpty ? " і відэазванкоў." : "." + calls)", "Интернет нормальный: хватит для фильмов в хорошем качестве\(calls.isEmpty ? " и видеозвонков." : "." + calls)"), !calls.isEmpty)
+    if down < callSpeed {
+        report.verdict = tr("Very low", "Вельмі нізкая", "Очень низкая")
+        report.advice = tr("Enough only for pages and mail.", "Хопіць толькі для старонак і пошты.", "Хватит только для страниц и почты.")
+        return
     }
-    if down >= callSpeed {
-        return (tr("The internet is slow: movies may stop, but it is enough for pages\(calls.isEmpty ? " and a video call." : "." + calls)", "Інтэрнэт павольны: фільмы могуць спыняцца, але для старонак\(calls.isEmpty ? " і відэазванка хопіць." : " хопіць." + calls)", "Интернет медленный: фильмы могут останавливаться, но для страниц\(calls.isEmpty ? " и видеозвонка хватит." : " хватит." + calls)"), true)
+    if down >= filmSpeed, !hasCalls {
+        report.verdict = tr("Low upload", "Нізкая адпраўка", "Низкая отправка")
+    } else {
+        report.verdict = down >= bestFilmSpeed ? tr("Good", "Добрая", "Хорошая") : down >= filmSpeed ? tr("Fine", "Нармальная", "Нормальная") : tr("Low", "Нізкая", "Низкая")
     }
-    return (down >= pageSpeed ? tr("The internet is poor: enough only for pages and mail.", "Інтэрнэт дрэнны: хопіць толькі для старонак і пошты.", "Интернет плохой: хватит только для страниц и почты.") : tr("The internet is very poor: even pages will take long to open.", "Інтэрнэт вельмі дрэнны: нават старонкі будуць адкрывацца доўга.", "Интернет очень плохой: даже страницы будут открываться долго."), true)
+    let calls = hasCalls
+        ? tr("Enough for video calls.", "Для відэазванкоў хопіць.", "Для видеозвонков хватит.") : tr("You will be hard to see in video calls.", "У відэазванках вас будзе дрэнна відаць.", "В видеозвонках вас будет плохо видно.")
+    let films = down >= bestFilmSpeed
+        ? tr("Enough for movies in the highest quality. ", "Хопіць для фільмаў у найвышэйшай якасці. ", "Хватит для фильмов в самом высоком качестве. ")
+        : down >= filmSpeed
+            ? tr("Enough for movies in good quality. ", "Хопіць для фільмаў у добрай якасці. ", "Хватит для фильмов в хорошем качестве. ") : tr("Movies may stop. ", "Фільмы могуць спыняцца. ", "Фильмы могут останавливаться. ")
+    report.advice = films + calls
 }
 
 /** Measures the speed of the internet with the tool of macOS. */
@@ -230,13 +263,13 @@ func collectSpeed() -> Report {
         down > 0, up > 0
     else {
         report.isBad = !hasInternet()
-        report.verdict = report.isBad
-            ? tr("Could not measure the speed. Check your internet connection.", "Вымераць хуткасць не ўдалося. Праверце інтэрнэт.", "Измерить скорость не получилось. Проверьте интернет.")
-            : tr("Could not measure the speed. The internet works.", "Вымераць хуткасць не ўдалося. Інтэрнэт працуе.", "Измерить скорость не получилось. Интернет работает.")
+        report.verdict = tr("Could not measure", "Вымераць не ўдалося", "Измерить не получилось")
+        report.advice = report.isBad ? tr("Check your internet connection.", "Праверце інтэрнэт.", "Проверьте интернет.") : tr("The internet works.", "Інтэрнэт працуе.", "Интернет работает.")
+        report.state = .unchecked
         return report
     }
     let megabits = (down: down / 1_000_000, up: up / 1_000_000)
-    (report.verdict, report.isBad) = describeSpeed(down: megabits.down, up: megabits.up)
+    describeSpeed(down: megabits.down, up: megabits.up, in: &report)
     report.rows = [
         Row(title: tr("Download speed", "Хуткасць спампоўвання", "Скорость скачивания"), value: tr("about \(Int(megabits.down.rounded())) Mbps", "прыкладна \(Int(megabits.down.rounded())) Мбіт/с", "примерно \(Int(megabits.down.rounded())) Мбит/с"), warning: megabits.down < filmSpeed),
         Row(title: tr("Upload speed", "Хуткасць адпраўкі", "Скорость отправки"), value: tr("about \(Int(megabits.up.rounded())) Mbps", "прыкладна \(Int(megabits.up.rounded())) Мбіт/с", "примерно \(Int(megabits.up.rounded())) Мбит/с"), warning: megabits.up < callSpeed),

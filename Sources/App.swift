@@ -12,7 +12,7 @@ import CoreLocation
 import ServiceManagement
 import SwiftUI
 
-/** Purpose of a section, which sets its symbol. */
+/** Purpose of a section, which sets its mark. */
 enum Purpose {
     /** Answers whether all is well. */
     case health
@@ -551,7 +551,7 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
             var report = sections[index].collect()
             let excludable = report.rows.filter { !$0.keys.isEmpty }
             if !excludable.isEmpty, excludable.count == report.rows.count, excludable.allSatisfy({ $0.isExcluded(in: excludedKeys()) }) {
-                report.verdict = tr("Everything here is excluded.", "Усё тут у выключэннях.", "Всё здесь в исключениях.")
+                report.verdict = tr("All excluded", "Усё ў выключэннях", "Всё в исключениях")
             }
             if pressing, let action = report.action {
                 DispatchQueue.main.async { self.acting.insert(index) }
@@ -559,6 +559,7 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
                 report = sections[index].collect()
                 if report.action != nil {
                     report.verdict = action.failure
+                    report.advice = action.failureAdvice
                 }
             }
             DispatchQueue.main.async {
