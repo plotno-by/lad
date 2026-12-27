@@ -944,6 +944,7 @@ struct SectionView: View {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text(row.title).typography(14).foregroundStyle(isExcluded ? Palette.muted : Palette.text)
                         .lineLimit(1).truncationMode(.middle)
+                        .fixedSize(horizontal: !row.addresses.isEmpty, vertical: false)
                         .blur(radius: isHidden && !row.detail.isEmpty ? 4 : 0)
                         .help(row.title)
                     if let process = row.process {
@@ -972,6 +973,13 @@ struct SectionView: View {
                     }
                     .alignmentGuide(.firstTextBaseline) { $0[.bottom] + 3 }
                     .accessibilityHidden(true)
+            }
+            if !row.addresses.isEmpty {
+                VStack(alignment: .trailing, spacing: 12) {
+                    ForEach(row.addresses, id: \.self) { Text($0).typography(14).lineLimit(1).truncationMode(.middle).help($0) }
+                }
+                .blur(radius: isHidden ? 4 : 0)
+                .layoutPriority(1)
             }
             if let measurement = row.measurement {
                 Text(measurement).typography(14).monospacedDigit().foregroundStyle(Palette.muted).fixedSize()

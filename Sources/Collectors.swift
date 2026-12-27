@@ -16,6 +16,8 @@ struct Row: Identifiable {
     var value: String = ""
     /** Measurement shown before the value in its own column, empty when there is none, nil when the row has no such column. */
     var measurement: String?
+    /** Addresses shown one under another instead of the value. */
+    var addresses: [String] = []
     /** Marks a value that needs attention. */
     var warning = false
     /** Marks personal text that a snapshot hides. */
@@ -228,7 +230,7 @@ func dnsServers() -> [String] {
 func collectNetwork() -> Report {
     var report = Report()
     if let address = externalAddress() {
-        report.rows = [Row(title: tr("External IP address", "Знешні IP-адрас", "Внешний IP-адрес"), value: address, personal: !isVpnActive())]
+        report.rows = [Row(title: tr("External IP address", "Знешні IP-адрас", "Внешний IP-адрес"), addresses: [address], personal: !isVpnActive())]
     } else {
         report.isBad = !hasInternet()
         report.verdict = tr("Address not found", "Адрас не вызначаны", "Адрес не определён")
@@ -237,7 +239,7 @@ func collectNetwork() -> Report {
     }
     let servers = dnsServers()
     if !servers.isEmpty {
-        report.rows.append(Row(title: "DNS", value: servers.joined(separator: "\n")))
+        report.rows.append(Row(title: "DNS", addresses: servers))
     }
     return report
 }
