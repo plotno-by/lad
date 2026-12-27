@@ -988,11 +988,21 @@ struct SectionView: View {
                     Text(row.value).typography(14).fixedSize().foregroundStyle(valueColor(row))
                 }
             } else if !row.value.isEmpty {
-                Text(row.value).typography(14).monospacedDigit().multilineTextAlignment(.trailing).fixedSize()
+                valueText(row.value).multilineTextAlignment(.trailing).fixedSize()
                     .foregroundStyle(isExcluded ? Palette.muted : valueColor(row))
                     .blur(radius: isHidden && row.detail.isEmpty ? 4 : 0)
                     .frame(minWidth: 80, alignment: .trailing)
             }
+        }
+    }
+
+    /** Draws a value, with digits of equal width in a section that folds. */
+    @ViewBuilder
+    private func valueText(_ value: String) -> some View {
+        if kind.isFixed {
+            Text(value).typography(14)
+        } else {
+            Text(value).typography(14).monospacedDigit()
         }
     }
 
