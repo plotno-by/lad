@@ -541,6 +541,22 @@ extension Mark {
     static let problem = Mark(symbol: "exclamationmark.circle.fill", color: Palette.warning)
 }
 
+/** Recommendation with a mark that sets it apart from the other texts. */
+struct Tip: View {
+    let text: String
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: "lightbulb").font(.system(size: 14)).frame(width: 16, height: 20)
+                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
+            Text(text).typography(14).fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundStyle(Palette.text)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(tr("Tip: ", "Парада: ", "Совет: ") + text)
+    }
+}
+
 /** Formats the time of a day in the current language. */
 func clock(_ date: Date) -> String {
     date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: Language.current.locale))
@@ -744,7 +760,7 @@ struct SectionView: View {
 
     /** Tells whether the section has more to show than its state. */
     private var hasDetails: Bool {
-        !isWaiting && (!rows.isEmpty || report?.advice != nil || report?.notice != nil)
+        !isWaiting && (!rows.isEmpty || report?.advice != nil || report?.tip != nil || report?.notice != nil)
     }
 
     /** Tells whether a click opens and closes the section. */
@@ -831,6 +847,9 @@ struct SectionView: View {
         VStack(alignment: .leading, spacing: 12) {
             if let advice = report?.advice {
                 Text(advice).typography(14).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+            }
+            if let tip = report?.tip {
+                Tip(text: tip)
             }
             ForEach(rows) { row in
                 line(row)

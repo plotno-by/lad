@@ -3,6 +3,7 @@
  * @see https://developer.apple.com/documentation/coreservices/file_metadata/mditem
  * @see https://docs.docker.com/reference/cli/docker/image/ls/
  * @see https://developer.apple.com/documentation/devicemanagement/vpn
+ * @see https://developer.apple.com/documentation/networkextension/neondemandruleconnect
  * @see https://developer.apple.com/documentation/foundation/propertylistserialization
  * @see https://chromium.googlesource.com/chromium/src/+/main/components/sessions/core/session_service_commands.cc
  */
@@ -59,6 +60,8 @@ struct Report {
     var isVerdictInRows = false
     /** Tells what the state means and what to do. The open section shows it. */
     var advice: String?
+    /** Recommendation that the open section shows with a mark above the rows. */
+    var tip: String?
     /** Marks a verdict that needs attention. */
     var isBad = false
     var rows: [Row] = []
@@ -191,7 +194,7 @@ func managedVpnNames() -> Set<String> {
  * - lists the profiles with their states
  * - marks the profiles that the user can remove
  * - tells whether the internet goes through a VPN
- * - chooses one piece of advice
+ * - adds a tip when there are several profiles and the user can remove one
  */
 func collectVpn() -> Report {
     var report = Report()
@@ -213,7 +216,7 @@ func collectVpn() -> Report {
         }
     }
     if report.rows.count > 1, report.rows.contains(where: { $0.profile != nil }) {
-        report.advice = tr("The fewer extra profiles, the more predictable the network.", "Чым менш лішніх профіляў, тым больш прадказальна працуе сетка.", "Чем меньше лишних профилей, тем предсказуемее работает сеть.")
+        report.tip = tr("A VPN profile can connect by itself and change routes and DNS. Remove the ones you do not use.", "VPN-профіль можа падключыцца сам і змяніць маршруты і DNS. Выдаліце тыя, якімі не карыстаецеся.", "VPN-профиль может подключиться сам и изменить маршруты и DNS. Удалите неиспользуемые.")
     }
     if isVpnActive() {
         report.verdict = tr("On", "Уключаны", "Включён")
@@ -225,7 +228,6 @@ func collectVpn() -> Report {
     } else {
         report.verdict = tr("Off", "Выключаны", "Выключен")
         report.isVerdictInRows = !report.rows.isEmpty
-        report.advice = report.advice ?? tr("Sites see your country and roughly your city.", "Сайты бачаць вашу краіну і прыкладна горад.", "Сайты видят вашу страну и примерно город.")
     }
     return report
 }
