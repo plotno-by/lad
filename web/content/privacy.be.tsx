@@ -40,8 +40,8 @@ export const privacyBe: LegalDocument = {
           <strong>Cloudflare</strong> паведамляе знешні IP-адрас
         </li>
         <li>
-          <strong>Google, Apple, Wikipedia</strong> адказваюць на запыт, каб Lad
-          вымераў час водгуку
+          <strong>Google, Apple, Wikipedia, Yandex</strong> адказваюць на запыт,
+          каб Lad вымераў час водгуку
         </li>
         <li>
           <strong>Apple</strong> абменьваецца з Mac тэставымі данымі, калі вы

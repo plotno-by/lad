@@ -40,8 +40,8 @@ export const privacyRu: LegalDocument = {
           <strong>Cloudflare</strong> сообщает внешний IP-адрес
         </li>
         <li>
-          <strong>Google, Apple, Wikipedia</strong> отвечают на запрос, чтобы
-          Lad измерил время отклика
+          <strong>Google, Apple, Wikipedia, Yandex</strong> отвечают на запрос,
+          чтобы Lad измерил время отклика
         </li>
         <li>
           <strong>Apple</strong> обменивается с Mac тестовыми данными, когда вы
