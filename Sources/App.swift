@@ -37,6 +37,8 @@ struct SectionKind {
     var introPhrase: Phrase?
     /** Shows every row at all times. */
     var isFixed = false
+    /** Address of the page of the macOS settings where the user changes what the rows show. */
+    var settings: String?
     /** Title in the current language. */
     var title: String {
         name.text
@@ -78,7 +80,7 @@ let pictureHeight = 16000.0
 /** Sections in the order of display. */
 let sections = [
     SectionKind(name: Phrase("My Mac", "Мой Mac", "Мой Mac"), purpose: .health, collect: collectMac),
-    SectionKind(name: Phrase("VPN", "VPN", "VPN"), purpose: .advice, collect: collectVpn),
+    SectionKind(name: Phrase("VPN", "VPN", "VPN"), purpose: .advice, collect: collectVpn, settings: "x-apple.systempreferences:com.apple.NetworkExtensionSettingsUI.NESettingsUIExtension"),
     SectionKind(name: Phrase("Network configuration", "Канфігурацыя сеткі", "Конфигурация сети"), purpose: .advice, collect: collectNetwork, isFixed: true),
     SectionKind(name: Phrase("Wi-Fi", "Wi-Fi", "Wi-Fi"), purpose: .health, collect: collectWifi),
     SectionKind(name: Phrase("Response time (ping)", "Час водгуку (пінг)", "Время отклика (пинг)"), purpose: .health, collect: collectResponse),
@@ -112,15 +114,12 @@ enum Question: Identifiable {
     case background(Schedule)
     /** Return to the state before the first launch. */
     case reset
-    /** Removal of a VPN profile in the settings of macOS. */
-    case removeVpn(VpnProfile)
 
     var id: String {
         switch self {
         case .clean: return "clean"
         case .background: return "background"
         case .reset: return "reset"
-        case .removeVpn: return "removeVpn"
         }
     }
 }
@@ -373,11 +372,11 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
         }
     }
 
-    /** Opens the VPN page of the settings and follows the VPN section from then on. */
-    func openVpnSettings() {
-        if let url = URL(string: "x-apple.systempreferences:com.apple.NetworkExtensionSettingsUI.NESettingsUIExtension") {
+    /** Opens the page of the settings for a section and follows the section from then on. */
+    func openSettings(for index: Int) {
+        if let url = sections[index].settings.flatMap({ URL(string: $0) }) {
             NSWorkspace.shared.open(url)
-            followed.formUnion(sections.indices.filter { sections[$0].name.en == "VPN" })
+            followed.insert(index)
         }
     }
 

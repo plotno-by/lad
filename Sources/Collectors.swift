@@ -2,19 +2,11 @@
  * @see https://developer.apple.com/documentation/corewlan/cwinterface
  * @see https://developer.apple.com/documentation/coreservices/file_metadata/mditem
  * @see https://docs.docker.com/reference/cli/docker/image/ls/
- * @see https://developer.apple.com/documentation/devicemanagement/vpn
  * @see https://developer.apple.com/documentation/networkextension/neondemandruleconnect
- * @see https://developer.apple.com/documentation/foundation/propertylistserialization
  * @see https://chromium.googlesource.com/chromium/src/+/main/components/sessions/core/session_service_commands.cc
  */
 import CoreWLAN
 import Foundation
-
-/** VPN profile that the user can remove in the settings of macOS. */
-struct VpnProfile {
-    let name: String
-    let isOn: Bool
-}
 
 /** One line of a section. */
 struct Row: Identifiable {
@@ -22,8 +14,6 @@ struct Row: Identifiable {
     var title: String
     var detail: String = ""
     var value: String = ""
-    /** State shown right after the title. */
-    var state: String = ""
     /** Marks a value that needs attention. */
     var warning = false
     /** Marks personal text that a snapshot hides. */
@@ -36,8 +26,6 @@ struct Row: Identifiable {
     var children: [Row] = []
     /** Description of the process of macOS that the row shows. */
     var process: SystemProcess?
-    /** VPN profile that the row shows, nil when the user cannot remove it. */
-    var profile: VpnProfile?
 }
 
 /** State of a section that its kind and its verdict do not tell. */
@@ -65,7 +53,7 @@ struct Report {
     /** Marks a verdict that needs attention. */
     var isBad = false
     var rows: [Row] = []
-    /** Explains missing data, for example a permission that is not granted, or adds a hint below the rows. */
+    /** Explains missing data, for example a permission that is not granted. */
     var notice: String?
     /** Marks a report that is collected again when the user returns to the window. */
     var isIncomplete = false
@@ -168,33 +156,11 @@ func formatDuration(_ minutes: Int) -> String {
 }
 
 /**
- * Returns the names of the VPN profiles that configuration profiles installed.
- *
- * - lists the installed configuration profiles with their payloads
- * - reads the name of the connection from each VPN payload
- */
-func managedVpnNames() -> Set<String> {
-    let output = run("/usr/sbin/system_profiler", ["SPConfigurationProfileDataType", "-json"], timeout: 10).output
-    let json = (try? JSONSerialization.jsonObject(with: Data(output.utf8))) as? [String: Any]
-    let groups = json?["SPConfigurationProfileDataType"] as? [[String: Any]] ?? []
-    let profiles = groups.flatMap { $0["_items"] as? [[String: Any]] ?? [] }
-    let payloads = profiles.flatMap { $0["_items"] as? [[String: Any]] ?? [] }
-    return Set(payloads.compactMap { payload in
-        guard (payload["_name"] as? String)?.hasPrefix("com.apple.vpn.managed") == true, let text = payload["spconfigprofile_payload_data"] as? String else {
-            return nil
-        }
-        let data = try? PropertyListSerialization.propertyList(from: Data(text.utf8), format: nil) as? [String: Any]
-        return data?["UserDefinedName"] as? String
-    })
-}
-
-/**
  * Collects the VPN profiles and the interface of the default route.
  *
  * - lists the profiles with their states
- * - marks the profiles that the user can remove
  * - tells whether the internet goes through a VPN
- * - adds a tip when there are several profiles and the user can remove one
+ * - adds a tip when there are several profiles
  */
 func collectVpn() -> Report {
     var report = Report()
@@ -206,16 +172,9 @@ func collectVpn() -> Report {
         }
         let isOn = line.contains("(Connected)")
         connected = connected || isOn
-        let name = String(parts[1])
-        report.rows.append(Row(title: name, state: isOn ? tr("On", "Уключаны", "Включён") : tr("Off", "Выключаны", "Выключен"), profile: VpnProfile(name: name, isOn: isOn)))
+        report.rows.append(Row(title: String(parts[1]), value: isOn ? tr("On", "Уключаны", "Включён") : tr("Off", "Выключаны", "Выключен")))
     }
-    if !report.rows.isEmpty {
-        let managed = managedVpnNames()
-        for index in report.rows.indices where managed.contains(report.rows[index].title) {
-            report.rows[index].profile = nil
-        }
-    }
-    if report.rows.count > 1, report.rows.contains(where: { $0.profile != nil }) {
+    if report.rows.count > 1 {
         report.tip = tr("VPN profiles can connect automatically and change routes and DNS. Remove unused ones.", "VPN-профілі могуць падключацца самі і мяняць маршруты і DNS. Выдаліце лішнія.", "VPN-профили могут подключаться сами и менять маршруты и DNS. Удалите лишние.")
     }
     if isVpnActive() {
