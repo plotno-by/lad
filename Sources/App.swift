@@ -35,7 +35,7 @@ struct SectionKind {
     var buttonPhrase: Phrase?
     /** Text shown before the first start. */
     var introPhrase: Phrase?
-    /** Shows every row at all times in a panel of its own. */
+    /** Shows every row at all times. */
     var isFixed = false
     /** Title in the current language. */
     var title: String {
@@ -78,8 +78,8 @@ let pictureHeight = 16000.0
 /** Sections in the order of display. */
 let sections = [
     SectionKind(name: Phrase("My Mac", "Мой Mac", "Мой Mac"), purpose: .health, collect: collectMac),
-    SectionKind(name: Phrase("Network configuration", "Канфігурацыя сеткі", "Конфигурация сети"), purpose: .advice, collect: collectNetwork, headingPhrase: Phrase("Network", "Сетка", "Сеть"), isFixed: true),
     SectionKind(name: Phrase("VPN", "VPN", "VPN"), purpose: .advice, collect: collectVpn),
+    SectionKind(name: Phrase("Network configuration", "Канфігурацыя сеткі", "Конфигурация сети"), purpose: .advice, collect: collectNetwork, isFixed: true),
     SectionKind(name: Phrase("Wi-Fi", "Wi-Fi", "Wi-Fi"), purpose: .health, collect: collectWifi),
     SectionKind(name: Phrase("Response time (ping)", "Час водгуку (пінг)", "Время отклика (пинг)"), purpose: .health, collect: collectResponse),
     SectionKind(name: Phrase("Internet speed", "Хуткасць інтэрнэту", "Скорость интернета"), purpose: .health, collect: collectSpeed, buttonPhrase: Phrase("Check", "Праверыць", "Проверить"), introPhrase: Phrase("The check may use several hundred megabytes.", "На праверку можа пайсці некалькі сотняў мегабайтаў.", "На проверку может уйти несколько сотен мегабайт.")),

@@ -985,7 +985,7 @@ struct Content: View {
 
     /** Ranges of the sections after the first one that share a panel. */
     private var groups: [Range<Int>] {
-        let starts = sections.indices.dropFirst().filter { sections[$0].headingPhrase != nil || sections[$0 - 1].isFixed }
+        let starts = [1] + sections.indices.filter { sections[$0].headingPhrase != nil }
         return zip(starts, starts.dropFirst() + [sections.count]).map { $0..<$1 }
     }
 

@@ -264,11 +264,7 @@ func dnsServers() -> [String] {
 func collectNetwork() -> Report {
     var report = Report()
     if let address = externalAddress() {
-        let isVpn = isVpnActive()
-        report.rows = [Row(
-            title: tr("External IP address", "Знешні IP-адрас", "Внешний IP-адрес"),
-            detail: isVpn ? tr("This is the address of the VPN, not yours", "Гэта адрас VPN, а не ваш", "Это адрес VPN, а не ваш") : "",
-            value: address, personal: !isVpn)]
+        report.rows = [Row(title: tr("External IP address", "Знешні IP-адрас", "Внешний IP-адрес"), value: address, personal: !isVpnActive())]
     } else {
         report.isBad = !hasInternet()
         report.verdict = tr("Address not found", "Адрас не вызначаны", "Адрес не определён")
