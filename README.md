@@ -41,7 +41,7 @@ These services see your IP address.
 
 Lad works without them and shows less:
 
-- **Full disk access:** attachments and Safari tabs
+- **Full disk access:** attachments and forgotten Chrome tabs
 - **Location:** the name of the Wi-Fi network, macOS gives it only with this permission
 - **Automation:** the list of browser tabs and login items
 - **Work in the background:** automatic cleaning
