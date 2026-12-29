@@ -74,10 +74,10 @@ let timerInterval = 30.0
 private let browserDelay = 3.0
 
 /** Title of the section whose size is marked on the disk bar. */
-private let cleanablePhrase = Phrase("What can be cleaned", "Што можна ачысціць", "Что можно почистить")
+private let cleanablePhrase = Phrase("Junk files", "Junk files", "Junk files")
 
 /** Title of the section with the builds, which the cleaning deletes too. */
-let buildsPhrase = Phrase("Builds of your projects", "Зборкі вашых праектаў", "Сборки ваших проектов")
+let buildsPhrase = Phrase("Project builds", "Project builds", "Project builds")
 
 /** Title of the first of these sections in the current language. */
 var cleanableTitle: String {
@@ -96,21 +96,21 @@ let sections = [
     SectionKind(name: Phrase("Large files", "Вялікія файлы", "Большие файлы"), purpose: .space, collect: collectLargeFiles, headingPhrase: Phrase("Disk", "Што займае дыск", "Что забивает диск")),
     SectionKind(name: Phrase("Downloads", "Папка «Загрузкі»", "Папка «Загрузки»"), purpose: .space, collect: collectDownloads),
     SectionKind(name: Phrase("Apps", "Apps", "Apps"), purpose: .space, collect: collectApplications, isHeavy: true),
-    SectionKind(name: Phrase("Leftovers of removed apps", "Рэшткі выдаленых праграм", "Остатки удалённых программ"), purpose: .space, collect: collectLeftovers, isHeavy: true),
+    SectionKind(name: Phrase("Leftovers", "Leftovers", "Leftovers"), purpose: .space, collect: collectLeftovers, isHeavy: true),
     SectionKind(name: cleanablePhrase, purpose: .space, collect: collectCleanable, isHeavy: true),
-    SectionKind(name: Phrase("iPhone and iPad backups", "Рэзервовыя копіі iPhone і iPad", "Резервные копии iPhone и iPad"), purpose: .space, collect: collectBackups, isHeavy: true),
-    SectionKind(name: Phrase("Messages and Mail attachments", "Укладанні «Паведамленняў» і «Пошты»", "Вложения «Сообщений» и «Почты»"), purpose: .space, collect: collectAttachments, isHeavy: true),
-    SectionKind(name: Phrase("Local disk snapshots", "Лакальныя здымкі дыска", "Локальные снимки диска"), purpose: .space, collect: collectSnapshots),
+    SectionKind(name: Phrase("Device backups", "Device backups", "Device backups"), purpose: .space, collect: collectBackups, isHeavy: true),
+    SectionKind(name: Phrase("Attachments", "Attachments", "Attachments"), purpose: .space, collect: collectAttachments, isHeavy: true),
+    SectionKind(name: Phrase("Snapshots", "Snapshots", "Snapshots"), purpose: .space, collect: collectSnapshots),
     SectionKind(name: Phrase("Duplicate files", "Аднолькавыя файлы", "Одинаковые файлы"), purpose: .space, collect: collectDuplicates, isHeavy: true, buttonPhrase: Phrase("Find", "Знайсці", "Найти")),
     SectionKind(name: buildsPhrase, purpose: .space, collect: collectBuilds, dividerPhrase: Phrase("Development", "Распрацоўка", "Разработка"), isHeavy: true),
-    SectionKind(name: Phrase("Old Docker images", "Старыя вобразы Docker", "Старые образы Docker"), purpose: .space, collect: collectDocker),
-    SectionKind(name: Phrase("node_modules in old projects", "node_modules у старых праектах", "node_modules в старых проектах"), purpose: .space, collect: collectModules, isHeavy: true),
+    SectionKind(name: Phrase("Docker images", "Docker images", "Docker images"), purpose: .space, collect: collectDocker),
+    SectionKind(name: Phrase("Old node_modules", "Old node_modules", "Old node_modules"), purpose: .space, collect: collectModules, isHeavy: true),
     SectionKind(name: Phrase("Xcode files", "Файлы Xcode", "Файлы Xcode"), purpose: .space, collect: collectXcode, isHeavy: true),
-    SectionKind(name: Phrase("What loads the Mac now", "Што нагружае Mac зараз", "Что нагружает Mac сейчас"), purpose: .advice, collect: collectProcesses, headingPhrase: Phrase("What slows the Mac down", "Што тармозіць", "Что тормозит"), isLast: true, hasEqualDigits: true),
+    SectionKind(name: Phrase("Processes", "Processes", "Processes"), purpose: .advice, collect: collectProcesses, headingPhrase: Phrase("What slows the Mac down", "Што тармозіць", "Что тормозит"), isLast: true, hasEqualDigits: true),
     SectionKind(name: Phrase("Browser tabs", "Укладкі браўзера", "Вкладки браузера"), purpose: .advice, collect: collectTabs),
     SectionKind(name: Phrase("Browser extensions", "Пашырэнні браўзераў", "Расширения браузеров"), purpose: .advice, collect: collectExtensions),
-    SectionKind(name: Phrase("Starts with the Mac", "Запускаецца разам з Mac", "Запускается вместе с Mac"), purpose: .advice, collect: collectStartup, settings: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension"),
-    SectionKind(name: Phrase("What macOS is doing", "Чым занятая macOS", "Чем занята macOS"), purpose: .health, collect: collectBackground),
+    SectionKind(name: Phrase("Startup apps", "Startup apps", "Startup apps"), purpose: .advice, collect: collectStartup, settings: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension"),
+    SectionKind(name: Phrase("System tasks", "System tasks", "System tasks"), purpose: .health, collect: collectBackground),
     SectionKind(name: Phrase("Malware", "Шкодныя праграмы", "Вредоносные программы"), purpose: .health, collect: collectThreats, headingPhrase: Phrase("Security", "Бяспека", "Безопасность")),
 ]
 
@@ -640,7 +640,7 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
                 report = sections[index].collect()
                 if report.action != nil {
                     report.verdict = action.failure
-                    report.tip = action.failureTip
+                    report.note = action.failureNote
                 }
             }
             DispatchQueue.main.async {

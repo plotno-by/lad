@@ -55,7 +55,7 @@ struct SectionView: View {
 
     /** Tells whether the section has more to show than its state. */
     private var hasDetails: Bool {
-        !isWaiting && (note != nil || !rows.isEmpty || report?.tip != nil || report?.notice != nil)
+        !isWaiting && (note != nil || !rows.isEmpty || report?.notice != nil)
     }
 
     /** Text above the rows. */
@@ -144,9 +144,6 @@ struct SectionView: View {
 
     private var details: some View {
         VStack(alignment: .leading, spacing: SectionStyle.lineGap) {
-            if let tip = report?.tip {
-                Tip(text: tip).padding(.bottom, textGap)
-            }
             if let note {
                 Note(text: note).padding(.bottom, textGap)
             }
@@ -165,7 +162,7 @@ struct SectionView: View {
             }
             ForEach(includedRows) { row in
                 if row.isCard {
-                    RowCard(row: row, excluded: excluded, hidesPersonal: hidesPersonal, toggleExclusion: toggleExclusion, allow: allow, explained: explained, explain: explain, actions: actions)
+                    RowCard(row: row, hidesPersonal: hidesPersonal, allow: allow, explained: explained, explain: explain, actions: actions)
                         .padding(.top, row.id == includedRows.first?.id ? 0 : SectionStyle.cardGap - SectionStyle.lineGap)
                 } else {
                     lines(row)

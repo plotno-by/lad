@@ -26,10 +26,8 @@ private struct Waiting: ViewModifier {
 /** Card of a row: its icon, name and value in the head, and a line for each item, such as a tab of a browser or a process. */
 struct RowCard: View {
     let row: Row
-    let excluded: Set<String>
     /** Blurs the personal text. */
     let hidesPersonal: Bool
-    let toggleExclusion: (Row) -> Void
     let allow: (Access) -> Void
     /** Key of the line whose process is explained. */
     let explained: String?
@@ -41,6 +39,8 @@ struct RowCard: View {
     private let lineHeight = 44.0
     /** Smallest width of the column with the values. */
     private let valueWidth = 64.0
+    /** Smallest width of the column with the times when the tabs were last shown. */
+    private let dateWidth = 80.0
     /** Smallest width of the text in a button, which keeps the buttons equal. */
     private let buttonWidth = 56.0
     /** Radius that makes a personal text unreadable. */
@@ -98,8 +98,7 @@ struct RowCard: View {
     }
 
     private func line(_ item: Row) -> some View {
-        let isExcluded = item.isExcluded(in: excluded)
-        return HStack(spacing: SectionStyle.columnGap) {
+        HStack(spacing: SectionStyle.columnGap) {
             HStack(spacing: 12) {
                 if let app = item.app {
                     icon(app, size: lineIconSize)
@@ -107,7 +106,7 @@ struct RowCard: View {
                     Image(systemName: "gearshape.fill").font(.system(size: 16)).foregroundStyle(Palette.muted).frame(width: lineIconSize, height: lineIconSize).accessibilityHidden(true)
                 }
                 HStack(spacing: 4) {
-                    Text(item.title).typography(14).foregroundStyle(isExcluded ? Palette.muted : Palette.text)
+                    Text(item.title).typography(14).foregroundStyle(Palette.text)
                         .lineLimit(1).truncationMode(.tail)
                         .help(item.title)
                         .blur(radius: hidesPersonal && item.personal ? blurRadius : 0)
@@ -121,16 +120,10 @@ struct RowCard: View {
                 .lineLimit(1).truncationMode(.middle).frame(maxWidth: 200, alignment: .trailing).fixedSize(horizontal: true, vertical: false)
                 .blur(radius: hidesPersonal && item.personal ? blurRadius : 0)
             if !item.detail.isEmpty {
-                ValueText(text: item.detail, color: isExcluded ? Palette.muted : Palette.advice).fixedSize()
+                ValueText(text: item.detail, color: Palette.advice).fixedSize()
             }
-            if !item.value.isEmpty {
-                ValueText(text: item.value, hasEqualDigits: item.isProcess).fixedSize().frame(minWidth: valueWidth, alignment: .trailing)
-            }
-            if !item.keys.isEmpty {
-                Button { toggleExclusion(item) } label: {
-                    Text(isExcluded ? tr("Include", "Вярнуць", "Вернуть") : tr("Exclude", "Не ачышчаць", "Не очищать")).frame(minWidth: buttonWidth)
-                }
-                .buttonStyle(ControlStyle())
+            if !item.value.isEmpty || item.tab != nil {
+                ValueText(text: item.value, hasEqualDigits: item.isProcess).fixedSize().frame(minWidth: item.tab == nil ? valueWidth : dateWidth, alignment: .trailing)
             }
             if let tab = item.tab {
                 let text = "Close"

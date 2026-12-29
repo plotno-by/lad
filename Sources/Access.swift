@@ -70,7 +70,7 @@ enum Access: String, CaseIterable, Identifiable {
         switch self {
         case .downloads: return "Downloads"
         case .location: return "Wi-Fi"
-        case .startup: return "Starts with the Mac"
+        case .startup: return "Startup apps"
         case .chrome, .safari: return "Browser tabs"
         case .disk: return nil
         }
@@ -98,7 +98,7 @@ enum Access: String, CaseIterable, Identifiable {
             return tr("\(appName) will show how many tabs are open in \(name). A large number of browser tabs can significantly slow down the computer.", "\(appName) пакажа, колькі ўкладак адкрыта ў \(name). Вялікая колькасць укладак у браўзерах можа істотна запавольваць камп’ютар.", "\(appName) покажет, сколько вкладок открыто в \(name). Большое количество вкладок в браузерах может существенно замедлять компьютер.")
         case .disk:
             return tr(
-                "Full disk access is needed to find Messages and Mail attachments, iPhone and iPad backups, Chrome extensions and Chrome tabs you have not opened for a long time. Turn on \(appName) in the list, then come back here.",
+                "Full disk access is needed to find Messages and Mail attachments, iPhone and iPad backups, Chrome extensions and when you last looked at your browser tabs. Turn on \(appName) in the list, then come back here.",
                 "Поўны доступ да дыска патрэбны, каб знайсці ўкладанні «Паведамленняў» і «Пошты», рэзервовыя копіі iPhone і iPad, пашырэнні Chrome і ўкладкі Chrome, якія вы даўно не адкрывалі. Уключыце \(appName) у спісе і вярніцеся сюды.",
                 "Полный доступ к диску нужен, чтобы найти вложения «Сообщений» и «Почты», резервные копии iPhone и iPad, расширения Chrome и вкладки Chrome, которые вы давно не открывали. Включите \(appName) в списке и вернитесь сюда.")
         }
@@ -112,7 +112,9 @@ enum Access: String, CaseIterable, Identifiable {
         case .startup: return tr("Apps that open at login are not shown.", "Праграмы, якія адкрываюцца пры ўваходзе, не паказаны.", "Программы, которые открываются при входе, не показаны.")
         case .chrome: return tr("Allow access to see Chrome tabs.", "Укладкі Chrome не палічаны.", "Вкладки Chrome не посчитаны.")
         case .safari: return tr("Allow access to see Safari tabs.", "Укладкі Safari не палічаны.", "Вкладки Safari не посчитаны.")
-        case .disk: return ""
+        case .disk:
+            let text = "To see when you last looked at a tab, allow full disk access."
+            return tr(text, text, text)
         }
     }
 

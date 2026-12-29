@@ -1,20 +1,20 @@
 ---
 title: Вкладки браузеров
-version: 0.1.0
+version: 0.3.0
 status: in-progress
 updated: 2026-12-29
 ---
 
 # Вкладки браузеров
 
-Код: `Sources/Tabs.swift`, `Sources/TabControl.swift`, `Sources/BrowserMemory.swift`, `Sources/RowCard.swift`. Пока только в Lad New, не выпущено.
+Код: `Sources/Tabs.swift`, `Sources/TabControl.swift`, `Sources/TabDates.swift`, `Sources/BrowserMemory.swift`, `Sources/RowCard.swift`. Пока только в Lad New, не выпущено.
 
 ## Фичи
 
 Список:
 
-- Раздел «Browser tabs» показывает открытые вкладки Chrome и Safari, их сайты и память браузера.
-- У вкладок Safari видна память каждой вкладки.
+- Раздел «Browser tabs» показывает открытые вкладки Chrome и Safari, их сайты и память всего браузера.
+- Памяти отдельных вкладок нет ни у Chrome, ни у Safari. Так решил пользователь: Chrome её не отдаёт, а в двух браузерах список должен быть одинаковым.
 - Пока список открыт, Lad сверяет его с браузером каждые 5 секунд: новые вкладки появляются, закрытые пропадают. Если сменился только заголовок страницы, меняется только он.
 - Когда список свёрнут или окно Lad не видно, этих проверок нет.
 
@@ -35,15 +35,32 @@ Close:
 - Своё расширение может узнать только память JavaScript, без картинок и самой страницы.
 - Точные числа есть в самом Chrome: Window → Task Manager.
 
+## Когда вкладку последний раз смотрели
+
+- Справа от сайта колонка: «5 min ago», «2 h ago», «Yesterday», «12 days ago». «Now» у вкладки, которая открыта в своём окне сейчас.
+- Нужен полный доступ к диску: AppleScript срока не отдаёт. Без доступа сроков нет, а под списком строка с кнопкой Allow…, которая ведёт к настройке.
+- Chrome: срок из файла сеанса `Sessions/Session_*`. Вкладка находится по номеру, поэтому одинаковые адреса не путаются. Файлы прошлых запусков Chrome не учитываются.
+- Safari: поле `DateLastViewed` в базе `SafariTabs.db`. Lad открывает её только для чтения. Вкладка находится по адресу, одинаковые адреса различаются по месту в окне. Если подходят несколько, место пустое.
+- Срок считается от начала просмотра: если вкладку держали открытой час, отсчёт пойдёт от начала этого часа. Так его записывают сами браузеры.
+- Пока список открыт, сроки обновляются раз в минуту, а «Now» переходит к другой вкладке за несколько секунд.
+- Если вкладку не открывали больше 7 дней, она считается давней, и раздел говорит, сколько таких. Теперь и в Safari.
+- Кнопки Exclude у давних вкладок больше нет.
+- Дату открытия вкладки надёжно не узнать ни в одном браузере.
+
+Поле `DateLastViewed` Apple не описывает, новая версия Safari может его убрать. Тогда колонка в Safari станет пустой.
+
 ## Проверено на пробных
 
 - Свои вкладки в Chrome и Safari: новые появились в списке, Close закрыл именно их.
 - Две вкладки с одним адресом: закрылась та, что нужна.
 - Чужой адрес, уже закрытая и передвинутая вкладка: лишнее не закрылось.
-- Нагрузка: с открытым списком Lad вместе со своими запросами занимал около 4% одного ядра, как и со свёрнутым.
+- Нагрузка: с открытым списком Lad вместе со своими запросами занимал около 4% одного ядра, как и со свёрнутым. Измерено до появления сроков.
+- Сроки: свои вкладки в Chrome и Safari, в том числе с одинаковым адресом. После переключения «Now» перешло к другой вкладке.
+- Без доступа к диску: отдельная сборка, которая считает, что доступа нет. Сроков нет, строка с кнопкой Allow… есть.
 
 ## Не проверено
 
+- Сроки у вкладок в частных окнах и в группах вкладок Safari.
 - Вкладка, которая спрашивает «Покинуть сайт?».
 
 ## Репозитории
@@ -53,8 +70,19 @@ Close:
 - [andrewbakercloudscale/system-sentinel](https://github.com/andrewbakercloudscale/system-sentinel) (MIT): [закрывает вкладку Chrome по номеру](https://github.com/andrewbakercloudscale/system-sentinel/blob/ceee7ae3d3dba30b6c561d051b4d5fc129039034/Sources/SystemSentinel/ChromeTabs.swift#L85-L93). Lad ещё сверяет адрес.
 - [chromium/chromium](https://github.com/chromium/chromium): [что AppleScript знает о вкладке](https://github.com/chromium/chromium/blob/main/chrome/browser/ui/cocoa/applescript/tab_applescript.mm), [кому доступен `chrome.processes`](https://github.com/chromium/chromium/blob/main/extensions/common/api/_permission_features.json#L631-L640).
 - [MaxGhenis/rambar](https://github.com/MaxGhenis/rambar): [сам пишет, что связь вкладки с процессом приблизительная](https://github.com/MaxGhenis/rambar/blob/060219255e678d4ce0158107bdb2025a2c6803f8/RAMBar/RAMBar/ProcessMonitor.swift#L217-L218).
+- Срок просмотра: [Chrome записывает его при переходе на вкладку](https://github.com/chromium/chromium/blob/8691c496ee18d5aae48236d204a1656b42cd8a12/chrome/browser/ui/sessions/session_service_browser_helper.cc#L193-L205) и [сам показывает его рядом с сайтом в поиске по вкладкам](https://github.com/chromium/chromium/blob/02af6a3893b4f8487dc62ed1b1be034c0a050629/chrome/browser/resources/tab_search/tab_search_item.html.ts#L34-L37), [abrignoni/DLEAPP](https://github.com/abrignoni/DLEAPP/blob/19bbd05496f1dc3aeb9fa282d62946b9dee64651/scripts/artifacts/safaribrowsing.py#L414-L482) читает его из базы Safari.
 
 ## Changelog
+
+### 0.3.0 - 2026-12-29
+
+- Добавлено: колонка, когда вкладку последний раз смотрели, в Chrome и Safari.
+- Добавлено: давние вкладки считаются и в Safari.
+- Удалено: подпись «not opened for…» и кнопка Exclude у давних вкладок Chrome.
+
+### 0.2.0 - 2026-12-29
+
+- Удалено: память отдельных вкладок Safari и способ её читать.
 
 ### 0.1.0 - 2026-12-29
 

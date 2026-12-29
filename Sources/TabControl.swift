@@ -7,6 +7,9 @@ import AppKit
 /** Seconds between two looks at the open tabs while their list is on the screen. */
 let tabInterval = 5.0
 
+/** Seconds after which the list tells again how long ago the tabs were shown. */
+private let dateInterval = 60.0
+
 /** Tab of a browser that is open now. */
 struct TabTarget: Equatable {
     /** Name of the browser for its scripts. */
@@ -95,7 +98,7 @@ extension Model {
      * Compares the open tabs with the list.
      *
      * - works only while the list is on the screen and the browser may be asked
-     * - collects the list again when a tab was opened, closed, moved or shows another page
+     * - collects the list again when a tab was opened, closed, moved, came to the front or shows another page, and once a minute for the times
      * - only renames the lines when nothing but the titles has changed
      */
     @objc func compareTabs() {
@@ -103,18 +106,18 @@ extension Model {
             return
         }
         isComparingTabs = true
-        let known = report.rows.filter { $0.access == nil }.map { ($0.title, $0.children.compactMap(\.tab)) }
+        let known = report.rows.filter { $0.access == nil }.map { ($0.title, $0.children.filter { $0.tab != nil }) }
+        let isOld = checked[index].map { Date().timeIntervalSince($0) > dateInterval } ?? false
         DispatchQueue.global(qos: .utility).async {
             var titles: [(TabTarget, String)] = []
-            var isChanged = false
-            for (name, tabs) in known {
+            var isChanged = isOld
+            for (name, lines) in known {
                 let isSafari = name == "Safari"
                 guard (isSafari ? Access.safari : .chrome).isAvailable, let open = openTabs(isSafari ? "Safari" : "Google Chrome") else {
                     continue
                 }
                 titles += open.map { ($0.target, $0.title) }
-                let targets = open.map(\.target)
-                isChanged = isChanged || targets.count != tabs.count || !targets.allSatisfy(tabs.contains)
+                isChanged = isChanged || open.count != lines.count || !open.allSatisfy { tab in lines.contains { $0.tab == tab.target && $0.isShown == tab.isShown } }
             }
             DispatchQueue.main.async {
                 self.isComparingTabs = false

@@ -46,6 +46,8 @@ struct Row: Identifiable {
     var hasMonitor = false
     /** Tab of a browser that the user can close. */
     var tab: TabTarget?
+    /** Tells that the window of the browser shows this tab. */
+    var isShown = false
 }
 
 /** State of a section that its kind and its verdict do not tell. */
@@ -70,9 +72,7 @@ struct Report {
     var verdict = ""
     /** Tells that the rows show the verdict too, so the open section leaves it out of its title. */
     var isVerdictInRows = false
-    /** Tells what to do. The open section shows it with a mark above the rows. */
-    var tip: String?
-    /** Tells what the state means. The open section shows it above the rows. */
+    /** Tells what the state means or what to do about it. The open section shows it above the rows. */
     var note: String?
     /** Marks a verdict that needs attention. */
     var isBad = false
@@ -97,8 +97,8 @@ struct ReportAction {
     let label: String
     /** Verdict after an action that did not help. */
     let failure: String
-    /** Tip after an action that did not help. */
-    let failureTip: String
+    /** Text after an action that did not help. */
+    let failureNote: String
     let run: () -> Void
 }
 
@@ -183,7 +183,7 @@ func formatDuration(_ minutes: Int) -> String {
  *
  * - lists the profiles with their states
  * - tells whether the internet goes through a VPN
- * - adds a tip when the internet goes past the VPN or there are several profiles
+ * - explains when the internet goes past the VPN
  */
 func collectVpn() -> Report {
     var report = Report()
@@ -197,16 +197,13 @@ func collectVpn() -> Report {
         connected = connected || isOn
         report.rows.append(Row(title: String(parts[1]), value: isOn ? tr("On", "Уключаны", "Включён") : tr("Off", "Выключаны", "Выключен")))
     }
-    if report.rows.count > 1 {
-        report.tip = tr("VPN profiles can connect automatically and change routes and DNS. Remove unused ones.", "VPN-профілі могуць падключацца самі і мяняць маршруты і DNS. Выдаліце лішнія.", "VPN-профили могут подключаться сами и менять маршруты и DNS. Удалите лишние.")
-    }
     if isVpnActive() {
         report.verdict = tr("On", "Уключаны", "Включён")
         report.isVerdictInRows = connected
     } else if connected {
         report.verdict = tr("On, your address may be visible", "Уключаны, ваш адрас можа быць бачны", "Включён, ваш адрес может быть виден")
         report.isVerdictInRows = true
-        report.tip = tr("Your address may be visible. For a work VPN this is normal.", "Ваш адрас можа быць бачны. Для працоўнага VPN гэта нармальна.", "Ваш адрес может быть виден. Для рабочего VPN это нормально.")
+        report.note = tr("Your address may be visible. For a work VPN this is normal.", "Ваш адрас можа быць бачны. Для працоўнага VPN гэта нармальна.", "Ваш адрес может быть виден. Для рабочего VPN это нормально.")
         report.state = .advising
     } else {
         report.verdict = tr("Off", "Выключаны", "Выключен")
@@ -253,8 +250,7 @@ func collectNetwork() -> Report {
     } else {
         report.isBad = !hasInternet()
         report.verdict = tr("Address not found", "Адрас не вызначаны", "Адрес не определён")
-        report.tip = report.isBad ? tr("Check your internet connection.", "Праверце інтэрнэт.", "Проверьте интернет.") : nil
-        report.note = report.isBad ? nil : tr("The internet works.", "Інтэрнэт працуе.", "Интернет работает.")
+        report.note = report.isBad ? tr("Check your internet connection.", "Праверце інтэрнэт.", "Проверьте интернет.") : tr("The internet works.", "Інтэрнэт працуе.", "Интернет работает.")
     }
     let servers = dnsServers()
     if !servers.isEmpty {
@@ -289,10 +285,8 @@ func collectWifi() -> Report {
         report.verdict = tr("Good signal", "Добры сігнал", "Хороший сигнал")
     } else if report.isBad {
         report.verdict = tr("Weak signal", "Слабы сігнал", "Слабый сигнал")
-        report.tip = tr("The internet may drop. Move closer to the router.", "Інтэрнэт можа прападаць. Сядзьце бліжэй да роўтара.", "Интернет может пропадать. Сядьте ближе к роутеру.")
     } else {
         report.verdict = tr("Fair signal", "Сярэдні сігнал", "Средний сигнал")
-        report.tip = tr("It may be faster closer to the router.", "Бліжэй да роўтара можа быць хутчэй.", "Ближе к роутеру может быть быстрее.")
         report.state = .informing
     }
     let bands: [CWChannelBand: String] = [
@@ -365,8 +359,8 @@ func collectBuilds() -> Report {
     let total = report.rows.filter { !$0.isExcluded(in: excluded) }.compactMap(\.size).reduce(0, +)
     report.size = total
     report.verdict = total == 0 ? nothing : formatSize(total)
-    let tip = "“Clean now” deletes these builds too. Builds with finished programs or running sites are not listed and are kept."
-    report.tip = report.rows.isEmpty ? nil : tr(tip, tip, tip)
+    let note = "“Clean now” deletes these builds too. Builds with finished programs or running sites are not listed and are kept."
+    report.note = report.rows.isEmpty ? nil : tr(note, note, note)
     report.notice = searchNotice
     return report
 }
@@ -407,7 +401,7 @@ func collectDownloads() -> Report {
     let folder = home + "/Downloads"
     guard folderState(folder) == .open else {
         report.verdict = noAccess
-        report.tip = tr("Turn on \(appName) in the settings: \(SettingsPage.files.path).", "Уключыце \(appName) у наладах: \(SettingsPage.files.path).", "Включите \(appName) в настройках: \(SettingsPage.files.path).")
+        report.note = tr("Turn on \(appName) in the settings: \(SettingsPage.files.path).", "Уключыце \(appName) у наладах: \(SettingsPage.files.path).", "Включите \(appName) в настройках: \(SettingsPage.files.path).")
         report.state = .closed
         return report
     }
@@ -437,7 +431,6 @@ func collectLargeFiles() -> Report {
     let counted = files.filter { protectingKeys($0.path, in: excluded).isEmpty }
     report.verdict = counted.isEmpty
         ? tr("None over \(formatSize(largeFileSize))", "Няма большых за \(formatSize(largeFileSize))", "Нет больше \(formatSize(largeFileSize))") : formatSize(counted.map(\.size).reduce(0, +))
-    report.tip = files.isEmpty ? nil : tr("The Library folder holds app data. Delete only your own files.", "У папцы Library даныя праграм. Выдаляйце толькі свае файлы.", "В папке Library данные программ. Удаляйте только свои файлы.")
     report.rows = files.map {
         Row(
             title: ($0.path as NSString).lastPathComponent,
@@ -485,7 +478,7 @@ func collectDocker() -> Report {
         if FileManager.default.fileExists(atPath: dockerPath) {
             report.action = ReportAction(
                 label: tr("Start Docker", "Запусціць Docker", "Запустить Docker"), failure: tr("Docker has not answered yet", "Docker пакуль не адказаў", "Docker пока не ответил"),
-                failureTip: tr("Wait a minute or open it yourself.", "Пачакайце хвіліну або адкрыйце яго самі.", "Подождите минуту или откройте его сами.")) { startDocker(docker) }
+                failureNote: tr("Wait a minute or open it yourself.", "Пачакайце хвіліну або адкрыйце яго самі.", "Подождите минуту или откройте его сами.")) { startDocker(docker) }
         }
         return report
     }
@@ -513,9 +506,6 @@ func collectDocker() -> Report {
     }
     images.sort { $0.0 < $1.0 }
     report.verdict = images.isEmpty ? nothing : tr(plural(images.count, "image", "images"), count(images.count, "вобраз", "вобразы", "вобразаў"), count(images.count, "образ", "образа", "образов"))
-    report.tip = images.isEmpty
-        ? nil
-        : tr("Older than \(Int(oldImageAge / 86400)) days. Delete the unused ones only if you can download or build them again.", "Старэйшыя за \(Int(oldImageAge / 86400)) дзён. Выдаляйце тыя, што не выкарыстоўваюцца, толькі калі зможаце спампаваць або сабраць іх зноў.", "Старше \(Int(oldImageAge / 86400)) дней. Удаляйте неиспользуемые, только если сможете скачать или собрать их снова.")
     report.rows = images.map(\.1)
     return report
 }
@@ -648,7 +638,6 @@ func collectProcesses() -> Report {
         return report
     }
     report.verdict = busy.count == 1 ? first : tr("\(first) and \(busy.count - 1) more", "\(first) і яшчэ \(busy.count - 1)", "\(first) и ещё \(busy.count - 1)")
-    report.tip = tr("If the Mac is slow, close the apps you do not need, but leave unfamiliar ones alone.", "Калі Mac тармозіць, закрыйце лішняе, незнаёмае не чапайце.", "Если Mac тормозит, закройте лишнее, незнакомое не трогайте.")
     report.state = loudest == nil ? .informing : .advising
     return report
 }

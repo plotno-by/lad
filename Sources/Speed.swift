@@ -95,15 +95,14 @@ func collectBackground() -> Report {
     let backup = run("/usr/bin/tmutil", ["status"], timeout: 10).output
     let hasDisk = run("/usr/bin/tmutil", ["destinationinfo"], timeout: 10).output.contains("ID")
     let isRunning = backup.contains("Running = 1")
-    report.rows.insert(
+    report.rows.append(
         Row(
             title: tr("Time Machine backup", "Рэзервовая копія Time Machine", "Резервная копия Time Machine"),
-            value: isRunning ? tr("In progress", "Ствараецца", "Создаётся") : hasDisk ? tr("Set up", "Наладжана", "Настроена") : tr("Not set up", "Не наладжана", "Не настроена"), warning: isRunning), at: 1)
+            value: isRunning ? tr("In progress", "Ствараецца", "Создаётся") : hasDisk ? tr("Set up", "Наладжана", "Настроена") : tr("Not set up", "Не наладжана", "Не настроена"), warning: isRunning))
     let isBusy = report.rows.contains(where: \.warning)
     report.state = isBusy ? .limited : nil
     report.verdict = isBusy ? tr("May slow the Mac down", "Можа запавольваць Mac", "Может замедлять Mac") : tr("No heavy load", "Не нагружае", "Не нагружает")
     report.note = isBusy ? passingNote : nil
-    report.tip = hasDisk ? nil : tr("There is no backup, so you may lose your files. Connect an external disk and turn on Time Machine in the settings.", "Рэзервовай копіі няма, файлы можна страціць. Падключыце знешні дыск і ўключыце Time Machine у наладах.", "Резервной копии нет, файлы можно потерять. Подключите внешний диск и включите Time Machine в настройках.")
     return report
 }
 
@@ -148,7 +147,6 @@ func collectStartup() -> Report {
         report.state = .empty
     } else {
         report.verdict = tr(plural(report.rows.count, "app", "apps"), count(report.rows.count, "праграма", "праграмы", "праграм"), count(report.rows.count, "программа", "программы", "программ"))
-        report.tip = tr("Some apps may not work without their services. Turn off only what you know.", "Без некаторых служб праграмы могуць не працаваць. Адключайце толькі тое, што ведаеце.", "Без некоторых служб программы могут не работать. Отключайте только то, что знаете.")
     }
     report.notice = (report.notice ?? "") + tr("See the full list and turn items off in the settings.", "Паглядзець увесь спіс і адключыць лішняе можна ў наладах.", "Посмотреть весь список и отключить лишнее можно в настройках.")
     return report

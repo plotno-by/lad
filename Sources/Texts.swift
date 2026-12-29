@@ -1,6 +1,5 @@
 /**
  * @see https://developer.apple.com/documentation/swiftui/view/fixedsize(horizontal:vertical:)
- * @see https://developer.apple.com/documentation/swiftui/view/alignmentguide(_:computevalue:)
  */
 import SwiftUI
 
@@ -35,20 +34,5 @@ struct ValueText: View {
             }
         }
         .foregroundStyle(color)
-    }
-}
-
-/** Recommendation with a mark that sets it apart from the other texts. */
-struct Tip: View {
-    let text: String
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: "lightbulb").font(.system(size: 14)).foregroundStyle(Palette.advice).frame(width: 12, height: 20, alignment: .leading)
-                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
-            Text(text).typography(14).foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(tr("Tip: ", "Парада: ", "Совет: ") + text)
     }
 }
