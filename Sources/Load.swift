@@ -119,18 +119,19 @@ private struct LoadChart: View {
 
     var body: some View {
         Canvas { context, size in
-            let columns = Int(size.width / Stitch.cell)
+            let columns = max(1, Int(size.width / Stitch.cell))
+            let step = size.width / Double(columns)
             var (past, last, empty) = (Path(), Path(), Path())
             for column in 0..<columns {
                 let index = values.count - columns + column
                 let height = (index >= 0 ? values[index] : nil).map { min(rows, max(1, Int(($0 * Double(rows)).rounded(.up)))) } ?? 0
                 for row in 0..<rows {
                     if row >= height {
-                        empty.addCross(column: column, row: rows - 1 - row)
+                        empty.addCross(column: column, row: rows - 1 - row, step: step)
                     } else if column == columns - 1 {
-                        last.addCross(column: column, row: rows - 1 - row)
+                        last.addCross(column: column, row: rows - 1 - row, step: step)
                     } else {
-                        past.addCross(column: column, row: rows - 1 - row)
+                        past.addCross(column: column, row: rows - 1 - row, step: step)
                     }
                 }
             }

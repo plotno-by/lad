@@ -61,14 +61,32 @@ struct RowContext {
 /** Columns of a table. A line without a value or a button keeps their place, so the columns stay straight. */
 struct RowColumns {
     let hasValue: Bool
+    /** Width of the column with the values, which holds the widest one. */
+    let valueWidth: Double
     let hasExclusion: Bool
     /** Labels of the action buttons. The widest one sets the width of the column. */
     let actions: Set<String>
+    /** Smallest width of the column with the values. */
+    private static let smallestValueWidth = 80.0
 
-    init(_ rows: [Row], _ context: RowContext) {
+    /**
+     * Finds the columns of a table.
+     *
+     * - gives the tables with buttons the same columns through the whole section
+     * - leaves a table without buttons and a button without a value as they are
+     */
+    init(_ rows: [Row], section: [Row], _ context: RowContext) {
+        func hasButton(_ row: Row) -> Bool {
+            !row.keys.isEmpty || row.action(context) != nil
+        }
+        func isAligned(_ row: Row) -> Bool {
+            hasButton(row) && (row.command == nil || !row.value.isEmpty)
+        }
+        let peers = rows.contains(where: isAligned) ? rows + section.filter(isAligned) : rows
         hasValue = rows.contains { !$0.value.isEmpty }
-        hasExclusion = rows.contains { !$0.keys.isEmpty }
-        actions = Set(rows.compactMap { $0.action(context)?.label })
+        valueWidth = max(RowColumns.smallestValueWidth, ValueText.width(peers.map(\.value), hasEqualDigits: context.hasEqualDigits))
+        hasExclusion = peers.contains { !$0.keys.isEmpty }
+        actions = Set(peers.compactMap { $0.action(context)?.label })
     }
 }
 
@@ -77,12 +95,14 @@ struct RowTable: View {
     /** Row with the texts of the head, nil for a table without a head. */
     var head: Row?
     let rows: [Row]
+    /** Rows of all tables of the section, which share their columns. */
+    let section: [Row]
     let context: RowContext
     /** Size that fills the whole bar. */
     let largestSize: Int64
 
     var body: some View {
-        let columns = RowColumns(rows, context)
+        let columns = RowColumns(rows, section: section, context)
         LazyVStack(spacing: 0) {
             if let head {
                 headLine(head)

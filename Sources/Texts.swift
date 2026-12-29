@@ -25,6 +25,14 @@ struct ValueText: View {
     /** Draws digits of equal width. */
     var hasEqualDigits = false
 
+    /** Returns the width of the widest of the values. */
+    static func width(_ values: [String], hasEqualDigits: Bool) -> Double {
+        let font = brandFont(14) as NSFont
+        let descriptor = font.fontDescriptor.addingAttributes([.featureSettings: [[NSFontDescriptor.FeatureKey.typeIdentifier: kNumberSpacingType, .selectorIdentifier: kMonospacedNumbersSelector]]])
+        let drawn = hasEqualDigits ? NSFont(descriptor: descriptor, size: 14) ?? font : font
+        return values.map { ($0 as NSString).size(withAttributes: [.font: drawn]).width.rounded(.up) }.max() ?? 0
+    }
+
     var body: some View {
         Group {
             if hasEqualDigits {

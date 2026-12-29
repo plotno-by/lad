@@ -764,7 +764,7 @@ struct LadApp: App {
             .background(WindowButtons())
             .preferredColorScheme(.dark)
             // macOS adds the 32 points of the title bar to the smallest height, which makes 480.
-            .frame(minWidth: 800, minHeight: 448)
+            .frame(minWidth: 820, minHeight: 448)
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1080, height: 860)

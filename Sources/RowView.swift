@@ -75,8 +75,6 @@ struct RowView: View {
     /** Size that fills the whole bar. */
     let largestSize: Int64
     private let barWidth = 64.0
-    /** Smallest width of the column with the values. */
-    private let valueWidth = 80.0
     /** Smallest width of the text in a button, which keeps the buttons equal. */
     private let buttonWidth = 56.0
     /** Largest width of the muted text before the value. */
@@ -110,7 +108,7 @@ struct RowView: View {
                 ValueText(text: row.value, color: isExcluded ? Palette.muted : row.warning ? context.warningColor : Palette.text, hasEqualDigits: context.hasEqualDigits)
                     .fixedSize()
                     .blur(radius: isHidden && !hidesName ? blurRadius : 0)
-                    .frame(minWidth: valueWidth, alignment: .trailing)
+                    .frame(minWidth: columns.valueWidth, alignment: .trailing)
             }
             if columns.hasExclusion || !columns.actions.isEmpty {
                 buttons

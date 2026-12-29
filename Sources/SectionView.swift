@@ -20,7 +20,7 @@ struct SectionView: View {
             if !commands.isEmpty {
                 table(commands, title: nil)
             }
-            if rows.isEmpty, commands.isEmpty || report?.access != nil {
+            if hasStateLine {
                 stateLine
             }
             if !isWaiting {
@@ -33,8 +33,18 @@ struct SectionView: View {
         isWaiting ? [] : report?.rows ?? []
     }
 
+    /** Rows of all tables of the section. */
+    private var allRows: [Row] {
+        commands + rows.flatMap { $0.isCard ? $0.children : [$0] }
+    }
+
     private var isBad: Bool {
         !isWaiting && report?.isBad == true
+    }
+
+    /** Tells that the state stands in its own line, because no table shows it. */
+    private var hasStateLine: Bool {
+        rows.isEmpty && (commands.isEmpty || report?.access != nil)
     }
 
     /** Tells that there is nothing to look at. */
@@ -63,20 +73,26 @@ struct SectionView: View {
         return report != nil && report?.state == nil && kind.purpose == .health ? .good : nil
     }
 
-    /** Line with the state of a section without rows, and the button that gives the missing permission. */
+    /** State of a section without rows with its explanation, and the button that gives the missing permission. */
     private var stateLine: some View {
         HStack(spacing: SectionStyle.columnGap) {
-            HStack(spacing: 8) {
+            HStack(alignment: .top, spacing: 8) {
                 mark
-                ValueText(text: stateText, color: isBad ? Palette.warning : isQuiet ? Palette.muted : Palette.text)
-                    .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 4) {
+                    ValueText(text: stateText, color: isBad ? Palette.warning : isQuiet ? Palette.muted : Palette.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !isWaiting {
+                        ForEach([report?.note, report?.notice].compactMap { $0 }, id: \.self) { Note(text: $0) }
+                    }
+                }
             }
+            // Puts the text on the height of the text in the first line of a table.
+            .padding(.vertical, 16)
             .frame(maxWidth: .infinity, alignment: .leading)
             if !isWaiting, let access = report?.access {
                 accessButton(access)
             }
         }
-        .frame(minHeight: TableStyle.lineHeight)
     }
 
     /** Opens the step of the access wizard for one permission. */
@@ -85,7 +101,7 @@ struct SectionView: View {
     }
 
     @ViewBuilder private var details: some View {
-        if let note = report?.note {
+        if !hasStateLine, let note = report?.note {
             Note(text: note).padding(.vertical, SectionStyle.textPadding)
         }
         let plain = rows.filter { !$0.isCard }
@@ -97,7 +113,7 @@ struct SectionView: View {
         if !included.isEmpty {
             table(included, title: excluded.isEmpty ? nil : tr("Included", "У спісе", "В списке"))
         }
-        ForEach(rows.filter(\.isCard)) { RowTable(head: $0, rows: $0.children, context: context, largestSize: largestSize) }
+        ForEach(rows.filter(\.isCard)) { RowTable(head: $0, rows: $0.children, section: allRows, context: context, largestSize: largestSize) }
         if !rows.isEmpty, let access = report?.access {
             HStack(spacing: SectionStyle.columnGap) {
                 Note(text: report?.gap ?? access.gap)
@@ -106,13 +122,13 @@ struct SectionView: View {
                 accessButton(access)
             }
         }
-        if let notice = report?.notice {
+        if !hasStateLine, let notice = report?.notice {
             Note(text: notice).padding(.vertical, SectionStyle.textPadding)
         }
     }
 
     private func table(_ rows: [Row], title: String?) -> RowTable {
-        RowTable(head: title.map { Row(title: $0, value: String(rows.count)) }, rows: rows, context: context, largestSize: largestSize)
+        RowTable(head: title.map { Row(title: $0, value: String(rows.count)) }, rows: rows, section: allRows, context: context, largestSize: largestSize)
     }
 
     private var largestSize: Int64 {

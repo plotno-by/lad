@@ -1,8 +1,8 @@
 ---
 title: Overview
-version: 1.0.0
+version: 1.0.1
 status: done
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # Overview
@@ -37,6 +37,11 @@ updated: 2026-12-29
 - [Stats](https://github.com/exelban/stats/blob/HEAD/Kit/plugins/Charts.swift): графики нагрузки.
 
 ## Changelog
+
+### 1.0.1, 2026-12-30
+
+- Выпущено в Lad 0.5.1.
+- Графики нагрузки доходят до правого края раздела при любой ширине окна.
 
 ### 1.0.0, 2026-12-29
 

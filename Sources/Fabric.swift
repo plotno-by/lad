@@ -19,9 +19,9 @@ enum Stitch {
 }
 
 extension Path {
-    /** Adds the cross of a cell. */
-    mutating func addCross(column: Int, row: Int) {
-        let x = (Double(column) + 0.5) * Stitch.cell
+    /** Adds the cross of a cell. The columns can stand wider apart to fill the whole width. */
+    mutating func addCross(column: Int, row: Int, step: Double = Stitch.cell) {
+        let x = (Double(column) + 0.5) * step
         let y = (Double(row) + 0.5) * Stitch.cell
         let half = Stitch.half * Stitch.cell
         move(to: CGPoint(x: x - half, y: y - half))
