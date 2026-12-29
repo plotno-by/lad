@@ -88,7 +88,7 @@ export const TEXTS: Record<Locale, Texts> = {
           },
           {
             title: "Apps and leftovers",
-            text: "Apps go to the Trash together with their data, and you can put them back. Folders of apps that are no longer on the Mac are listed separately.",
+            text: "The whole app is removed, with its settings, caches and logs. If old apps left something behind, Lad finds that too.",
           },
           {
             title: "Duplicates and backups",
@@ -217,7 +217,7 @@ export const TEXTS: Record<Locale, Texts> = {
           },
           {
             title: "Праграмы і рэшткі",
-            text: "Праграмы трапляюць у Сметніцу разам з данымі, і іх можна вярнуць. Асобна відаць папкі тых, якіх на Mac ужо няма.",
+            text: "Праграма выдаляецца цалкам: з наладамі, кэшам і журналамі. Калі ад старых праграм нешта засталося, Lad гэта таксама знойдзе.",
           },
           {
             title: "Дублікаты і копіі",
@@ -346,7 +346,7 @@ export const TEXTS: Record<Locale, Texts> = {
           },
           {
             title: "Программы и остатки",
-            text: "Программы уходят в Корзину вместе с данными, и их можно вернуть. Отдельно видны папки тех, которых на Mac уже нет.",
+            text: "Программа удаляется целиком: с настройками, кешем и журналами. Если от старых программ что-то осталось, Lad это тоже найдёт.",
           },
           {
             title: "Дубликаты и копии",
