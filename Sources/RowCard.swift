@@ -3,6 +3,26 @@
  */
 import SwiftUI
 
+/** What the lines of the cards do with the processes and the tabs that they show. */
+struct LineActions {
+    /** Processes that have been asked to end. */
+    let ending: Set<pid_t>
+    /** Tabs that are being closed. */
+    let closing: [TabTarget]
+    /** Asks a process to quit. */
+    let quit: (ProcessTarget) -> Void
+    let close: (TabTarget) -> Void
+}
+
+/** Turns buttons off while their action is being carried out. */
+private struct Waiting: ViewModifier {
+    let isOn: Bool
+
+    func body(content: _ViewModifier_Content<Waiting>) -> some View {
+        content.disabled(isOn).opacity(isOn ? 0.5 : 1)
+    }
+}
+
 /** Card of a row: its icon, name and value in the head, and a line for each item, such as a tab of a browser or a process. */
 struct RowCard: View {
     let row: Row
@@ -14,6 +34,7 @@ struct RowCard: View {
     /** Key of the line whose process is explained. */
     let explained: String?
     let explain: (String) -> Void
+    let actions: LineActions
     private let iconSize = 24.0
     private let lineIconSize = 20.0
     private let headHeight = 48.0
@@ -56,6 +77,10 @@ struct RowCard: View {
             }
             if let access = row.access {
                 Button(tr("Allow…", "Дазволіць…", "Разрешить…")) { allow(access) }.buttonStyle(ControlStyle())
+            }
+            if row.hasMonitor {
+                let text = "Activity Monitor"
+                Button(tr(text, text, text), action: openActivityMonitor).buttonStyle(ControlStyle())
             }
         }
         .padding(.horizontal, SectionStyle.boxPadding)
@@ -107,8 +132,30 @@ struct RowCard: View {
                 }
                 .buttonStyle(ControlStyle())
             }
+            if let tab = item.tab {
+                let text = "Close"
+                Button { actions.close(tab) } label: { Text(tr(text, text, text)).frame(minWidth: buttonWidth) }
+                    .buttonStyle(ControlStyle())
+                    .modifier(Waiting(isOn: actions.closing.contains(tab)))
+            }
+            if row.children.contains(where: { $0.target != nil }) {
+                control(item).frame(minWidth: buttonWidth + ControlStyle.sidePadding * 2, alignment: .trailing).fixedSize()
+            }
         }
         .padding(.horizontal, SectionStyle.boxPadding)
         .frame(height: lineHeight)
+    }
+
+    /** Button that ends a process, empty for a process that this app does not end. */
+    @ViewBuilder
+    private func control(_ item: Row) -> some View {
+        if let target = item.target {
+            let text = "Quit"
+            Button { actions.quit(target) } label: { Text(tr(text, text, text)).frame(minWidth: buttonWidth) }
+                .buttonStyle(ControlStyle())
+                .modifier(Waiting(isOn: actions.ending.contains(target.pid)))
+        } else {
+            Color.clear.frame(height: 1)
+        }
     }
 }

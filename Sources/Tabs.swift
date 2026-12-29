@@ -132,7 +132,9 @@ func sessionFiles() -> [URL]? {
 /** Tab that is open in a browser now. */
 struct OpenTab {
     let title: String
-    let address: String
+    let target: TabTarget
+
+    var address: String { target.address }
 
     /** Site of the address without the prefix, or the kind of an address without a site. */
     var site: String {
@@ -168,31 +170,43 @@ private func safariProcesses() -> [pid_t?]? {
 /**
  * Reads the open tabs of a running browser, or returns nil without a permission.
  *
- * - Safari calls the title of a tab its name
+ * - Safari calls the title of a tab its name and has a place instead of an identifier
+ * - asks for all tabs in one request and then joins them by windows
  * - names a tab without a title by its address
  */
 func openTabs(_ browser: String, timeout: TimeInterval = 60) -> [OpenTab]? {
-    let title = browser == "Safari" ? "name" : "title"
+    let isSafari = browser == "Safari"
     let script = """
-        tell application "\(browser)" to set found to {URL, \(title)} of every tab of every window
+        tell application "\(browser)" to set {owners, found} to {id of every window, {URL, \(isSafari ? "name" : "title"), \(isSafari ? "index" : "id")} of every tab of every window}
         set AppleScript's text item delimiters to character id 31
-        return (item 1 of found as text) & character id 30 & (item 2 of found as text)
+        set answer to {}
+        repeat with place from 1 to count of owners
+          set texts to {item place of owners as text, item place of item 1 of found as text, item place of item 2 of found as text, item place of item 3 of found as text}
+          set AppleScript's text item delimiters to character id 30
+          set end of answer to texts as text
+          set AppleScript's text item delimiters to character id 31
+        end repeat
+        set AppleScript's text item delimiters to character id 29
+        return answer as text
         """
     let result = run("/usr/bin/osascript", ["-e", script], timeout: timeout)
     guard result.status == 0 else {
         return nil
     }
-    let lists = result.output.trimmingCharacters(in: .newlines).components(separatedBy: "\u{1E}").map { $0.components(separatedBy: "\u{1F}") }
-    guard lists.count == 2, lists[0].count == lists[1].count else {
-        return nil
+    var tabs: [OpenTab] = []
+    for window in result.output.trimmingCharacters(in: .newlines).components(separatedBy: "\u{1D}") where !window.isEmpty {
+        let lists = window.components(separatedBy: "\u{1E}").map { $0.components(separatedBy: "\u{1F}") }
+        guard lists.count == 4, lists[1].count == lists[2].count, lists[1].count == lists[3].count else {
+            return nil
+        }
+        for (place, key) in lists[3].enumerated() where !key.isEmpty && key != "missing value" {
+            let address = lists[1][place]
+            let name = lists[2][place].split(whereSeparator: \.isNewline).joined(separator: " ")
+            let target = TabTarget(browser: browser, window: lists[0][0], key: key, address: address)
+            tabs.append(OpenTab(title: name.isEmpty || name == "missing value" ? address : name, target: target))
+        }
     }
-    guard lists[0] != [""] || lists[1] != [""] else {
-        return []
-    }
-    return zip(lists[0], lists[1]).map { address, title in
-        let name = title.split(whereSeparator: \.isNewline).joined(separator: " ")
-        return OpenTab(title: name.isEmpty || name == "missing value" ? address : name, address: address)
-    }
+    return tabs
 }
 
 /**
@@ -250,11 +264,11 @@ func collectTabs() -> Report {
         let tabs = open.map { open in
             zip(open, lastUses(open, in: (parsed ?? []).compactMap { $0 }.flatMap { $0 })).map { tab, active in
                 guard let active, Date().timeIntervalSince(active) > idleTabAge else {
-                    return Row(title: tab.title, personal: true, source: tab.site)
+                    return Row(title: tab.title, personal: true, source: tab.site, tab: tab.target)
                 }
                 let key = "tab:" + tab.title
                 forgotten += excluded.contains(key) ? 0 : 1
-                return Row(title: tab.title, detail: tr("not opened for \(formatAge(active))", "не адкрывалі \(formatAge(active))", "не открывали \(formatAge(active))"), personal: true, keys: [key], source: tab.site)
+                return Row(title: tab.title, detail: tr("not opened for \(formatAge(active))", "не адкрывалі \(formatAge(active))", "не открывали \(formatAge(active))"), personal: true, keys: [key], source: tab.site, tab: tab.target)
             }
         }
         report.rows.append(browserRow("Chrome", app: app, access: .chrome, tabs: tabs))
@@ -267,7 +281,7 @@ func collectTabs() -> Report {
         let tabs = open.map { open in
             let processes = open.isEmpty ? nil : safariProcesses()
             let known = processes?.count == open.count ? processes! : open.map { _ in nil }
-            return tabMemories(known).map { Row(title: open[$0.index].title, value: $0.memory?.text ?? "", personal: true, source: open[$0.index].site) }
+            return tabMemories(known).map { Row(title: open[$0.index].title, value: $0.memory?.text ?? "", personal: true, source: open[$0.index].site, tab: open[$0.index].target) }
         }
         report.rows.append(browserRow("Safari", app: app, access: .safari, tabs: tabs))
     }

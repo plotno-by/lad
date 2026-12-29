@@ -68,7 +68,7 @@ enum Access: String, CaseIterable, Identifiable {
     /** English title of the section that uses the permission. */
     var section: String? {
         switch self {
-        case .downloads: return "Downloads folder"
+        case .downloads: return "Downloads"
         case .location: return "Wi-Fi"
         case .startup: return "Starts with the Mac"
         case .chrome, .safari: return "Browser tabs"

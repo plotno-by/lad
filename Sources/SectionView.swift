@@ -25,6 +25,7 @@ struct SectionView: View {
     /** Title of the row whose process is explained. */
     let explained: String?
     let explain: (String) -> Void
+    let actions: LineActions
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -164,7 +165,7 @@ struct SectionView: View {
             }
             ForEach(includedRows) { row in
                 if row.isCard {
-                    RowCard(row: row, excluded: excluded, hidesPersonal: hidesPersonal, toggleExclusion: toggleExclusion, allow: allow, explained: explained, explain: explain)
+                    RowCard(row: row, excluded: excluded, hidesPersonal: hidesPersonal, toggleExclusion: toggleExclusion, allow: allow, explained: explained, explain: explain, actions: actions)
                         .padding(.top, row.id == includedRows.first?.id ? 0 : SectionStyle.cardGap - SectionStyle.lineGap)
                 } else {
                     lines(row)

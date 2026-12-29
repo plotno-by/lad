@@ -70,7 +70,7 @@ private func processRow(_ process: ProcessEntry, value: String) -> Row {
     let app = enclosingApp(path) ?? responsible.flatMap { $0 > 0 && $0 != pid ? programPath($0) : nil }.flatMap(enclosingApp)
     let isSystem = pid == 0 || ["/System/", "/usr/libexec/", "/usr/sbin/", "/usr/bin/", "/sbin/", "/bin/"].contains(where: path.hasPrefix)
     let source = app.map { (FileManager.default.displayName(atPath: $0) as NSString) }.map { $0.pathExtension == "app" ? $0.deletingPathExtension : $0 as String } ?? (isSystem ? "macOS" : "")
-    return Row(title: name, value: value, process: systemProcess(process.pid), app: app, isProcess: true, source: source == name ? "" : source)
+    return Row(title: name, value: value, process: systemProcess(process.pid), app: app, isProcess: true, source: source == name ? "" : source, target: processTarget(process, name: name, path: path, app: app, isSystem: isSystem))
 }
 
 /** Makes the cards with the frozen apps and with the processes that load the processor and the memory most. */
@@ -87,8 +87,8 @@ func processCards(_ processes: [ProcessEntry], frozen: [FrozenApp]?) -> [Row] {
         processRow(process, value: (process.load / 100).formatted(.percent.precision(.fractionLength(1)).locale(Language.current.locale)))
     }
     let large = processes.sorted { $0.memory > $1.memory }.prefix(processLimit).map { processRow($0, value: formatMemory($0.memory)) }
-    cards.append(Row(title: "CPU", detail: tr(limit, limit, limit), children: busy, isCard: true))
+    cards.append(Row(title: "CPU", detail: tr(limit, limit, limit), children: busy, isCard: true, hasMonitor: true))
     let memory = "Memory"
-    cards.append(Row(title: tr(memory, "Памяць", "Память"), detail: tr(limit, limit, limit), children: large, isCard: true))
+    cards.append(Row(title: tr(memory, "Памяць", "Память"), detail: tr(limit, limit, limit), children: large, isCard: true, hasMonitor: true))
     return cards
 }

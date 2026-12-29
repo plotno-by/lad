@@ -40,6 +40,12 @@ struct Row: Identifiable {
     var access: Access?
     /** Item that the row can move to the Trash. */
     var removal: Removal?
+    /** Process that the user can end. */
+    var target: ProcessTarget?
+    /** Shows the button that opens Activity Monitor in the head of the card. */
+    var hasMonitor = false
+    /** Tab of a browser that the user can close. */
+    var tab: TabTarget?
 }
 
 /** State of a section that its kind and its verdict do not tell. */

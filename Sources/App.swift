@@ -94,7 +94,7 @@ let sections = [
     SectionKind(name: Phrase("Wi-Fi", "Wi-Fi", "Wi-Fi"), purpose: .health, collect: collectWifi, isFixed: true),
     SectionKind(name: Phrase("VPN", "VPN", "VPN"), purpose: .advice, collect: collectVpn, isFixed: true, settings: "x-apple.systempreferences:com.apple.NetworkExtensionSettingsUI.NESettingsUIExtension"),
     SectionKind(name: Phrase("Large files", "Вялікія файлы", "Большие файлы"), purpose: .space, collect: collectLargeFiles, headingPhrase: Phrase("Disk", "Што займае дыск", "Что забивает диск")),
-    SectionKind(name: Phrase("Downloads folder", "Папка «Загрузкі»", "Папка «Загрузки»"), purpose: .space, collect: collectDownloads),
+    SectionKind(name: Phrase("Downloads", "Папка «Загрузкі»", "Папка «Загрузки»"), purpose: .space, collect: collectDownloads),
     SectionKind(name: Phrase("Apps", "Apps", "Apps"), purpose: .space, collect: collectApplications, isHeavy: true),
     SectionKind(name: Phrase("Leftovers of removed apps", "Рэшткі выдаленых праграм", "Остатки удалённых программ"), purpose: .space, collect: collectLeftovers, isHeavy: true),
     SectionKind(name: cleanablePhrase, purpose: .space, collect: collectCleanable, isHeavy: true),
@@ -121,8 +121,12 @@ enum Question: Identifiable {
     case background(Schedule)
     /** Return to the state before the first launch. */
     case reset
-    /** Removal of an item, and whether its app is running and has to quit first. */
-    case removal(Removal, isRunning: Bool)
+    /** Removal of an item, whether its app is running and has to quit first, and the data that can go with it. */
+    case removal(Removal, isRunning: Bool, data: AppData?)
+    /** End of a process by force, after it has not quit by itself. */
+    case forcing(ProcessTarget)
+    /** Tells that a process runs even after it was forced to quit. */
+    case stillRunning(ProcessTarget)
     /** Reason why an item was not removed. */
     case failure(Removal, RemovalFailure)
 
@@ -133,6 +137,8 @@ enum Question: Identifiable {
         case .reset: return "reset"
         case .removal: return "removal"
         case .failure: return "failure"
+        case .forcing: return "forcing"
+        case .stillRunning: return "stillRunning"
         }
     }
 }
@@ -174,6 +180,12 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
     }
     /** Paths that are being moved to the Trash. */
     @Published var removing = Set<String>()
+    /** Processes that have been asked to end. */
+    @Published var ending = Set<pid_t>()
+    /** Tabs that are being closed. */
+    @Published var closing: [TabTarget] = []
+    /** Tells that the open tabs are being read for a comparison with the list. */
+    var isComparingTabs = false
     /** Sections to collect again when the user returns from the browser. */
     var awaited = Set<Int>()
     /** Tells the delegate of the app that files are being deleted. */
@@ -320,6 +332,9 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
         let timer = Timer(timeInterval: timerInterval, target: self, selector: #selector(runDue), userInfo: nil, repeats: true)
         timer.tolerance = timerInterval / 3
         RunLoop.main.add(timer, forMode: .common)
+        let tabTimer = Timer(timeInterval: tabInterval, target: self, selector: #selector(compareTabs), userInfo: nil, repeats: true)
+        tabTimer.tolerance = tabInterval / 5
+        RunLoop.main.add(tabTimer, forMode: .common)
         if let title = UserDefaults.standard.string(forKey: "press"), let index = sections.firstIndex(where: { $0.name.en == title }) {
             load(index, pressing: true)
         }
@@ -345,7 +360,7 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
             return
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + browserDelay) {
-            sections.indices.filter { sections[$0].name.en == Access.safari.section }.forEach(self.reload)
+            self.tabSection.map(self.reload)
         }
     }
 

@@ -1,6 +1,6 @@
 ---
 title: Удаление расширений браузеров
-version: 0.3.0
+version: 0.4.0
 status: in-progress
 updated: 2026-12-29
 ---
@@ -47,6 +47,7 @@ Chromium:
 Safari:
 
 - Remove убирает в Корзину всю программу с расширением, окно об этом предупреждает.
+- Данные программы уходят вместе с ней, если не снять чекбокс «Remove app data».
 - Окно подсказывает, как оставить программу: выключить расширение в настройках Safari.
 - Если программа запущена, кнопка Quit and Remove закрывает её и убирает в Корзину. Правила те же, что в [apps-removal.md](apps-removal.md).
 
@@ -92,6 +93,10 @@ Chrome 159, macOS 27.2.1, отдельная папка Chrome и своё ра�
 Справки: [Chrome, удаление](https://support.google.com/chrome_webstore/answer/2664769), [Chrome, установка другой программой](https://developer.chrome.com/docs/extensions/how-to/distribute/install-extensions), [Safari, удаление](https://support.apple.com/guide/safari/sfri32508/mac), [Safari, другие устройства](https://support.apple.com/102343), [ответы инженеров Apple](https://developer.apple.com/forums/thread/76486).
 
 ## Changelog
+
+### 0.4.0 - 2026-12-29
+
+- Добавлено: чекбокс «Remove app data» для программы с расширением Safari.
 
 ### 0.3.0 - 2026-12-29
 

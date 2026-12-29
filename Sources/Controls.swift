@@ -24,18 +24,44 @@ struct ControlStyle: ButtonStyle {
     var isDanger = false
     /** Draws the main action of the window in a bright color. */
     var isAccent = false
+    /** Space between the text and the edges on the left and on the right. */
+    static let sidePadding = 13.0
 
     func makeBody(configuration: Configuration) -> some View {
         Hover { isHovered in
             configuration.label
                 .typography(14, isQuiet ? .medium : .semibold).lineLimit(1).fixedSize()
                 .foregroundStyle(isAccent ? Palette.accentText : isDanger ? Palette.background : isQuiet && !isHovered ? Palette.muted : Palette.text)
-                .padding(.horizontal, 13)
+                .padding(.horizontal, ControlStyle.sidePadding)
                 .frame(height: 36)
                 .background(isAccent ? (isHovered ? Palette.accentHover : Palette.accent) : isDanger ? Palette.warning.opacity(isHovered ? 0.8 : 1) : !isQuiet ? (isHovered ? Palette.tintHover : Palette.tint) : isHovered ? Palette.hover : Color.clear, in: RoundedRectangle(cornerRadius: 8))
                 .opacity(configuration.isPressed ? 0.7 : 1)
                 .contentShape(Rectangle())
         }
+    }
+}
+
+/** Checkbox with its label in the look of the products. */
+struct CheckboxStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Button { configuration.isOn.toggle() } label: {
+            HStack(spacing: 8) {
+                RoundedRectangle(cornerRadius: 4)
+                    .fill(configuration.isOn ? Palette.text : Color.clear)
+                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(configuration.isOn ? Palette.text : Palette.muted))
+                    .overlay {
+                        if configuration.isOn {
+                            Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundStyle(Palette.card)
+                        }
+                    }
+                    .frame(width: 16, height: 16)
+                configuration.label.typography(14, .medium).foregroundStyle(Palette.text)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(.isToggle)
+        .accessibilityValue(configuration.isOn ? "1" : "0")
     }
 }
 

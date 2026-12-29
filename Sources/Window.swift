@@ -104,6 +104,7 @@ struct Content: View {
             excluded: model.excluded, openedRows: model.openedRows, toggle: { model.opened.formSymmetricDifference([index]) }, press: { model.load(index, pressing: true) },
             toggleExclusion: { model.toggleExclusion($0, in: index) }, toggleRow: { model.openedRows.formSymmetricDifference([$0]) },
             isRemoving: !model.removing.isEmpty, remove: model.askRemoval,
-            allow: { model.openSteps([$0]) }, openSettings: { model.openSettings(for: index) }, explained: model.explained, explain: { model.explained = model.explained == $0 ? nil : $0 })
+            allow: { model.openSteps([$0]) }, openSettings: { model.openSettings(for: index) }, explained: model.explained, explain: { model.explained = model.explained == $0 ? nil : $0 },
+            actions: LineActions(ending: model.ending, closing: model.closing, quit: { model.startEnding($0, isForced: false) }, close: model.startClosing))
     }
 }

@@ -5,7 +5,7 @@
 import AppKit
 
 /** Seconds that an app gets to quit, also when it asks about unsaved changes. */
-private let quitTimeout = 30.0
+let quitTimeout = 30.0
 
 /** Seconds that the user gets to answer the requests of macOS and Finder. */
 private let removalTimeout = 600.0
@@ -109,10 +109,10 @@ private func moveToTrash(_ paths: [String]) -> Bool {
 /**
  * Moves an item to the Trash and returns the reason when it stays.
  *
- * - checks an app again and moves it through Finder, then moves the data of an app of Safari
+ * - checks an app again and moves it through Finder, then moves its data when the user has chosen it
  * - checks again that the app of the leftovers is not installed and moves their folders
  */
-func remove(_ removal: Removal) -> RemovalFailure? {
+func remove(_ removal: Removal, data: [String] = []) -> RemovalFailure? {
     switch removal.kind {
     case .chromium:
         return .unknown
@@ -123,10 +123,9 @@ func remove(_ removal: Removal) -> RemovalFailure? {
         guard !isAppRunning(path) else {
             return .running
         }
-        let webApp = WebApp.read(path)
         let result = run("/usr/bin/osascript", ["-e", removalScript, path], timeout: removalTimeout)
         guard result.status != 0 else {
-            return moveToTrash(webApp?.data ?? []) ? nil : .data
+            return moveToTrash(data) ? nil : .data
         }
         return result.error.contains("(-1743)") ? .closed : result.error.contains("(-128)") ? .cancelled : .unknown
     case .leftover:
@@ -138,13 +137,33 @@ func remove(_ removal: Removal) -> RemovalFailure? {
 }
 
 extension Model {
-    /** Asks before the removal, in the same question also about quitting the app when it is running. */
+    /**
+     * Asks before the removal, in the same question also about quitting the app when it is running.
+     *
+     * - finds the data of an app first, because the question offers to remove it too
+     * - offers no data for an app of a browser on Chromium, because the browser keeps it
+     */
     func askRemoval(_ removal: Removal) {
         guard let path = removal.paths.first, removing.isEmpty else {
             return
         }
-        let isApp = removal.kind == .app || removal.kind == .safari
-        question = .removal(removal, isRunning: isApp && isAppRunning(path))
+        guard removal.kind == .app || removal.kind == .safari else {
+            question = .removal(removal, isRunning: false, data: nil)
+            return
+        }
+        removing = Set(removal.paths)
+        DispatchQueue.global(qos: .userInitiated).async {
+            var data: AppData?
+            if case .chromium = WebApp.read(path) {} else {
+                data = AppData.find(path)
+            }
+            DispatchQueue.main.async {
+                self.removing = []
+                if self.question == nil {
+                    self.question = .removal(removal, isRunning: isAppRunning(path), data: data)
+                }
+            }
+        }
     }
 
     /**
@@ -155,14 +174,14 @@ extension Model {
      * - otherwise tells the reason, unless the user has cancelled the request
      * - collects the list again
      */
-    func startRemoval(_ removal: Removal, quits: Bool) {
+    func startRemoval(_ removal: Removal, quits: Bool, data: [String]) {
         guard removing.isEmpty else {
             return
         }
         removing = Set(removal.paths)
         DispatchQueue.global(qos: .userInitiated).async {
             let isOpen = quits && !removal.paths.allSatisfy(quitApp)
-            let failure = isOpen ? .running : remove(removal)
+            let failure = isOpen ? .running : remove(removal, data: data)
             DispatchQueue.main.async {
                 self.removing = []
                 for index in sections.indices where self.reports[index]?.rows.contains(where: { $0.removal?.paths == removal.paths }) == true {
