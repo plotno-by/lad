@@ -27,6 +27,7 @@ import { drawOrnament } from "@/lib/ornament";
 /** Files whose addresses in the pages get a hash of their contents. */
 const ASSETS = [
   "/styles.css",
+  "/scenes.js",
   "/favicon.ico",
   "/icon.svg",
   "/apple-icon.png",
@@ -40,6 +41,11 @@ const ASSETS = [
 process.chdir(import.meta.dir);
 await $`rm -rf dist && cp -R public dist`;
 await Bun.write("dist/ornament.svg", drawOrnament());
+await Bun.build({
+  entrypoints: ["scripts/scenes.ts"],
+  outdir: "dist",
+  minify: true,
+});
 await $`tailwindcss --input styles/globals.css --output dist/styles.css --minify`;
 
 const versions = new Map(

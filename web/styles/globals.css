@@ -71,8 +71,39 @@
   }
 }
 
+@layer components {
+  /** Colors of the crosses that the scripts draw. */
+  .scene {
+    --thread-dark: var(--color-lime-950);
+    --thread-middle: var(--color-lime-700);
+    --thread-light: var(--color-lime-400);
+    --thread-outline: var(--color-stone-700);
+    --thread-dust: var(--color-stone-400);
+    --thread-danger: var(--color-red-600);
+  }
+
+  /** Flight into the Mac: on a wide screen it leaves the place on the left to the text. */
+  .dive {
+    --middle-x: 0;
+    --middle-y: 0;
+
+    mask-image: linear-gradient(transparent, black 15%, black 85%, transparent);
+
+    @variant lg {
+      --middle-x: 0.5;
+      --middle-y: 0;
+
+      mask-image:
+        linear-gradient(to right, transparent 50%, black 68%),
+        linear-gradient(transparent 4rem, black 10rem, black 80%, transparent);
+      mask-composite: intersect;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
+    transition: none !important;
     animation: none !important;
   }
 }

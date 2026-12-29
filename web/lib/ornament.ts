@@ -19,17 +19,14 @@ const STEP = 12;
 /** Distance from the center of a mark to its corner. */
 const RADIUS = 5;
 
-/** Row at which the ornament starts away from the hill. */
+/** Row at which the ornament starts. */
 const EDGE = 47;
 
-/** Column of the top of the hill, its height and its half-width. */
-const HILL = { center: 186, height: 33, width: 24 };
-
-/** Number of rows in which the marks fall apart: away from the hill and more on its top. */
-const FADE = { base: 7, hill: 11 };
+/** Number of rows in which the marks fall apart. */
+const FADE = 7;
 
 /** Number of rows above the ornament that the scattered crosses reach. */
-const FALL = 30;
+const FALL = 3;
 
 /** Colors of the threads. */
 const COLORS = {
@@ -62,16 +59,6 @@ function noise(x: number, y: number): number {
   return value - Math.floor(value);
 }
 
-/** Returns the share of the height of the hill in a column. */
-function hill(x: number): number {
-  return Math.exp(-(((x - HILL.center) / HILL.width) ** 2) / 2);
-}
-
-/** Returns the row at which the ornament starts in a column. */
-function edge(x: number): number {
-  return EDGE - HILL.height * hill(x);
-}
-
 /** Finds the center of the mark that covers a cell, or nothing between the marks. */
 function findCenter(x: number, y: number) {
   const middle = WIDTH / 2;
@@ -98,9 +85,7 @@ function findThread(x: number, y: number): Thread | undefined {
   if (center && center.y + RADIUS < HEIGHT) {
     const isStitched =
       MARK[y - center.y + RADIUS][x - center.x + RADIUS] === "X";
-    const order =
-      0.5 +
-      (center.y - edge(center.x)) / (FADE.base + FADE.hill * hill(center.x));
+    const order = 0.5 + (center.y - EDGE) / FADE;
     if (isStitched && noise(x, y) < order) {
       if (x === center.x && y === center.y) {
         return "light";
@@ -108,11 +93,11 @@ function findThread(x: number, y: number): Thread | undefined {
       return center.isShifted ? "middle" : "dark";
     }
   }
-  const height = edge(x) + 2 - y;
+  const height = EDGE + 2 - y;
   if (height < 0) {
     return undefined;
   }
-  const density = 0.2 * (1 - height / (FALL * hill(x) + 3));
+  const density = 0.2 * (1 - height / FALL);
   return noise(x + 0.5, y) < density ? "scattered" : undefined;
 }
 

@@ -11,6 +11,7 @@ interface Item {
 interface Topic {
   illustration: IllustrationName;
   title: string;
+  text?: string;
   items: Item[];
 }
 
@@ -28,7 +29,9 @@ export interface Texts {
   requirements: string;
   /** Description of the picture of the app. */
   picture: string;
-  cleaning: { title: string; text: string; items: Item[] };
+  /** Names of the button that stops and starts the flight on the first screen. */
+  pause: string;
+  play: string;
   topics: Topic[];
   notFound: { title: string; text: string; home: string };
   /** Returns the line about the day from which a legal document is in force. */
@@ -43,46 +46,57 @@ export const TEXTS: Record<Locale, Texts> = {
       "A free Mac app that shows what fills the disk and slows the Mac down, checks the network and deletes temporary files.",
     stage: "beta",
     languages: "Languages",
-    headline: "See what fills your disk and slows your Mac down",
-    lead: "Lad shows what you can delete, close or turn off, checks the network and the VPN, and cleans up temporary files. It is free.",
+    headline: "Free up your disk and see what slows your Mac down",
+    lead: "Lad shows which files take up space and what loads your Mac. You decide what to delete and what to close. Free, no account needed.",
     download: "Download for Mac",
     requirements: "Apple Silicon, macOS 14 or later",
     picture:
-      "Window of Lad: free disk space, the load of the Mac and the list of the sections with their sizes",
-    cleaning: {
-      title: "Cleans when you say so, or automatically",
-      text: "Lad deletes logs, app and package caches and leftovers of removed apps. You can also mark project builds, Docker images, duplicates and the Trash.",
-      items: [
-        {
-          title: "Clean now",
-          text: "Lad shows what can be deleted and how much space it takes. You choose.",
-        },
-        {
-          title: "Auto-clean",
-          text: "Never, when the Mac is idle for over 10 minutes, or once a day. Before you turn it on, Lad shows what it will delete.",
-        },
-        {
-          title: "Exclusions",
-          text: "The cleaning skips everything you exclude.",
-        },
-        {
-          title: "Trash or forever",
-          text: "Leftovers, duplicates and Xcode device files go to the Trash. Lad cannot restore the rest.",
-        },
-      ],
-    },
+      "Window of Lad: free disk space, the load of RAM, CPU and GPU, and details about the Mac",
+    pause: "Pause the animation",
+    play: "Play the animation",
     topics: [
+      {
+        illustration: "broom",
+        title: "Cleans when you say so, or automatically",
+        text: "Lad deletes caches, temporary files and leftovers of removed apps. It cleans project builds, Docker images, duplicates and the Trash only if you mark them.",
+        items: [
+          {
+            title: "Clean now",
+            text: "Lad shows what can be deleted and how much space it takes. You choose.",
+          },
+          {
+            title: "Auto-clean",
+            text: "Off by default. Runs once a day or after 10 minutes of idle time.",
+          },
+          {
+            title: "Trash or forever",
+            text: "Leftovers, duplicates and Xcode device files go to the Trash. The rest is deleted forever.",
+          },
+          {
+            title: "Stays in place",
+            text: "Files of open apps and everything you exclude.",
+          },
+        ],
+      },
       {
         illustration: "disk",
         title: "What fills the disk",
         items: [
           {
-            title: "Disk space",
-            text: "How much is free, and what takes up the rest: downloads, large files, Docker images, iPhone backups.",
+            title: "Large files and downloads",
+            text: "The largest files and everything that has piled up in the Downloads folder.",
           },
           {
             title: "Apps and leftovers",
-            text: "Remove apps together with their data, and what the removed ones left behind.",
+            text: "Apps are removed together with their data. Folders of apps that are no longer on the Mac are listed separately.",
+          },
+          {
+            title: "Duplicates and backups",
+            text: "Identical files, iPhone backups, attachments from Messages and Mail.",
+          },
+          {
+            title: "Developer files",
+            text: "Old project builds, package caches, Docker images and Xcode files.",
           },
         ],
       },
@@ -91,12 +105,20 @@ export const TEXTS: Record<Locale, Texts> = {
         title: "What slows the Mac down",
         items: [
           {
-            title: "Startup and processes",
-            text: "What starts with the Mac and what loads it right now. You can turn it off or quit it.",
+            title: "Processes",
+            text: "See what is using RAM and CPU right now. You can quit what you do not need.",
           },
           {
-            title: "Tabs and extensions",
-            text: "Close the browser tabs that you have forgotten and remove extensions.",
+            title: "Tabs",
+            text: "Chrome and Safari tabs in one list. You can close the ones you do not need.",
+          },
+          {
+            title: "Startup",
+            text: "What starts with the Mac. You can turn it off, the app itself stays.",
+          },
+          {
+            title: "Extensions",
+            text: "Extensions of Chrome, Edge, Brave and Safari in one list.",
           },
         ],
       },
@@ -120,12 +142,9 @@ export const TEXTS: Record<Locale, Texts> = {
         items: [
           {
             title: "Known malware",
-            text: "Lad looks for the processes of malicious programs that it knows.",
+            text: "Lad looks for traces of known programs that steal passwords, spy on you or show ads.",
           },
-          {
-            title: "Not an antivirus",
-            text: "Lad may miss new malware.",
-          },
+          { title: "Not an antivirus", text: "Lad may miss new malware." },
         ],
       },
       {
@@ -137,16 +156,8 @@ export const TEXTS: Record<Locale, Texts> = {
             text: "Lad does not send the lists of your files, apps and tabs anywhere.",
           },
           {
-            title: "Nothing extra",
-            text: "No account, no ads, no analytics.",
-          },
-          {
-            title: "Open source",
-            text: "The code is on GitHub under the PolyForm Strict 1.0.0 license with additional permissions.",
-          },
-          {
-            title: "Three languages",
-            text: "English, Belarusian and Russian.",
+            title: "Code on GitHub",
+            text: "Anyone can read it. The license is PolyForm Strict 1.0.0 with additional permissions.",
           },
         ],
       },
@@ -164,46 +175,57 @@ export const TEXTS: Record<Locale, Texts> = {
       "Бясплатная праграма для Mac: паказвае, што займае дыск і тармозіць Mac, правярае сетку і выдаляе часовыя файлы.",
     stage: "бэта",
     languages: "Мовы",
-    headline: "Даведайцеся, чым заняты дыск і чаму тармозіць Mac",
-    lead: "Lad пакажа, што можна выдаліць, закрыць і адключыць, праверыць сетку і VPN і ачысціць часовыя файлы. Бясплатна.",
+    headline: "Вызваліце дыск і даведайцеся, што тармозіць Mac",
+    lead: "Lad паказвае, якія файлы займаюць месца і што нагружае Mac. Вы вырашаеце, што выдаліць і што закрыць. Бясплатна і без акаўнта.",
     download: "Спампаваць для Mac",
     requirements: "Apple Silicon, macOS 14 і навейшая",
     picture:
-      "Акно Lad: вольнае месца на дыску, нагрузка на Mac і спіс раздзелаў з памерамі",
-    cleaning: {
-      title: "Ачыстка па кнопцы або аўтаматычна",
-      text: "Lad выдаляе журналы, кэшы праграм і пакетаў і рэшткі выдаленых праграм. Можна адзначыць і зборкі праектаў, вобразы Docker, дублікаты і Сметніцу.",
-      items: [
-        {
-          title: "Ачысціць зараз",
-          text: "Lad пакажа, што можна выдаліць і колькі месца гэта займае. Выбіраеце вы.",
-        },
-        {
-          title: "Аўтаачыстка",
-          text: "Ніколі, падчас прастою больш за 10 хвілін або раз на суткі. Перад уключэннем Lad пакажа, што будзе выдаляць.",
-        },
-        {
-          title: "Выключэнні",
-          text: "Усё, што вы дадалі ў выключэнні, ачыстка прапускае.",
-        },
-        {
-          title: "У Сметніцу або назаўсёды",
-          text: "Рэшткі праграм, дублікаты і файлы прылад Xcode трапляюць у Сметніцу. Астатняе Lad аднавіць не можа.",
-        },
-      ],
-    },
+      "Акно Lad: вольнае месца на дыску, нагрузка на RAM, CPU і GPU і звесткі пра Mac",
+    pause: "Спыніць анімацыю",
+    play: "Уключыць анімацыю",
     topics: [
+      {
+        illustration: "broom",
+        title: "Ачыстка па кнопцы або аўтаматычна",
+        text: "Lad выдаляе кэшы, часовыя файлы і рэшткі праграм. Зборкі праектаў, вобразы Docker, дублікаты і Сметніцу ачысціць, толькі калі вы іх адзначыце.",
+        items: [
+          {
+            title: "Ачысціць зараз",
+            text: "Lad пакажа, што можна выдаліць і колькі месца гэта займае. Выбіраеце вы.",
+          },
+          {
+            title: "Аўтаачыстка",
+            text: "Першапачаткова выключана. Працуе раз на суткі або пасля 10 хвілін прастою.",
+          },
+          {
+            title: "У Сметніцу або назаўсёды",
+            text: "Рэшткі праграм, дублікаты і файлы прылад Xcode трапяць у Сметніцу. Астатняе выдаляецца назаўсёды.",
+          },
+          {
+            title: "Застануцца на месцы",
+            text: "Файлы адкрытых праграм і ўсё, што вы дадалі ў выключэнні.",
+          },
+        ],
+      },
       {
         illustration: "disk",
         title: "Што займае дыск",
         items: [
           {
-            title: "Месца на дыску",
-            text: "Колькі вольна і што займае астатняе: загрузкі, вялікія файлы, вобразы Docker, копіі iPhone.",
+            title: "Вялікія файлы і спампоўкі",
+            text: "Самыя вялікія файлы і ўсё, што назбіралася ў папцы «Спампоўкі».",
           },
           {
             title: "Праграмы і рэшткі",
-            text: "Выдаляйце праграмы разам з данымі і тое, што засталося ад ужо выдаленых.",
+            text: "Праграмы выдаляюцца разам з данымі. Асобна відаць папкі тых, якіх на Mac ужо няма.",
+          },
+          {
+            title: "Дублікаты і копіі",
+            text: "Аднолькавыя файлы, рэзервовыя копіі iPhone, укладанні з Паведамленняў і Пошты.",
+          },
+          {
+            title: "Файлы распрацоўкі",
+            text: "Старыя зборкі праектаў, кэшы пакетаў, вобразы Docker і файлы Xcode.",
           },
         ],
       },
@@ -212,12 +234,20 @@ export const TEXTS: Record<Locale, Texts> = {
         title: "Што тармозіць Mac",
         items: [
           {
-            title: "Аўтазапуск і працэсы",
-            text: "Што запускаецца разам з Mac і што нагружае яго зараз. Лішняе можна выключыць або завяршыць.",
+            title: "Працэсы",
+            text: "Відаць, што зараз займае RAM і CPU. Лішняе можна завяршыць.",
           },
           {
-            title: "Укладкі і пашырэнні",
-            text: "Закрывайце забытыя ўкладкі браўзера і выдаляйце пашырэнні.",
+            title: "Укладкі",
+            text: "Укладкі Chrome і Safari ў адным спісе. Лішнія можна закрыць.",
+          },
+          {
+            title: "Аўтазапуск",
+            text: "Што запускаецца разам з Mac. Можна выключыць, сама праграма застанецца.",
+          },
+          {
+            title: "Пашырэнні",
+            text: "Пашырэнні Chrome, Edge, Brave і Safari ў адным спісе.",
           },
         ],
       },
@@ -229,10 +259,7 @@ export const TEXTS: Record<Locale, Texts> = {
             title: "Адрас і VPN",
             text: "Знешні IP-адрас, DNS і ці ўключаны VPN.",
           },
-          {
-            title: "Wi-Fi",
-            text: "Сігнал, дыяпазон і хуткасць злучэння.",
-          },
+          { title: "Wi-Fi", text: "Сігнал, дыяпазон і хуткасць злучэння." },
         ],
       },
       {
@@ -241,7 +268,7 @@ export const TEXTS: Record<Locale, Texts> = {
         items: [
           {
             title: "Вядомыя пагрозы",
-            text: "Lad шукае працэсы шкодных праграм, якія ведае.",
+            text: "Lad шукае сляды вядомых праграм, якія крадуць паролі, сочаць за вамі або паказваюць рэкламу.",
           },
           {
             title: "Не антывірус",
@@ -258,16 +285,8 @@ export const TEXTS: Record<Locale, Texts> = {
             text: "Спісы файлаў, праграм і ўкладак Lad нікуды не адпраўляе.",
           },
           {
-            title: "Нічога лішняга",
-            text: "Без акаўнта, рэкламы і аналітыкі.",
-          },
-          {
-            title: "Адкрыты код",
-            text: "Код ляжыць на GitHub паводле ліцэнзіі PolyForm Strict 1.0.0 з дадатковымі дазволамі.",
-          },
-          {
-            title: "Тры мовы",
-            text: "Беларуская, англійская і руская.",
+            title: "Код на GitHub",
+            text: "Любы можа яго паглядзець. Ліцэнзія PolyForm Strict 1.0.0 з дадатковымі дазволамі.",
           },
         ],
       },
@@ -285,46 +304,57 @@ export const TEXTS: Record<Locale, Texts> = {
       "Бесплатная программа для Mac: показывает, что забивает диск и тормозит Mac, проверяет сеть и удаляет временные файлы.",
     stage: "бета",
     languages: "Языки",
-    headline: "Узнайте, чем забит диск и почему тормозит Mac",
-    lead: "Lad покажет, что можно удалить, закрыть и отключить, проверит сеть и VPN и очистит временные файлы. Бесплатно.",
+    headline: "Освободите диск и узнайте, что тормозит Mac",
+    lead: "Lad показывает, какие файлы занимают место и что нагружает Mac. Вы решаете, что удалить и что закрыть. Бесплатно и без аккаунта.",
     download: "Скачать для Mac",
     requirements: "Apple Silicon, macOS 14 и новее",
     picture:
-      "Окно Lad: свободное место на диске, нагрузка на Mac и список разделов с размерами",
-    cleaning: {
-      title: "Очистка по кнопке или автоматически",
-      text: "Lad удаляет журналы, кеши программ и пакетов и остатки удалённых программ. Можно отметить и сборки проектов, образы Docker, дубликаты и Корзину.",
-      items: [
-        {
-          title: "Очистить сейчас",
-          text: "Lad покажет, что можно удалить и сколько места это занимает. Выбираете вы.",
-        },
-        {
-          title: "Автоочистка",
-          text: "Никогда, при простое больше 10 минут или раз в сутки. Перед включением Lad покажет, что будет удалять.",
-        },
-        {
-          title: "Исключения",
-          text: "Всё, что вы добавили в исключения, очистка пропускает.",
-        },
-        {
-          title: "В Корзину или навсегда",
-          text: "Остатки программ, дубликаты и файлы устройств Xcode попадают в Корзину. Остальное Lad восстановить не может.",
-        },
-      ],
-    },
+      "Окно Lad: свободное место на диске, нагрузка на RAM, CPU и GPU и сведения о Mac",
+    pause: "Остановить анимацию",
+    play: "Включить анимацию",
     topics: [
       {
-        illustration: "disk",
-        title: "Что забивает диск",
+        illustration: "broom",
+        title: "Очистка по кнопке или автоматически",
+        text: "Lad удаляет кеши, временные файлы и остатки программ. Сборки проектов, образы Docker, дубликаты и Корзину очистит, только если вы их отметите.",
         items: [
           {
-            title: "Место на диске",
-            text: "Сколько свободно и что занимает остальное: загрузки, большие файлы, образы Docker, копии iPhone.",
+            title: "Очистить сейчас",
+            text: "Lad покажет, что можно удалить и сколько места это занимает. Выбираете вы.",
+          },
+          {
+            title: "Автоочистка",
+            text: "По умолчанию выключена. Работает раз в сутки или после 10 минут простоя.",
+          },
+          {
+            title: "В Корзину или навсегда",
+            text: "Остатки программ, дубликаты и файлы устройств Xcode попадут в Корзину. Остальное удаляется навсегда.",
+          },
+          {
+            title: "Останутся на месте",
+            text: "Файлы открытых программ и всё, что вы добавили в исключения.",
+          },
+        ],
+      },
+      {
+        illustration: "disk",
+        title: "Что занимает диск",
+        items: [
+          {
+            title: "Большие файлы и загрузки",
+            text: "Самые крупные файлы и всё, что накопилось в папке «Загрузки».",
           },
           {
             title: "Программы и остатки",
-            text: "Удаляйте программы вместе с данными и то, что осталось от уже удалённых.",
+            text: "Программы удаляются вместе с данными. Отдельно видны папки тех, которых на Mac уже нет.",
+          },
+          {
+            title: "Дубликаты и копии",
+            text: "Одинаковые файлы, резервные копии iPhone, вложения из Сообщений и Почты.",
+          },
+          {
+            title: "Файлы разработки",
+            text: "Старые сборки проектов, кеши пакетов, образы Docker и файлы Xcode.",
           },
         ],
       },
@@ -333,12 +363,20 @@ export const TEXTS: Record<Locale, Texts> = {
         title: "Что тормозит Mac",
         items: [
           {
-            title: "Автозапуск и процессы",
-            text: "Что запускается вместе с Mac и что нагружает его сейчас. Лишнее можно выключить или завершить.",
+            title: "Процессы",
+            text: "Видно, что сейчас занимает RAM и CPU. Лишнее можно завершить.",
           },
           {
-            title: "Вкладки и расширения",
-            text: "Закрывайте забытые вкладки браузера и удаляйте расширения.",
+            title: "Вкладки",
+            text: "Вкладки Chrome и Safari в одном списке. Лишние можно закрыть.",
+          },
+          {
+            title: "Автозапуск",
+            text: "Что запускается вместе с Mac. Можно выключить, сама программа останется.",
+          },
+          {
+            title: "Расширения",
+            text: "Расширения Chrome, Edge, Brave и Safari в одном списке.",
           },
         ],
       },
@@ -350,10 +388,7 @@ export const TEXTS: Record<Locale, Texts> = {
             title: "Адрес и VPN",
             text: "Внешний IP-адрес, DNS и включён ли VPN.",
           },
-          {
-            title: "Wi-Fi",
-            text: "Сигнал, диапазон и скорость соединения.",
-          },
+          { title: "Wi-Fi", text: "Сигнал, диапазон и скорость соединения." },
         ],
       },
       {
@@ -362,7 +397,7 @@ export const TEXTS: Record<Locale, Texts> = {
         items: [
           {
             title: "Известные угрозы",
-            text: "Lad ищет процессы вредоносных программ, которые знает.",
+            text: "Lad ищет следы известных программ, которые крадут пароли, следят за вами или показывают рекламу.",
           },
           {
             title: "Не антивирус",
@@ -379,16 +414,8 @@ export const TEXTS: Record<Locale, Texts> = {
             text: "Списки файлов, программ и вкладок Lad никуда не отправляет.",
           },
           {
-            title: "Ничего лишнего",
-            text: "Без аккаунта, рекламы и аналитики.",
-          },
-          {
-            title: "Открытый код",
-            text: "Код лежит на GitHub по лицензии PolyForm Strict 1.0.0 с дополнительными разрешениями.",
-          },
-          {
-            title: "Три языка",
-            text: "Русский, белорусский и английский.",
+            title: "Код на GitHub",
+            text: "Любой может его посмотреть. Лицензия PolyForm Strict 1.0.0 с дополнительными разрешениями.",
           },
         ],
       },
