@@ -85,7 +85,7 @@ struct WorkbenchHeader: View {
             }
             .buttonStyle(ControlStyle(isQuiet: true))
             .anchorPreference(key: MenuAnchor.self, value: .bounds) { $0 }
-            Button(model.isCleaning ? tr("Cleaning…", "Ачышчаю…", "Очищаю…") : tr("Clean now", "Ачысціць зараз", "Очистить сейчас")) { model.question = .clean }
+            Button(model.isCleaning ? tr("Cleaning…", "Ачыстка…", "Очистка…") : tr("Clean now", "Ачысціць зараз", "Очистить сейчас")) { model.question = .clean }
                 .buttonStyle(ControlStyle())
                 .disabled(model.isCleaning || !model.canClean)
                 .opacity(model.isCleaning || !model.canClean ? 0.5 : 1)

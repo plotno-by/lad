@@ -39,10 +39,9 @@ struct SectionView: View {
 
     private var stateText: String {
         if isWaiting {
-            return isActing ? tr("Starting, this may take a couple of minutes…", "Запускаю, гэта можа заняць пару хвілін…", "Запускаю, это может занять пару минут…") : tr("Checking…", "Правяраю…", "Проверяю…")
+            return isActing ? tr("Starting, up to a couple of minutes…", "Запуск, да пары хвілін…", "Запуск, до пары минут…") : tr("Checking…", "Праверка…", "Проверка…")
         }
-        let text = "Not checked yet"
-        return report?.verdict ?? tr(text, text, text)
+        return report?.verdict ?? tr("Not checked", "Не праверана", "Не проверено")
     }
 
     /** Mark of the state, nil when the state only informs. */
@@ -72,7 +71,7 @@ struct SectionView: View {
                 accessButton(access)
             }
         }
-        .frame(minHeight: SectionStyle.lineHeight)
+        .frame(minHeight: TableStyle.lineHeight)
     }
 
     /** Opens the step of the access wizard for one permission. */

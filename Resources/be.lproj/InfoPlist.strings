@@ -1,5 +1,5 @@
 NSLocationWhenInUseUsageDescription = "Патрэбна, каб паказаць імя сеткі Wi-Fi.";
 NSDownloadsFolderUsageDescription = "Lad будзе перыядычна аналізаваць, колькі месца на дыску займае папка «Загрузкі».";
-NSAppleEventsUsageDescription = "Lad пакажа адкрытыя ўкладкі і праграмы, якія запускаюцца разам з Mac.";
+NSAppleEventsUsageDescription = "Lad пакажа адкрытыя ўкладкі і праграмы, якія запускаюцца разам з Mac, і перамесціць у Сметніцу тое, што вы выдаляеце.";
 "NSDesktopFolderUsageDescription" = "Lad шукае аднолькавыя файлы.";
 "NSDocumentsFolderUsageDescription" = "Lad шукае аднолькавыя файлы.";

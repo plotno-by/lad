@@ -1,6 +1,6 @@
 ---
 title: Завершение процессов
-version: 0.2.1
+version: 0.2.2
 status: in-progress
 updated: 2026-12-29
 ---
@@ -12,7 +12,7 @@ updated: 2026-12-29
 ## Решение
 
 - В строке одна кнопка Quit. Force Quit Lad предлагает, только если процесс не закрылся. Так решил пользователь.
-- У системных процессов кнопок нет. Activity Monitor открывается одной кнопкой в заголовке списков CPU и Memory. Так решил пользователь.
+- У системных процессов кнопок нет. Activity Monitor открывается одной кнопкой в заголовке списков CPU и RAM. Так решил пользователь.
 - Сам Lad силой ничего не завершает.
 
 ## Фичи
@@ -49,6 +49,10 @@ updated: 2026-12-29
 Справки: [обычный выход](https://developer.apple.com/documentation/appkit/nsrunningapplication/terminate()), [выход силой](https://developer.apple.com/documentation/appkit/nsrunningapplication/forceterminate()).
 
 ## Changelog
+
+### 0.2.2, 2026-12-29
+
+- CPU, GPU и RAM называются одинаково на всех языках.
 
 ### 0.2.1 - 2026-12-29
 

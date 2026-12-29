@@ -80,7 +80,7 @@ enum Access: String, CaseIterable, Identifiable {
         switch self {
         case .downloads: return tr("Access to Downloads", "Доступ да «Загрузак»", "Доступ к «Загрузкам»")
         case .location: return tr("Wi-Fi network name", "Імя сеткі Wi-Fi", "Имя сети Wi-Fi")
-        case .startup: return tr("Apps that start with the Mac", "Праграмы, якія запускаюцца разам з Mac", "Программы, которые запускаются вместе с Mac")
+        case .startup: return tr("Startup apps", "Аўтазапуск", "Автозапуск")
         case .chrome: return tr("Chrome tabs", "Укладкі Chrome", "Вкладки Chrome")
         case .safari: return tr("Safari tabs", "Укладкі Safari", "Вкладки Safari")
         case .disk: return tr("Full disk access", "Поўны доступ да дыска", "Полный доступ к диску")
@@ -99,22 +99,21 @@ enum Access: String, CaseIterable, Identifiable {
         case .disk:
             return tr(
                 "Full disk access is needed to find Messages and Mail attachments, iPhone and iPad backups, Chrome extensions and when you last looked at your browser tabs. Turn on \(appName) in the list, then come back here.",
-                "Поўны доступ да дыска патрэбны, каб знайсці ўкладанні «Паведамленняў» і «Пошты», рэзервовыя копіі iPhone і iPad, пашырэнні Chrome і ўкладкі Chrome, якія вы даўно не адкрывалі. Уключыце \(appName) у спісе і вярніцеся сюды.",
-                "Полный доступ к диску нужен, чтобы найти вложения «Сообщений» и «Почты», резервные копии iPhone и iPad, расширения Chrome и вкладки Chrome, которые вы давно не открывали. Включите \(appName) в списке и вернитесь сюда.")
+                "Поўны доступ да дыска патрэбны, каб знайсці ўкладанні «Паведамленняў» і «Пошты», рэзервовыя копіі iPhone і iPad, пашырэнні Chrome і час, калі вы апошні раз глядзелі ўкладкі. Уключыце \(appName) у спісе і вярніцеся сюды.",
+                "Полный доступ к диску нужен, чтобы найти вложения «Сообщений» и «Почты», резервные копии iPhone и iPad, расширения Chrome и время, когда вы последний раз смотрели вкладки. Включите \(appName) в списке и вернитесь сюда.")
         }
     }
 
     /** Tells in the section what is missing without the permission. */
     var gap: String {
         switch self {
-        case .downloads: return tr("Allow access to see its size.", "Дазвольце доступ, каб убачыць старыя файлы.", "Разрешите доступ, чтобы увидеть старые файлы.")
+        case .downloads: return tr("Allow access to see its size.", "Дазвольце доступ, каб убачыць памер папкі.", "Разрешите доступ, чтобы увидеть размер папки.")
         case .location: return tr("The network name is hidden.", "Імя сеткі схавана.", "Имя сети скрыто.")
-        case .startup: return tr("Apps that open at login are not shown.", "Праграмы, якія адкрываюцца пры ўваходзе, не паказаны.", "Программы, которые открываются при входе, не показаны.")
-        case .chrome: return tr("Allow access to see Chrome tabs.", "Укладкі Chrome не палічаны.", "Вкладки Chrome не посчитаны.")
-        case .safari: return tr("Allow access to see Safari tabs.", "Укладкі Safari не палічаны.", "Вкладки Safari не посчитаны.")
+        case .startup: return tr("Part of the list is hidden.", "Частка спіса схавана.", "Часть списка скрыта.")
+        case .chrome: return tr("Allow access to see Chrome tabs.", "Дазвольце доступ, каб убачыць укладкі Chrome.", "Разрешите доступ, чтобы увидеть вкладки Chrome.")
+        case .safari: return tr("Allow access to see Safari tabs.", "Дазвольце доступ, каб убачыць укладкі Safari.", "Разрешите доступ, чтобы увидеть вкладки Safari.")
         case .disk:
-            let text = "To see when you last looked at a tab, allow full disk access."
-            return tr(text, text, text)
+            return tr("To see when tabs were last viewed, allow full disk access.", "Каб бачыць час прагляду ўкладак, дазвольце поўны доступ да дыска.", "Чтобы видеть время просмотра вкладок, разрешите полный доступ к диску.")
         }
     }
 
@@ -173,7 +172,7 @@ struct AccessView: View {
         VStack(alignment: .leading, spacing: 24) {
             VStack(alignment: .leading, spacing: 8) {
                 Text(access.title).typography(18, .semibold).accessibilityAddTraits(.isHeader)
-                Note(text: needsRestart ? tr("Turned on \(appName)? Restart it to apply the access.", "Уключылі \(appName)? Перазапусціце яго, каб доступ запрацаваў.", "Включили \(appName)? Перезапустите его, чтобы доступ заработал.") : access.reason)
+                Note(text: needsRestart ? tr("Turned on \(appName)? Restart it to apply the access.", "Уключылі \(appName)? Перазапусціце, каб доступ запрацаваў.", "Включили \(appName)? Перезапустите, чтобы доступ заработал.") : access.reason)
                     .frame(minHeight: 40, alignment: .top)
             }
             HStack(spacing: 8) {
@@ -206,7 +205,7 @@ struct AccessView: View {
 
     private var label: String {
         if model.isRequesting {
-            return tr("Waiting for macOS…", "Чакаю адказу macOS…", "Жду ответа macOS…")
+            return tr("Waiting for macOS…", "Чаканне macOS…", "Ожидание macOS…")
         }
         if needsRestart {
             return tr("Restart", "Перазапусціць", "Перезапустить")

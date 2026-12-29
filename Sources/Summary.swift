@@ -79,10 +79,9 @@ struct Summary: View {
 
     private var freeText: String {
         guard let disk = report?.disk else {
-            return tr("Checking…", "Правяраю…", "Проверяю…")
+            return tr("Checking…", "Праверка…", "Проверка…")
         }
-        let text = "\(formatSize(disk.free)) free"
-        return tr(text, text, text)
+        return tr("\(formatSize(disk.free)) free", "Вольна \(formatSize(disk.free))", "Свободно \(formatSize(disk.free))")
     }
 
     /** Size of the disk, with a space that keeps the place during the first check. */
@@ -90,8 +89,7 @@ struct Summary: View {
         guard let disk = report?.disk else {
             return " "
         }
-        let text = "of \(formatSize(disk.total)) on disk"
-        return tr(text, text, text)
+        return tr("of \(formatSize(disk.total)) on disk", "з \(formatSize(disk.total)) на дыску", "из \(formatSize(disk.total)) на диске")
     }
 
     private func details(isNarrow: Bool) -> some View {

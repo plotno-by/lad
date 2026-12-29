@@ -173,7 +173,7 @@ func collectMac() -> Report {
     report.rows.append(Row(title: tr("Mac temperature", "Нагрэў", "Нагрев"), value: heat.state, warning: heat.isBad))
     let saving = ProcessInfo.processInfo.isLowPowerModeEnabled
     report.rows.append(
-        Row(title: tr("Low Power Mode", "Рэжым энергазберажэння", "Режим энергосбережения"), value: saving ? tr("On", "Уключаны", "Включён") : tr("Off", "Выключаны", "Выключен"), warning: saving))
+        Row(title: tr("Low Power Mode", "Рэжым энергазберажэння", "Режим энергосбережения"), value: saving ? tr("On", "Уключана", "Включено") : tr("Off", "Выключана", "Выключено"), warning: saving))
     return report
 }
 
@@ -202,20 +202,19 @@ func collectVpn() -> Report {
         }
         let isOn = line.contains("(Connected)")
         connected = connected || isOn
-        report.rows.append(Row(title: String(parts[1]), value: isOn ? tr("On", "Уключаны", "Включён") : tr("Off", "Выключаны", "Выключен")))
+        report.rows.append(Row(title: String(parts[1]), value: isOn ? tr("On", "Уключана", "Включено") : tr("Off", "Выключана", "Выключено")))
     }
     if isVpnActive() {
-        report.verdict = tr("On", "Уключаны", "Включён")
+        report.verdict = tr("On", "Уключана", "Включено")
         if !connected {
-            let text = "VPN from another app"
-            report.rows.append(Row(title: tr(text, text, text), value: report.verdict))
+            report.rows.append(Row(title: tr("VPN from another app", "VPN іншай праграмы", "VPN другой программы"), value: report.verdict))
         }
     } else if connected {
-        report.verdict = tr("On, your address may be visible", "Уключаны, ваш адрас можа быць бачны", "Включён, ваш адрес может быть виден")
+        report.verdict = tr("On, your address may be visible", "Уключана, ваш адрас можа быць бачны", "Включено, ваш адрес может быть виден")
         report.note = tr("Your address may be visible. For a work VPN this is normal.", "Ваш адрас можа быць бачны. Для працоўнага VPN гэта нармальна.", "Ваш адрес может быть виден. Для рабочего VPN это нормально.")
         report.state = .advising
     } else {
-        report.verdict = tr("Off", "Выключаны", "Выключен")
+        report.verdict = tr("Off", "Выключана", "Выключено")
     }
     return report
 }
@@ -258,16 +257,14 @@ func collectNetwork() -> Report {
     } else {
         report.isBad = !hasInternet()
         report.verdict = tr("Address not found", "Адрас не вызначаны", "Адрес не определён")
-        let text = "Not found"
-        report.rows = [Row(title: tr("External IP address", "Знешні IP-адрас", "Внешний IP-адрес"), value: tr(text, text, text), warning: report.isBad)]
+        report.rows = [Row(title: tr("External IP address", "Знешні IP-адрас", "Внешний IP-адрес"), value: tr("Not found", "Не знойдзена", "Не найдено"), warning: report.isBad)]
         report.note = report.isBad ? tr("Check your internet connection.", "Праверце інтэрнэт.", "Проверьте интернет.") : tr("The internet works.", "Інтэрнэт працуе.", "Интернет работает.")
     }
     let servers = dnsServers()
     if !servers.isEmpty {
-        let names = ["Primary", "Secondary"]
+        let names = [tr("Primary", "Асноўны", "Основной"), tr("Secondary", "Дадатковы", "Дополнительный")]
         report.rows.append(Row(title: "DNS", children: servers.enumerated().map { place, address in
-            let name = place < names.count ? names[place] : "Server \(place + 1)"
-            return Row(title: tr(name, name, name), value: address)
+            Row(title: place < names.count ? names[place] : tr("Server \(place + 1)", "Сервер \(place + 1)", "Сервер \(place + 1)"), value: address)
         }, isCard: true))
     }
     return report
@@ -277,12 +274,12 @@ func collectNetwork() -> Report {
 func collectWifi() -> Report {
     var report = Report()
     guard let wifi = CWWiFiClient.shared().interface(), wifi.powerOn() else {
-        report.verdict = tr("Off", "Выключаны", "Выключен")
+        report.verdict = tr("Off", "Выключана", "Выключено")
         report.state = .unchecked
         return report
     }
     guard let channel = wifi.wlanChannel(), wifi.rssiValue() != 0 else {
-        report.verdict = tr("Not connected", "Не падключаны", "Не подключён")
+        report.verdict = tr("Not connected", "Не падключана", "Не подключено")
         report.state = .unchecked
         return report
     }
@@ -293,8 +290,8 @@ func collectWifi() -> Report {
     } else {
         report.notice = tr("To see the network name, turn on \(appName) in the settings: \(SettingsPage.location.path).", "Каб убачыць імя сеткі, уключыце \(appName) у наладах: \(SettingsPage.location.path).", "Чтобы увидеть имя сети, включите \(appName) в настройках: \(SettingsPage.location.path).")
     }
-    let signal = "Signal"
-    report.rows.append(Row(title: tr(signal, signal, signal), value: "\(wifi.rssiValue()) dBm"))
+    let signal = wifi.rssiValue()
+    report.rows.append(Row(title: tr("Signal", "Сігнал", "Сигнал"), value: tr("\(signal) dBm", "\(signal) дБм", "\(signal) дБм")))
     let bands: [CWChannelBand: String] = [
         .band2GHz: tr("2.4 GHz", "2,4 ГГц", "2,4 ГГц"), .band5GHz: tr("5 GHz", "5 ГГц", "5 ГГц"),
         .band6GHz: tr("6 GHz", "6 ГГц", "6 ГГц"),
@@ -312,8 +309,7 @@ private let guardedFolders = ["Desktop", "Documents", "Downloads", "Movies", "Mu
 
 /** Text for a search that skips the personal folders, nil with full disk access. */
 var searchNotice: String? {
-    let text = "Desktop, Documents, Downloads and other personal folders are not searched without full disk access."
-    return hasFullAccess() ? nil : tr(text, text, text)
+    hasFullAccess() ? nil : tr("Personal folders are not searched without full disk access.", "Без поўнага доступу да дыска асабістыя папкі не правяраюцца.", "Без полного доступа к диску личные папки не проверяются.")
 }
 
 /**
@@ -469,19 +465,19 @@ func dockerCommand() -> String? {
 func collectDocker() -> Report {
     var report = Report()
     guard let docker = dockerCommand() else {
-        report.verdict = tr("Docker is not installed", "Docker не ўсталяваны", "Docker не установлен")
+        report.verdict = tr("Docker is not installed", "На гэтым Mac няма Docker", "На этом Mac нет Docker")
         report.count = 0
         return report
     }
     let list = run(docker, ["image", "ls", "--format", "json"], timeout: 20)
     guard list.status == 0 else {
-        report.verdict = tr("Docker is closed", "Docker закрыты", "Docker закрыт")
+        report.verdict = tr("Docker is closed", "Docker не адказвае", "Docker не отвечает")
         report.isIncomplete = true
         report.state = .unchecked
         if FileManager.default.fileExists(atPath: dockerPath) {
             report.action = ReportAction(
-                label: tr("Start Docker", "Запусціць Docker", "Запустить Docker"), failure: tr("Docker has not answered yet", "Docker пакуль не адказаў", "Docker пока не ответил"),
-                failureNote: tr("Wait a minute or open it yourself.", "Пачакайце хвіліну або адкрыйце яго самі.", "Подождите минуту или откройте его сами.")) { startDocker(docker) }
+                label: tr("Start Docker", "Запусціць Docker", "Запустить Docker"), failure: tr("Docker has not answered yet", "Docker пакуль не адказвае", "Docker пока не отвечает"),
+                failureNote: tr("Wait a minute or open it yourself.", "Пачакайце хвіліну або адкрыйце Docker самі.", "Подождите минуту или откройте Docker сами.")) { startDocker(docker) }
         }
         return report
     }
@@ -506,7 +502,7 @@ func collectDocker() -> Report {
         let inUse = used.contains(name) || used.contains(image["ID"] as? String ?? "")
         images.append(
             (date, Row(
-                title: name, detail: tr("Created \(formatAge(date)) ago, \(inUse ? "in use" : "not in use")", "Створаны \(formatAge(date)) таму, \(inUse ? "выкарыстоўваецца" : "не выкарыстоўваецца")", "Создан \(formatAge(date)) назад, \(inUse ? "используется" : "не используется")"),
+                title: name, detail: tr("Created \(formatAge(date)) ago, \(inUse ? "in use" : "not in use")", "Створана \(formatAge(date)) таму, \(inUse ? "выкарыстоўваецца" : "не выкарыстоўваецца")", "Создано \(formatAge(date)) назад, \(inUse ? "используется" : "не используется")"),
                 value: formatImageSize(image["Size"] as? String ?? ""), keys: ["docker:" + name], removal: Removal(kind: .file(.image(reference)), title: name.contains("<none>") ? reference : name, size: formatImageSize(image["Size"] as? String ?? ""), paths: ["docker:" + reference]))))
     }
     images.sort { $0.0 < $1.0 }
@@ -613,7 +609,7 @@ func collectProcesses() -> Report {
         processes.map(\.memory).reduce(0, +)
     }
     let load: ([ProcessEntry]) -> String = { processes in
-        tr("CPU \(Int(processes.map(\.load).reduce(0, +)))%, memory \(formatSize(memory(processes)))", "Працэсар \(Int(processes.map(\.load).reduce(0, +))) %, памяць \(formatSize(memory(processes)))", "Процессор \(Int(processes.map(\.load).reduce(0, +))) %, память \(formatSize(memory(processes)))")
+        tr("CPU \(Int(processes.map(\.load).reduce(0, +)))%, RAM \(formatSize(memory(processes)))", "CPU \(Int(processes.map(\.load).reduce(0, +))) %, RAM \(formatSize(memory(processes)))", "CPU \(Int(processes.map(\.load).reduce(0, +))) %, RAM \(formatSize(memory(processes)))")
     }
     let named = Dictionary(grouping: greedy) { (process: ProcessEntry) -> String in applicationName(process.path) ?? process.name }
     let busy = named.sorted { memory($0.value) > memory($1.value) }
@@ -633,13 +629,12 @@ func collectProcesses() -> Report {
         report.rows.append(Row(title: tr("Processes of closed apps: \(small.count)", "Працэсы закрытых праграм: \(small.count)", "Процессы закрытых программ: \(small.count)"), detail: (names.isEmpty ? "" : names + ", ") + (names.isEmpty ? tr("Can be left alone", "Можна не чапаць", "Можно не трогать") : tr("can be left alone", "можна не чапаць", "можно не трогать")), value: load(small)))
     }
     if let first = frozen?.first {
-        let text = frozen!.count == 1 ? "\(first.name) is not responding" : "\(frozen!.count) apps are not responding"
-        report.verdict = tr(text, text, text)
+        report.verdict = frozen!.count == 1 ? tr("\(first.name) is not responding", "\(first.name) не адказвае", "\(first.name) не отвечает") : tr("\(frozen!.count) apps are not responding", "Не адказваюць: \(frozen!.count)", "Не отвечают: \(frozen!.count)")
         report.state = .advising
         return report
     }
     guard let first = loudest?.key ?? apps.first?.key else {
-        report.verdict = busy.isEmpty ? tr("Nothing", "Нічога", "Ничего") : tr("macOS itself is busy", "Занятая сама macOS", "Занята сама macOS")
+        report.verdict = busy.isEmpty ? tr("Nothing", "Нічога", "Ничего") : tr("macOS itself is busy", "macOS нагружае CPU", "macOS нагружает CPU")
         report.state = busy.isEmpty ? .empty : .informing
         return report
     }

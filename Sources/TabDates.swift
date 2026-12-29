@@ -87,6 +87,11 @@ func safariDates(_ open: [OpenTab]) -> [Date?] {
 func formatView(_ date: Date, now: Date = Date()) -> String {
     let minutes = max(1, Int(now.timeIntervalSince(date) / 60))
     let days = Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: date), to: Calendar.current.startOfDay(for: now)).day ?? 0
-    let text = minutes < 60 ? "\(minutes) min ago" : minutes < 24 * 60 ? "\(minutes / 60) h ago" : days == 1 ? "Yesterday" : "\(days) days ago"
-    return tr(text, text, text)
+    if minutes < 60 {
+        return tr("\(minutes) min ago", "\(minutes) хв. таму", "\(minutes) мин. назад")
+    }
+    if minutes < 24 * 60 {
+        return tr("\(minutes / 60) h ago", "\(minutes / 60) гадз. таму", "\(minutes / 60) ч. назад")
+    }
+    return days == 1 ? tr("Yesterday", "Учора", "Вчера") : tr("\(days) days ago", count(days, "дзень", "дні", "дзён") + " таму", count(days, "день", "дня", "дней") + " назад")
 }

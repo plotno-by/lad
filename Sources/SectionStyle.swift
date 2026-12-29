@@ -4,8 +4,6 @@ enum SectionStyle {
     static let inset = 24.0
     /** Space above and below a section. It equals the space beside a card, because a card reaches out of the lines. */
     static let verticalInset = 12.0
-    /** Smallest height of a line, which is the height of a button. It keeps the first line of every section on one axis. */
-    static let lineHeight = 36.0
     /** Space between two lines and between two cards. */
     static let lineGap = 12.0
     /** Space above and below a text, which gives a line of text the height of a button. */

@@ -66,7 +66,7 @@ let systemProcesses = [
     SystemProcess(
         names: ["intelligenceplatformd", "knowledgeconstructiond"],
         about: Phrase("Analyzes the content of the Mac for the smart features of macOS.", "Аналізуе даныя на Mac для разумных функцый macOS.", "Анализирует данные на Mac для умных функций macOS."),
-        reason: Phrase("The analysis runs on the Mac itself, so it loads the CPU.", "Аналіз ідзе на самім Mac, таму нагружае працэсар.", "Анализ идёт на самом Mac, поэтому нагружает процессор."), advice: restartAdvice),
+        reason: Phrase("The analysis runs on the Mac itself, so it loads the CPU.", "Аналіз ідзе на самім Mac, таму нагружае CPU.", "Анализ идёт на самом Mac, поэтому нагружает CPU."), advice: restartAdvice),
     SystemProcess(
         names: ["mds", "mds_stores", "mdworker", "mdworker_shared", "corespotlightd"],
         about: Phrase("Indexes files for Spotlight search.", "Індэксуе файлы для пошуку Spotlight.", "Индексирует файлы для поиска Spotlight."),

@@ -60,7 +60,7 @@ func formatMemory(_ bytes: Int64) -> String {
 func heat() -> (state: String, isBad: Bool) {
     switch ProcessInfo.processInfo.thermalState {
     case .nominal: (tr("Normal", "Звычайны", "Обычный"), false)
-    case .fair: (tr("Slightly above normal", "Крыху вышэйшы за звычайны", "Чуть выше обычного"), false)
+    case .fair: (tr("Above normal", "Вышэй за звычайны", "Выше обычного"), false)
     case .serious: (tr("High", "Моцны", "Сильный"), true)
     case .critical: (tr("Too high", "Занадта моцны", "Слишком сильный"), true)
     @unknown default: (tr("Unknown", "Невядома", "Неизвестно"), false)
@@ -85,15 +85,15 @@ func collectBackground() -> Report {
     ]
     for (title, names) in services {
         let value = load(names)
-        report.rows.append(Row(title: title, value: tr("Load \(Int(value))%", "Нагрузка \(Int(value)) %", "Нагрузка \(Int(value)) %"), warning: value >= busyLoad))
+        report.rows.append(Row(title: title, value: tr("CPU \(Int(value))%", "CPU \(Int(value)) %", "CPU \(Int(value)) %"), warning: value >= busyLoad))
     }
     let backup = run("/usr/bin/tmutil", ["status"], timeout: 10).output
     let hasDisk = run("/usr/bin/tmutil", ["destinationinfo"], timeout: 10).output.contains("ID")
     let isRunning = backup.contains("Running = 1")
     report.rows.append(
         Row(
-            title: tr("Time Machine backup", "Рэзервовая копія Time Machine", "Резервная копия Time Machine"),
-            value: isRunning ? tr("In progress", "Ствараецца", "Создаётся") : hasDisk ? tr("Set up", "Наладжана", "Настроена") : tr("Not set up", "Не наладжана", "Не настроена"), warning: isRunning))
+            title: tr("Time Machine", "Time Machine", "Time Machine"),
+            value: isRunning ? tr("In progress", "Ствараецца", "Создаётся") : hasDisk ? tr("Set up", "Наладжана", "Настроено") : tr("Not set up", "Не наладжана", "Не настроено"), warning: isRunning))
     let isBusy = report.rows.contains(where: \.warning)
     report.count = report.rows.count
     report.state = isBusy ? .limited : nil

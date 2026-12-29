@@ -34,6 +34,8 @@ struct Removal {
 
     let kind: Kind
     let title: String
+    /** Tells that the title is a phrase that a sentence continues, not the name of a file or an app. */
+    var isPhrase = false
     let size: String
     let paths: [String]
     /** App that has to quit before its files can go. */

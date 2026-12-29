@@ -103,6 +103,19 @@ private struct KnownProgram {
     var note = ""
 }
 
+/** Notes about the programs. The English text is saved with a removed program, so it is translated only when it is shown. */
+private let startupNotes = [
+    Phrase("Comes back when Google apps update", "Вернецца з абнаўленнем Google", "Вернётся с обновлением Google"),
+    Phrase("App not installed", "Не ўсталявана", "Не установлено"),
+]
+
+extension StartupProgram {
+    /** Note in the current language. */
+    var noteText: String {
+        startupNotes.first { $0.en == note }?.text ?? note
+    }
+}
+
 private let knownPrograms = [
     KnownProgram(prefix: "com.google.GoogleUpdater", title: "Google Updater", note: "Comes back when Google apps update"),
     KnownProgram(prefix: "com.google.keystone", title: "Google Updater", note: "Comes back when Google apps update"),
@@ -310,29 +323,29 @@ func collectStartup() -> Report {
     let list = StartupList.read()
     let active = list.programs.filter { !$0.isRemoved && !$0.isOff }
     let cards = [
-        ("Open at login", active.filter(\.opensAtLogin)),
-        ("Work in the background", active.filter { !$0.opensAtLogin }),
-        ("Turned off", list.programs.filter { !$0.isRemoved && $0.isOff }),
-        ("Removed", list.programs.filter(\.isRemoved)),
+        (tr("Open at login", "Адкрываюцца пры ўваходзе", "Открываются при входе"), active.filter(\.opensAtLogin)),
+        (tr("Work in the background", "Працуюць у фоне", "Работают в фоне"), active.filter { !$0.opensAtLogin }),
+        (tr("Turned off", "Выключаны", "Выключены"), list.programs.filter { !$0.isRemoved && $0.isOff }),
+        (tr("Removed", "Прыбраны", "Убраны"), list.programs.filter(\.isRemoved)),
     ]
     report.rows = cards.filter { !$0.1.isEmpty }.map { title, programs in
         Row(
-            title: tr(title, title, title), value: String(programs.count),
-            children: programs.map { Row(title: $0.title, app: $0.app, isProcess: $0.app == nil, source: $0.note, startup: $0) }, isCard: true)
+            title: title, value: String(programs.count),
+            children: programs.map { Row(title: $0.title, app: $0.app, isProcess: $0.app == nil, source: $0.noteText, startup: $0) }, isCard: true)
     }
     if !Access.startup.isDecided {
         report.access = .startup
-        report.gap = list.isListClosed ? nil : "To remove apps that open at login, allow access."
+        report.gap = list.isListClosed ? nil : tr("To change startup apps, allow access.", "Каб змяняць аўтазапуск, дазвольце доступ.", "Чтобы изменять автозапуск, разрешите доступ.")
     } else if list.isListClosed {
         report.access = .disk
-        report.gap = "To see all apps that work in the background, allow full disk access."
+        report.gap = tr("To see all background apps, allow full disk access.", "Каб бачыць усе фонавыя праграмы, дазвольце поўны доступ да дыска.", "Чтобы видеть все фоновые программы, разрешите полный доступ к диску.")
     }
     if list.isLoginClosed, Access.startup.isDecided {
         report.notice = tr("Part of the list is hidden. Turn on System Events for \(appName) in the settings: \(SettingsPage.automation.path).", "Частка спіса схаваная. Уключыце System Events для \(appName) у наладах: \(SettingsPage.automation.path).", "Часть списка скрыта. Включите System Events для \(appName) в настройках: \(SettingsPage.automation.path).")
     }
     report.count = active.isEmpty && (report.notice != nil || report.access != nil) ? nil : active.count
     if active.isEmpty {
-        report.verdict = report.notice == nil && report.access == nil ? tr("Nothing", "Нічога", "Ничего") : tr("Nothing found", "Нічога не знайшлі", "Ничего не нашли")
+        report.verdict = report.notice == nil && report.access == nil ? tr("Nothing", "Нічога", "Ничего") : tr("Nothing found", "Не знойдзена", "Не найдено")
         report.state = .empty
     } else {
         report.verdict = tr(plural(active.count, "app", "apps"), count(active.count, "праграма", "праграмы", "праграм"), count(active.count, "программа", "программы", "программ"))

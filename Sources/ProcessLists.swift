@@ -77,17 +77,14 @@ private func processRow(_ process: ProcessEntry, value: String) -> Row {
 func processCards(_ processes: [ProcessEntry], frozen: [FrozenApp]?) -> [Row] {
     var cards: [Row] = []
     if let frozen {
-        let title = "Not responding"
-        let count = plural(frozen.count, "app", "apps")
-        cards.append(Row(title: tr(title, title, title), value: frozen.isEmpty ? nothing : tr(count, count, count), children: frozen.map { Row(title: $0.name, app: $0.path, isProcess: true) }, isCard: true))
+        cards.append(Row(title: tr("Not responding", "Не адказваюць", "Не отвечают"), value: frozen.isEmpty ? nothing : tr(plural(frozen.count, "app", "apps"), count(frozen.count, "праграма", "праграмы", "праграм"), count(frozen.count, "программа", "программы", "программ")), children: frozen.map { Row(title: $0.name, app: $0.path, isProcess: true) }, isCard: true))
     }
-    let limit = "top \(processLimit)"
+    let limit = tr("top \(processLimit)", "топ-\(processLimit)", "топ-\(processLimit)")
     let busy = processes.sorted { $0.load > $1.load }.prefix(processLimit).map { process in
         processRow(process, value: (process.load / 100).formatted(.percent.precision(.fractionLength(1)).locale(Language.current.locale)))
     }
     let large = processes.sorted { $0.memory > $1.memory }.prefix(processLimit).map { processRow($0, value: formatMemory($0.memory)) }
-    cards.append(Row(title: "CPU", detail: tr(limit, limit, limit), children: busy, isCard: true, hasMonitor: true))
-    let memory = "Memory"
-    cards.append(Row(title: tr(memory, "Памяць", "Память"), detail: tr(limit, limit, limit), children: large, isCard: true, hasMonitor: true))
+    cards.append(Row(title: "CPU", detail: limit, children: busy, isCard: true, hasMonitor: true))
+    cards.append(Row(title: "RAM", detail: limit, children: large, isCard: true, hasMonitor: true))
     return cards
 }

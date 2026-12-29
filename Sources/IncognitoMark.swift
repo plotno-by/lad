@@ -21,8 +21,8 @@ private let incognitoImage: NSImage = {
 /** Mark before the title of an incognito tab. */
 struct IncognitoMark: View {
     var body: some View {
-        let text = "Incognito"
+        let text = tr("Incognito", "Інкогніта", "Инкогнито")
         Image(nsImage: incognitoImage).resizable().frame(width: 16, height: 16).foregroundStyle(Palette.muted)
-            .help(tr(text, text, text)).accessibilityLabel(tr(text, text, text))
+            .help(text).accessibilityLabel(text)
     }
 }

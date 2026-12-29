@@ -177,8 +177,7 @@ func openTabs(_ browser: String, timeout: TimeInterval = 60) -> [OpenTab]? {
 /** Makes the lines of the tabs with the time when each of them was last shown. */
 private func tabRows(_ open: [OpenTab], dates: [Date?]) -> [Row] {
     zip(open, dates).map { tab, date in
-        let now = "Now"
-        return Row(title: tab.title, value: tab.isShown ? tr(now, now, now) : date.map { formatView($0) } ?? "", personal: true, source: tab.site, tab: tab.target, isShown: tab.isShown, isPrivate: tab.isPrivate)
+        Row(title: tab.title, value: tab.isShown ? tr("Now", "Зараз", "Сейчас") : date.map { formatView($0) } ?? "", personal: true, source: tab.site, tab: tab.target, isShown: tab.isShown, isPrivate: tab.isPrivate)
     }
 }
 
@@ -195,9 +194,8 @@ private func tabsPhrase(_ number: Int) -> String {
 /** Makes the row of a running browser from its tabs, or the row that asks for access without them. */
 private func browserRow(_ title: String, app: NSRunningApplication, access: Access, tabs: [Row]?) -> Row {
     let isAllowed = access.isDecided
-    let gap = "No access to tabs"
     return Row(
-        title: title, detail: tabs.map { tabsPhrase($0.count) } ?? tr(gap, gap, gap), value: browserMemory(app).map(formatMemory) ?? "",
+        title: title, detail: tabs.map { tabsPhrase($0.count) } ?? tr("No access to tabs", "Няма доступу да ўкладак", "Нет доступа к вкладкам"), value: browserMemory(app).map(formatMemory) ?? "",
         children: tabs ?? [], isCard: true, app: app.bundleURL?.path, access: isAllowed ? nil : access)
 }
 
@@ -253,7 +251,7 @@ func collectTabs() -> Report {
     // The tabs of a browser without the permission are unknown, so nothing is counted instead of a false zero.
     report.count = total == 0 && (isHidden || report.access != nil) ? nil : total
     if isHidden {
-        notices.append(tr("To see these tabs, allow access in the settings: \(SettingsPage.automation.path).", "Дазвольце ў наладах: \(SettingsPage.automation.path).", "Разрешите в настройках: \(SettingsPage.automation.path)."))
+        notices.append(tr("To see these tabs, allow access in the settings: \(SettingsPage.automation.path).", "Каб убачыць гэтыя ўкладкі, дазвольце доступ у наладах: \(SettingsPage.automation.path).", "Чтобы увидеть эти вкладки, разрешите доступ в настройках: \(SettingsPage.automation.path)."))
     }
     report.notice = notices.isEmpty ? nil : notices.joined(separator: "\n")
     return report

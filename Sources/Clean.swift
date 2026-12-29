@@ -32,8 +32,8 @@ enum Schedule: String, CaseIterable {
     var title: String {
         switch self {
         case .never: return tr("Never", "Ніколі", "Никогда")
-        case .idle: return tr("When the Mac is idle for over 10 minutes", "Калі Mac неактыўны больш за 10 хвілін", "Если Mac не активен больше 10 минут")
-        case .daily: return tr("Once a day", "Раз на суткі", "Раз в сутки")
+        case .idle: return tr("When idle for 10 minutes", "Пасля 10 хвілін прастою", "После 10 минут простоя")
+        case .daily: return tr("Daily", "Штодня", "Ежедневно")
         }
     }
 
@@ -42,7 +42,7 @@ enum Schedule: String, CaseIterable {
         switch self {
         case .never: return tr("Auto-clean: never", "Аўтаачыстка: ніколі", "Автоочистка: никогда")
         case .idle: return tr("Auto-clean: when idle", "Аўтаачыстка: падчас прастою", "Автоочистка: при простое")
-        case .daily: return tr("Auto-clean: daily", "Аўтаачыстка: раз на суткі", "Автоочистка: раз в сутки")
+        case .daily: return tr("Auto-clean: daily", "Аўтаачыстка: штодня", "Автоочистка: ежедневно")
         }
     }
 }
@@ -299,7 +299,7 @@ func commonKinds() -> [CleanableKind] {
             paths: items(home + "/Library/Developer/Xcode/DerivedData"),
             isUnused: { path, activity in !activity.runs(["Xcode", "xcodebuild"]) && !activity.uses(path) && isSettled(path) }),
         CleanableKind(
-            key: "kind:logs", title: tr("App logs", "Журналы праграм (логі)", "Журналы программ (логи)"),
+            key: "kind:logs", title: tr("Logs", "Журналы", "Журналы"),
             paths: items(home + "/Library/Logs"), isUnused: { path, _ in isSettled(path) }),
     ]
 }

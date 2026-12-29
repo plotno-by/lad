@@ -126,7 +126,7 @@ private func removeStartup(_ program: StartupProgram) -> StartupFailure? {
                 "/bin/mv -f \(quoted(item.path)) \(quoted(kept))",
             ]
         }
-        if let failure = runAsAdministrator(commands, prompt: "\(appName) wants to remove \(program.title) from startup.") {
+        if let failure = runAsAdministrator(commands, prompt: tr("\(appName) wants to remove \(program.title) from startup.", "\(appName) хоча прыбраць \(program.title) з аўтазапуску.", "\(appName) хочет убрать \(program.title) из автозапуска.")) {
             return failure
         }
     }
@@ -178,7 +178,7 @@ private func restoreStartup(_ program: StartupProgram) -> StartupFailure? {
                 item.isOff ? ":" : "/bin/launchctl bootstrap \(quoted(domain(item))) \(quoted(item.path)) 2>/dev/null || true",
             ]
         }
-        if let failure = runAsAdministrator(commands, prompt: "\(appName) wants to return \(program.title) to startup.") {
+        if let failure = runAsAdministrator(commands, prompt: tr("\(appName) wants to return \(program.title) to startup.", "\(appName) хоча вярнуць \(program.title) у аўтазапуск.", "\(appName) хочет вернуть \(program.title) в автозапуск.")) {
             return failure
         }
     }

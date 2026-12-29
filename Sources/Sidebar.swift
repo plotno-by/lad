@@ -97,8 +97,7 @@ struct Sidebar: View {
                     .help(result.row?.title ?? "")
                 }
                 if results.isEmpty {
-                    let text = "Nothing found"
-                    Note(text: tr(text, text, text)).padding(.horizontal, SidebarStyle.padding).padding(.vertical, 4).frame(maxWidth: .infinity, alignment: .leading)
+                    Note(text: tr("Nothing found", "Не знойдзена", "Не найдено")).padding(.horizontal, SidebarStyle.padding).padding(.vertical, 4).frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
         }
@@ -180,7 +179,7 @@ private struct SectionBadge: View {
             }
             if section.hasNumber {
                 if isLoading || (report == nil && !section.isManual) {
-                    ProgressView().controlSize(.mini).accessibilityLabel(tr("Checking…", "Правяраю…", "Проверяю…"))
+                    ProgressView().controlSize(.mini).accessibilityLabel(tr("Checking…", "Праверка…", "Проверка…"))
                 } else {
                     Text(number ?? "–").typography(12).monospacedDigit().foregroundStyle(isSelected ? Palette.selectedMuted : Palette.muted).fixedSize()
                         .accessibilityLabel(number ?? unknown)
@@ -200,8 +199,7 @@ private struct SectionBadge: View {
 
     /** Reason why there is no number. */
     private var unknown: String {
-        let text = "Not checked yet"
-        return report?.verdict ?? tr(text, text, text)
+        report?.verdict ?? tr("Not checked", "Не праверана", "Не проверено")
     }
 
     private func mark(_ mark: Mark) -> some View {
@@ -226,12 +224,12 @@ private struct SearchField: View {
                     .textFieldStyle(.plain).font(Font(brandFont(14))).focused($isFocused).accessibilityLabel(prompt)
             }
             if !text.isEmpty {
-                let label = "Clear"
+                let label = tr("Clear", "Ачысціць", "Очистить")
                 Button { text = "" } label: {
                     Image(systemName: "xmark").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.muted).frame(width: 16, height: 16).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(tr(label, label, label))
+                .accessibilityLabel(label)
             }
         }
         .padding(.horizontal, SidebarStyle.padding)
@@ -248,8 +246,7 @@ private struct SearchField: View {
     }
 
     private var prompt: String {
-        let text = "Search"
-        return tr(text, text, text)
+        tr("Search", "Пошук", "Поиск")
     }
 }
 

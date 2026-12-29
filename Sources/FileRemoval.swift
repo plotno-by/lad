@@ -43,29 +43,50 @@ private let dockerDisk = "/com.docker.docker/Data/"
 
 extension Removal {
     /** Makes the removal of one file or folder. */
-    static func item(_ path: String, _ origin: FileOrigin, size: Int64, title: String? = nil, app: String? = nil) -> Removal {
-        Removal(kind: .file(origin), title: title ?? (path as NSString).lastPathComponent, size: formatSize(size), paths: [path], app: app)
+    static func item(_ path: String, _ origin: FileOrigin, size: Int64, title: String? = nil, isPhrase: Bool = false, app: String? = nil) -> Removal {
+        Removal(kind: .file(origin), title: title ?? (path as NSString).lastPathComponent, isPhrase: isPhrase, size: formatSize(size), paths: [path], app: app)
+    }
+
+    /** Tells that the place is freed only later, as the next sentence of a text. */
+    var freeingNote: String {
+        tr(" To free \(size), empty the Trash.", " Каб вызваліць \(size), ачысціце Сметніцу.", " Чтобы освободить \(size), очистите Корзину.")
     }
 
     /** Tells what the user loses with the files. */
     func consequence(_ origin: FileOrigin) -> String {
-        let free = "To free \(size), empty the Trash afterwards."
+        let free = freeingNote
         switch origin {
-        case .file where paths[0].contains(dockerDisk): return "All images, containers and volumes of Docker are in this file, and Docker will lose them. " + free
-        case .file where paths[0].hasPrefix(home + "/Library/"): return "This file belongs to an app. The app may stop working, lose data or download the file again. " + free
-        case .file: return free
-        case .copies(let kept): return "One copy stays:\n\(shortPath(kept))\n\nThese go to the Trash:\n" + paths.map(shortPath).joined(separator: "\n")
-        case .cache: return "The program will create it again when it needs it. " + free
-        case .junk: return "Apps create such files again when they need them. " + free
-        case .build: return "The next build of the project will take longer. Your code stays. " + free
-        case .deviceBackup: return "Without this backup you will not be able to restore the device from this Mac. " + free
-        case .messages: return "Photos, videos and files in your chats will no longer open on this Mac. " + free
-        case .mail: return "All letters and attachments of Mail on this Mac. Mail downloads letters from your mail servers again, but the letters kept only on this Mac will disappear. " + free
-        case .simulators: return "All simulators with their apps and data. " + free
-        case .archives: return "You will no longer be able to read the crash reports of these versions or export them again. " + free
-        case .deviceFiles: return "Xcode will create them again when you connect the device. " + free
-        case .snapshot: return "You will not be able to return files from this snapshot."
-        case .image: return "Docker will have to download or build it again."
+        case .file where paths[0].contains(dockerDisk):
+            return tr("All images, containers and volumes of Docker will be lost.", "Прападуць усе вобразы, кантэйнеры і тамы Docker.", "Пропадут все образы, контейнеры и тома Docker.") + free
+        case .file where paths[0].hasPrefix(home + "/Library/"):
+            return tr("This file belongs to an app. The app may stop working, lose data or download the file again.", "Гэта файл праграмы. Без яго яна можа перастаць працаваць, страціць даныя або спампаваць файл зноў.", "Это файл программы. Без него она может перестать работать, потерять данные или скачать файл снова.") + free
+        case .file:
+            return String(free.dropFirst())
+        case .copies(let kept):
+            let list = paths.map(shortPath).joined(separator: "\n")
+            return tr("One copy stays:\n\(shortPath(kept))\n\nThese go to the Trash:\n\(list)", "Адна копія застанецца:\n\(shortPath(kept))\n\nУ Сметніцу пойдуць:\n\(list)", "Одна копия останется:\n\(shortPath(kept))\n\nВ Корзину уйдут:\n\(list)")
+        case .cache:
+            return tr("The program will create it again.", "Праграма створыць кэш зноў.", "Программа создаст кеш снова.") + free
+        case .junk:
+            return tr("Apps will create such files again.", "Праграмы створаць такія файлы зноў.", "Программы создадут такие файлы снова.") + free
+        case .build:
+            return tr("The next build of the project will take longer. Your code stays.", "Наступная зборка праекта зойме больш часу. Код застанецца.", "Следующая сборка проекта займёт больше времени. Код останется.") + free
+        case .deviceBackup:
+            return tr("You will not be able to restore the device from this Mac.", "Аднавіць прыладу з гэтага Mac не атрымаецца.", "Восстановить устройство с этого Mac не получится.") + free
+        case .messages:
+            return tr("Photos, videos and files in your chats will no longer open on this Mac.", "Фота, відэа і файлы ў перапісках больш не адкрыюцца на гэтым Mac.", "Фото, видео и файлы в переписках больше не откроются на этом Mac.") + free
+        case .mail:
+            return tr("All letters and attachments of Mail. Those kept only on this Mac will disappear, the rest will download again.", "Гэта ўсе лісты і ўкладанні «Пошты». Тыя, што захоўваюцца толькі на гэтым Mac, прападуць, астатнія спампуюцца зноў.", "Это все письма и вложения «Почты». Те, что хранятся только на этом Mac, пропадут, остальные скачаются снова.") + free
+        case .simulators:
+            return tr("All simulators with their apps and data.", "Гэта ўсе сімулятары разам з іх праграмамі і данымі.", "Это все симуляторы вместе с их программами и данными.") + free
+        case .archives:
+            return tr("You will no longer be able to read the crash reports of these versions or export them again.", "Прачытаць справаздачы пра збоі гэтых версій або экспартаваць іх зноў не атрымаецца.", "Прочитать отчёты о сбоях этих версий или экспортировать их снова не получится.") + free
+        case .deviceFiles:
+            return tr("Xcode will create them again when you connect the device.", "Xcode створыць іх зноў, калі вы падключыце прыладу.", "Xcode создаст их снова, когда вы подключите устройство.") + free
+        case .snapshot:
+            return tr("You will not be able to return files from this snapshot.", "Вярнуць файлы з гэтага здымка не атрымаецца.", "Вернуть файлы из этого снимка не получится.")
+        case .image:
+            return tr("Docker will have to download or build it again.", "Docker давядзецца зноў спампаваць або сабраць гэты вобраз.", "Docker придётся снова скачать или собрать этот образ.")
         }
     }
 }
@@ -116,7 +137,7 @@ private func deleteSnapshot(_ date: String) -> RemovalFailure? {
     guard isLeft() else {
         return nil
     }
-    if runAsAdministrator(["/usr/bin/tmutil deletelocalsnapshots " + date], prompt: "\(appName) wants to delete a snapshot.") == .cancelled {
+    if runAsAdministrator(["/usr/bin/tmutil deletelocalsnapshots " + date], prompt: tr("\(appName) wants to delete a snapshot.", "\(appName) хоча выдаліць здымак дыска.", "\(appName) хочет удалить снимок диска.")) == .cancelled {
         return .cancelled
     }
     return isLeft() ? .unknown : nil

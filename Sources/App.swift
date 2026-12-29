@@ -78,16 +78,16 @@ let timerInterval = 30.0
 private let browserDelay = 3.0
 
 /** Title of the section whose size is marked on the disk bar. */
-private let cleanablePhrase = Phrase("Junk files", "Junk files", "Junk files")
+private let cleanablePhrase = Phrase("Junk files", "Часовыя файлы", "Временные файлы")
 
 /** Title of the section with the caches, which the cleaning deletes too. */
-let cachesPhrase = Phrase("Caches", "Caches", "Caches")
+let cachesPhrase = Phrase("Caches", "Кэшы", "Кеши")
 
 /** Title of the section with the deleted files. */
-let trashPhrase = Phrase("Trash", "Trash", "Trash")
+let trashPhrase = Phrase("Trash", "Сметніца", "Корзина")
 
 /** Title of the section with the builds, which the cleaning deletes too. */
-let buildsPhrase = Phrase("Project builds", "Project builds", "Project builds")
+let buildsPhrase = Phrase("Project builds", "Зборкі праектаў", "Сборки проектов")
 
 /** Title of the first of these sections in the current language. */
 var cleanableTitle: String {
@@ -100,28 +100,28 @@ let pictureHeight = 16000.0
 /** Sections in the order of display. */
 let sections = [
     SectionKind(name: Phrase("Overview", "Агляд", "Обзор"), purpose: .health, collect: collectMac, hasNumber: false),
-    SectionKind(name: Phrase("Network configuration", "Канфігурацыя сеткі", "Конфигурация сети"), purpose: .advice, collect: collectNetwork, startsGroup: true, hasNumber: false),
+    SectionKind(name: Phrase("Network", "Сетка", "Сеть"), purpose: .advice, collect: collectNetwork, startsGroup: true, hasNumber: false),
     SectionKind(name: Phrase("Wi-Fi", "Wi-Fi", "Wi-Fi"), purpose: .health, collect: collectWifi, hasNumber: false),
     SectionKind(name: Phrase("VPN", "VPN", "VPN"), purpose: .advice, collect: collectVpn, settings: "x-apple.systempreferences:com.apple.NetworkExtensionSettingsUI.NESettingsUIExtension", hasNumber: false),
     SectionKind(name: Phrase("Large files", "Вялікія файлы", "Большие файлы"), purpose: .space, collect: collectLargeFiles, startsGroup: true),
-    SectionKind(name: Phrase("Downloads", "Папка «Загрузкі»", "Папка «Загрузки»"), purpose: .space, collect: collectDownloads),
+    SectionKind(name: Phrase("Downloads", "Загрузкі", "Загрузки"), purpose: .space, collect: collectDownloads),
     SectionKind(name: trashPhrase, purpose: .space, collect: collectTrash),
-    SectionKind(name: Phrase("Apps", "Apps", "Apps"), purpose: .space, collect: collectApplications, isHeavy: true),
-    SectionKind(name: Phrase("Leftovers", "Leftovers", "Leftovers"), purpose: .space, collect: collectLeftovers, isHeavy: true),
+    SectionKind(name: Phrase("Apps", "Праграмы", "Программы"), purpose: .space, collect: collectApplications, isHeavy: true),
+    SectionKind(name: Phrase("Leftovers", "Рэшткі праграм", "Остатки программ"), purpose: .space, collect: collectLeftovers, isHeavy: true),
     SectionKind(name: cachesPhrase, purpose: .space, collect: collectCaches, isHeavy: true),
     SectionKind(name: cleanablePhrase, purpose: .space, collect: collectCleanable, isHeavy: true),
-    SectionKind(name: Phrase("Device backups", "Device backups", "Device backups"), purpose: .space, collect: collectBackups, isHeavy: true),
-    SectionKind(name: Phrase("Attachments", "Attachments", "Attachments"), purpose: .space, collect: collectAttachments, isHeavy: true),
-    SectionKind(name: Phrase("Snapshots", "Snapshots", "Snapshots"), purpose: .space, collect: collectSnapshots),
-    SectionKind(name: Phrase("Duplicate files", "Аднолькавыя файлы", "Одинаковые файлы"), purpose: .space, collect: collectDuplicates, isHeavy: true, buttonPhrase: Phrase("Find", "Знайсці", "Найти")),
+    SectionKind(name: Phrase("Device backups", "Копіі прылад", "Копии устройств"), purpose: .space, collect: collectBackups, isHeavy: true),
+    SectionKind(name: Phrase("Attachments", "Укладанні", "Вложения"), purpose: .space, collect: collectAttachments, isHeavy: true),
+    SectionKind(name: Phrase("Snapshots", "Здымкі дыска", "Снимки диска"), purpose: .space, collect: collectSnapshots),
+    SectionKind(name: Phrase("Duplicates", "Дублікаты", "Дубликаты"), purpose: .space, collect: collectDuplicates, isHeavy: true, buttonPhrase: Phrase("Find", "Знайсці", "Найти")),
     SectionKind(name: buildsPhrase, purpose: .space, collect: collectBuilds, startsGroup: true, isHeavy: true),
-    SectionKind(name: Phrase("Docker images", "Docker images", "Docker images"), purpose: .space, collect: collectDocker),
+    SectionKind(name: Phrase("Docker images", "Вобразы Docker", "Образы Docker"), purpose: .space, collect: collectDocker),
     SectionKind(name: Phrase("Xcode files", "Файлы Xcode", "Файлы Xcode"), purpose: .space, collect: collectXcode, isHeavy: true),
-    SectionKind(name: Phrase("Processes", "Processes", "Processes"), purpose: .advice, collect: collectProcesses, startsGroup: true, isLast: true, hasEqualDigits: true),
+    SectionKind(name: Phrase("Processes", "Працэсы", "Процессы"), purpose: .advice, collect: collectProcesses, startsGroup: true, isLast: true, hasEqualDigits: true),
     SectionKind(name: Phrase("Browser tabs", "Укладкі браўзера", "Вкладки браузера"), purpose: .advice, collect: collectTabs),
     SectionKind(name: Phrase("Browser extensions", "Пашырэнні браўзераў", "Расширения браузеров"), purpose: .advice, collect: collectExtensions),
-    SectionKind(name: Phrase("Startup apps", "Startup apps", "Startup apps"), purpose: .advice, collect: collectStartup, settings: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension"),
-    SectionKind(name: Phrase("System tasks", "System tasks", "System tasks"), purpose: .health, collect: collectBackground),
+    SectionKind(name: Phrase("Startup apps", "Аўтазапуск", "Автозапуск"), purpose: .advice, collect: collectStartup, settings: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension"),
+    SectionKind(name: Phrase("System tasks", "Сістэмныя задачы", "Системные задачи"), purpose: .health, collect: collectBackground),
     SectionKind(name: Phrase("Malware", "Шкодныя праграмы", "Вредоносные программы"), purpose: .health, collect: collectThreats, startsGroup: true),
 ]
 

@@ -82,12 +82,13 @@ struct LoadCharts: View {
     var body: some View {
         HStack(alignment: .top, spacing: SectionStyle.inset) {
             if let memory = load.memory {
-                let free = "\(formatMemory(memory.free)) free" + (isNarrow ? "" : " of \(formatMemory(memory.total))")
-                chart(tr("Memory", "Аператыўная памяць", "Оперативная память"), tr(free, free, free), \.memory)
+                let (free, total) = (formatMemory(memory.free), formatMemory(memory.total))
+                let text = isNarrow ? tr("\(free) free", "\(free) вольна", "\(free) свободно") : tr("\(free) free of \(total)", "\(free) вольна з \(total)", "\(free) свободно из \(total)")
+                chart("RAM", text, \.memory)
             }
-            chart(tr("CPU", "Працэсар (CPU)", "Процессор (CPU)"), percent(load.current?.processor), \.processor)
+            chart("CPU", percent(load.current?.processor), \.processor)
             if load.current == nil || load.current?.graphics != nil {
-                chart(tr("GPU", "Графіка (GPU)", "Графика (GPU)"), percent(load.current?.graphics), \.graphics)
+                chart("GPU", percent(load.current?.graphics), \.graphics)
             }
         }
     }

@@ -73,7 +73,7 @@ func collectSnapshots() -> Report {
         let date = name.range(of: "[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}", options: .regularExpression).map { String(name[$0]) }
         let isBackup = name.contains("TimeMachine")
         // macOS lets nobody delete the snapshot that it keeps before an update.
-        let removal = isBackup ? date.map { Removal(kind: .file(.snapshot($0)), title: "the snapshot of \(snapshotDate(String(name)))", size: "", paths: ["snapshot:" + name]) } : nil
+        let removal = isBackup ? date.map { Removal(kind: .file(.snapshot($0)), title: tr("the snapshot of \(snapshotDate(String(name)))", "здымак ад \(snapshotDate(String(name)))", "снимок от \(snapshotDate(String(name)))"), isPhrase: true, size: "", paths: ["snapshot:" + name]) } : nil
         return Row(title: isBackup ? tr("Time Machine snapshot", "Здымак Time Machine", "Снимок Time Machine") : tr("Snapshot before a macOS update", "Здымак перад абнаўленнем macOS", "Снимок перед обновлением macOS"), detail: snapshotDate(String(name)), keys: ["snapshot:" + name], removal: removal)
     }
     return report
@@ -172,7 +172,7 @@ func collectApplications() -> Report {
         var detail = tr("last opening unknown", "невядома, калі адкрывалі", "неизвестно, когда открывали")
         if isRunning {
             date = Date()
-            detail = tr("running now", "запушчана зараз", "запущена сейчас")
+            detail = tr("running now", "працуе зараз", "работает сейчас")
         } else if let launched {
             date = launched
             detail = describeLaunch(launched, isExact: opened != nil)
@@ -191,7 +191,7 @@ func collectApplications() -> Report {
     }
     found.sort { $0.row.title.localizedStandardCompare($1.row.title) == .orderedAscending }
     let old = found.filter(\.isOld)
-    report.verdict = old.isEmpty ? tr("No forgotten ones", "Забытых няма", "Забытых нет") : formatSize(old.map(\.size).reduce(0, +))
+    report.verdict = old.isEmpty ? tr("None found", "Не знойдзена", "Не найдено") : formatSize(old.map(\.size).reduce(0, +))
     report.rows = found.map(\.row)
     report.size = old.map(\.size).reduce(0, +)
     return report
@@ -267,7 +267,7 @@ func isLeftover(_ path: String, installed: InstalledPrograms) -> Bool {
 func collectLeftovers() -> Report {
     var report = Report()
     guard let installed = InstalledPrograms.read() else {
-        report.verdict = tr("Could not check", "Праверыць не ўдалося", "Проверить не получилось")
+        report.verdict = tr("Could not check", "Не ўдалося праверыць", "Не удалось проверить")
         report.state = .unchecked
         return report
     }
@@ -312,7 +312,7 @@ func collectFolders(_ folders: [(title: String, path: String, origin: FileOrigin
         case .open:
             let size = diskUsage(folder.path) ?? 0
             total += protectingKeys(folder.path, in: excluded).isEmpty ? size : 0
-            report.rows.append(Row(title: folder.title, value: formatSize(size), size: size, keys: [folder.path], removal: folder.path.hasPrefix(home + "/") ? .item(folder.path, folder.origin, size: size, title: folder.title, app: folder.app) : nil))
+            report.rows.append(Row(title: folder.title, value: formatSize(size), size: size, keys: [folder.path], removal: folder.path.hasPrefix(home + "/") ? .item(folder.path, folder.origin, size: size, title: folder.title.prefix(1).lowercased() + folder.title.dropFirst(), isPhrase: true, app: folder.app) : nil))
         }
     }
     if isClosed, !report.rows.isEmpty {
@@ -350,7 +350,7 @@ func collectBackups() -> Report {
         let day = (info?["Last Backup Date"] as? Date)?.formatted(.dateTime.day().month().year().locale(Language.current.locale))
         let title = info?["Device Name"] as? String ?? (path as NSString).lastPathComponent
         let size = sizes[path] ?? 0
-        return Row(title: title, detail: day ?? "", value: formatSize(size), size: size, keys: [path], removal: .item(path, .deviceBackup, size: size, title: "the backup of \(title)"))
+        return Row(title: title, detail: day ?? "", value: formatSize(size), size: size, keys: [path], removal: .item(path, .deviceBackup, size: size, title: tr("the backup of \(title)", "рэзервовую копію \(title)", "резервную копию \(title)"), isPhrase: true))
     }.sorted { $0.size! > $1.size! }
     let total = report.rows.filter { !$0.isExcluded(in: excluded) }.compactMap(\.size).reduce(0, +)
     report.size = total
@@ -366,8 +366,8 @@ func collectXcode() -> Report {
     collectFolders([
         (tr("iPhone and iPad simulators", "Сімулятары iPhone і iPad", "Симуляторы iPhone и iPad"), home + "/Library/Developer/CoreSimulator", .simulators, simulatorApp),
         (tr("iOS for simulators", "iOS для сімулятараў", "iOS для симуляторов"), "/Library/Developer/CoreSimulator", .simulators, nil),
-        (tr("Archives of released apps", "Архівы выпушчаных праграм", "Архивы выпущенных приложений"), home + "/Library/Developer/Xcode/Archives", .archives, nil),
-        (tr("Files of connected devices", "Файлы падключаных прылад", "Файлы подключённых устройств"), home + "/Library/Developer/Xcode/iOS DeviceSupport", .deviceFiles, nil),
+        (tr("App archives", "Архівы праграм", "Архивы программ"), home + "/Library/Developer/Xcode/Archives", .archives, nil),
+        (tr("Device files", "Файлы прылад", "Файлы устройств"), home + "/Library/Developer/Xcode/iOS DeviceSupport", .deviceFiles, nil),
     ])
 }
 
@@ -408,8 +408,7 @@ func oldModules() -> [Row] {
             return nil
         }
         let size = paths.compactMap(diskUsage).reduce(0, +)
-        let text = "Project dependencies, not changed for \(formatAge(date))"
-        return Row(title: shortPath(root), detail: tr(text, text, text), value: formatSize(size), size: size, isKept: true, erasure: Erasure(kind: .dependencies(project: shortPath(root)), size: size, paths: paths))
+        return Row(title: shortPath(root), detail: tr("Dependencies, not changed for \(formatAge(date))", "Залежнасці, не мянялі \(formatAge(date))", "Зависимости, не меняли \(formatAge(date))"), value: formatSize(size), size: size, isKept: true, erasure: Erasure(kind: .dependencies(project: shortPath(root)), size: size, paths: paths))
     }
 }
 
@@ -501,7 +500,7 @@ func collectDuplicates() -> Report {
     let counted = groups.filter { group in group.paths.contains { protectingKeys($0, in: excluded).isEmpty } }
     let waste = counted.map { $0.size * ($0.paths.count - 1) }.reduce(0, +)
     report.verdict = closed.count == folders.count
-        ? tr("Could not check", "Праверыць не ўдалося", "Проверить не получилось")
+        ? tr("Could not check", "Не ўдалося праверыць", "Не удалось проверить")
         : counted.isEmpty ? tr("None over \(formatSize(Int64(duplicateFileSize)))", "Няма большых за \(formatSize(Int64(duplicateFileSize)))", "Нет больше \(formatSize(Int64(duplicateFileSize)))") : formatSize(Int64(waste))
     report.size = Int64(waste)
     report.state = closed.count == folders.count ? .closed : nil

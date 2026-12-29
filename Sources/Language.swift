@@ -66,6 +66,7 @@ enum SettingsPage {
     case automation
     case files
     case battery
+    case login
 
     /**
      * Path to the page.
@@ -81,6 +82,7 @@ enum SettingsPage {
         case .automation: names = isRussian ? ["Конфиденциальность и безопасность", "Автоматизация"] : ["Privacy & Security", "Automation"]
         case .files: names = isRussian ? ["Конфиденциальность и безопасность", "Файлы и папки"] : ["Privacy & Security", "Files & Folders"]
         case .battery: names = isRussian ? ["Аккумулятор"] : ["Battery"]
+        case .login: names = isRussian ? ["Основные", "Объекты входа и расширения"] : ["General", "Login Items & Extensions"]
         }
         return names.map { tr("“\($0)”", "«\($0)»", "«\($0)»") }.joined(separator: ", ")
     }

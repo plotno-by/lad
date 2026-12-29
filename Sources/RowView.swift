@@ -15,22 +15,23 @@ extension Row {
     /** Returns what the button of the line does: removes an item, closes a tab, changes the startup or ends a process. */
     func action(_ context: RowContext) -> RowAction? {
         func make(_ text: String, _ isWaiting: Bool, _ run: @escaping () -> Void) -> RowAction {
-            RowAction(label: tr(text, text, text), isWaiting: isWaiting, run: run)
+            RowAction(label: text, isWaiting: isWaiting, run: run)
         }
+        let remove = tr("Remove", "Выдаліць", "Удалить")
         if let removal, !isExcluded(in: context.excluded) {
-            return make("Remove", context.isRemoving) { context.remove(removal) }
+            return make(remove, context.isRemoving) { context.remove(removal) }
         }
         if let erasure {
-            return make("Remove", context.isRemoving) { context.erase(erasure) }
+            return make(remove, context.isRemoving) { context.erase(erasure) }
         }
         if let tab {
-            return make("Close", context.closing.contains(tab)) { context.close(tab) }
+            return make(tr("Close", "Закрыць", "Закрыть"), context.closing.contains(tab)) { context.close(tab) }
         }
         if let startup, let action = startup.action {
-            return make(action == .remove ? "Remove" : action == .turnOff ? "Turn off" : "Restore", context.changing != nil) { context.changeStartup(startup) }
+            return make(action == .remove ? tr("Remove", "Прыбраць", "Убрать") : action == .turnOff ? tr("Turn off", "Выключыць", "Выключить") : tr("Restore", "Вярнуць", "Вернуть"), context.changing != nil) { context.changeStartup(startup) }
         }
         if let target {
-            return make("Quit", context.ending.contains(target.pid)) { context.quit(target) }
+            return make(tr("Quit", "Завяршыць", "Завершить"), context.ending.contains(target.pid)) { context.quit(target) }
         }
         return nil
     }
@@ -83,7 +84,7 @@ struct RowView: View {
                     .blur(radius: isHidden && !hidesName ? blurRadius : 0)
                     .frame(minWidth: valueWidth, alignment: .trailing)
             }
-            if columns.hasExclusion || columns.hasAction {
+            if columns.hasExclusion || !columns.actions.isEmpty {
                 buttons
             }
         }
@@ -124,20 +125,27 @@ struct RowView: View {
     private var buttons: some View {
         HStack(spacing: SectionStyle.buttonGap) {
             if columns.hasExclusion {
-                let label = isExcluded ? tr("Include", "Вярнуць", "Вернуть") : tr("Exclude", "Не ачышчаць", "Не очищать")
-                button(label, isShown: !row.keys.isEmpty) { context.toggleExclusion(row) }
+                let (include, exclude) = (tr("Include", "Вярнуць", "Вернуть"), tr("Exclude", "Не ачышчаць", "Не очищать"))
+                button(isExcluded ? include : exclude, of: [include, exclude], isShown: !row.keys.isEmpty) { context.toggleExclusion(row) }
             }
-            if columns.hasAction {
+            if !columns.actions.isEmpty {
                 let action = row.action(context)
-                button(action?.label ?? "", isShown: action != nil) { action?.run() }
+                button(action?.label ?? "", of: columns.actions, isShown: action != nil) { action?.run() }
                     .disabled(action?.isWaiting == true)
                     .opacity(action?.isWaiting == true ? 0.5 : 1)
             }
         }
     }
 
-    @ViewBuilder private func button(_ label: String, isShown: Bool, action: @escaping () -> Void) -> some View {
-        let button = Button(action: action) { Text(label).frame(minWidth: buttonWidth) }.buttonStyle(ControlStyle())
+    @ViewBuilder private func button(_ label: String, of labels: Set<String>, isShown: Bool, action: @escaping () -> Void) -> some View {
+        let button = Button(action: action) {
+            ZStack {
+                ForEach(labels.sorted(), id: \.self) { Text($0).hidden() }
+                Text(label)
+            }
+            .frame(minWidth: buttonWidth)
+        }
+        .buttonStyle(ControlStyle())
         if isShown {
             button.accessibilityLabel(label + ": " + row.title)
         } else {

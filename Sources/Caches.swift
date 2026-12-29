@@ -55,8 +55,10 @@ struct CacheItem {
         guard let user else {
             return ""
         }
-        let text = isApp ? "Quit \(user) to clean" : "In use by \(user)"
-        return tr(text, text, text)
+        guard user != title else {
+            return isApp ? tr("Quit to clean", "Закрыйце, каб ачысціць", "Закройте, чтобы очистить") : tr("In use", "Выкарыстоўваецца", "Используется")
+        }
+        return isApp ? tr("Quit \(user) to clean", "Закрыйце \(user), каб ачысціць", "Закройте \(user), чтобы очистить") : tr("In use by \(user)", "Выкарыстоўвае \(user)", "Использует \(user)")
     }
 }
 
@@ -173,16 +175,14 @@ func collectCaches() -> Report {
     }
     if let size = diskUsage(cargoSources), size > 0, isDeletable(cargoSources) {
         let isUsed = activity.runs(["cargo", "rustc", "rust-analyzer"])
-        let text = isUsed ? "In use by Cargo" : "Not deleted by “Clean now”"
-        let title = "Cargo sources"
+        let detail = isUsed ? tr("In use by Cargo", "Выкарыстоўвае Cargo", "Использует Cargo") : tr("Only by hand", "Толькі ўручную", "Только вручную")
         let erasure = Erasure(kind: .cargoSources, size: size, paths: [cargoSources])
-        report.rows.append(Row(title: tr(title, title, title), detail: tr(text, text, text), value: formatSize(size), size: size, isProcess: true, isKept: true, erasure: erasure))
+        report.rows.append(Row(title: tr("Cargo sources", "Зыходнікі Cargo", "Исходники Cargo"), detail: detail, value: formatSize(size), size: size, isProcess: true, isKept: true, erasure: erasure))
     }
     report.rows.sort { $0.size! > $1.size! }
     if !small.isEmpty {
         let size = small.map(\.size).reduce(0, +)
-        let text = "Other apps"
-        report.rows.append(Row(title: tr(text, text, text), value: formatSize(size), size: size, keys: small.flatMap(\.paths), isProcess: true, removal: Removal(kind: .file(.cache), title: "other apps", size: formatSize(size), paths: small.flatMap(\.paths))))
+        report.rows.append(Row(title: tr("Other apps", "Іншыя праграмы", "Другие программы"), value: formatSize(size), size: size, keys: small.flatMap(\.paths), isProcess: true, removal: Removal(kind: .file(.cache), title: tr("other apps", "іншых праграм", "других программ"), isPhrase: true, size: formatSize(size), paths: small.flatMap(\.paths))))
     }
     let total = report.rows.filter { !$0.isExcluded(in: excluded) }.compactMap(\.size).reduce(0, +)
     report.size = total

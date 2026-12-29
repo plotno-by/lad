@@ -60,12 +60,13 @@ struct RowContext {
 struct RowColumns {
     let hasValue: Bool
     let hasExclusion: Bool
-    let hasAction: Bool
+    /** Labels of the action buttons. The widest one sets the width of the column. */
+    let actions: Set<String>
 
     init(_ rows: [Row], _ context: RowContext) {
         hasValue = rows.contains { !$0.value.isEmpty }
         hasExclusion = rows.contains { !$0.keys.isEmpty }
-        hasAction = rows.contains { $0.action(context) != nil }
+        actions = Set(rows.compactMap { $0.action(context)?.label })
     }
 }
 
@@ -119,8 +120,7 @@ struct RowTable: View {
                 Button(tr("Allow…", "Дазволіць…", "Разрешить…")) { context.allow(access) }.buttonStyle(ControlStyle())
             }
             if head.hasMonitor {
-                let text = "Activity Monitor"
-                Button(tr(text, text, text), action: openActivityMonitor).buttonStyle(ControlStyle())
+                Button(tr("Activity Monitor", "Маніторынг сістэмы", "Мониторинг системы"), action: openActivityMonitor).buttonStyle(ControlStyle())
             }
         }
         .padding(.horizontal, SectionStyle.boxPadding)
