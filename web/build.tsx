@@ -30,7 +30,11 @@ const ASSETS = [
   "/favicon.ico",
   "/icon.svg",
   "/apple-icon.png",
-  ...LOCALE_NAMES.map((locale) => `/social-${locale}.png`),
+  ...LOCALE_NAMES.flatMap((locale) => [
+    `/social-${locale}.png`,
+    `/window-${locale}.webp`,
+    `/window-small-${locale}.webp`,
+  ]),
 ];
 
 process.chdir(import.meta.dir);
@@ -80,7 +84,7 @@ for (const locale of LOCALE_NAMES) {
   await save(
     pageFile(LOCALES[locale]),
     { locale, title, description, paths: LOCALES },
-    <Landing locale={locale} />,
+    <Landing locale={locale} asset={asset} />,
   );
   await save(
     localePaths("/404.html")[locale].slice(1),

@@ -48,7 +48,7 @@ export const TEXTS: Record<Locale, Texts> = {
     download: "Download for Mac",
     requirements: "Apple Silicon, macOS 14 or later",
     picture:
-      "Window of Lad: free disk space, files that can be cleaned and memory in use",
+      "Window of Lad: free disk space, the load of the Mac and the list of the sections with their sizes",
     cleaning: {
       title: "Cleans when you say so, or automatically",
       text: "Lad deletes logs, app and package caches and leftovers of removed apps. You can also mark project builds, Docker images, duplicates and the Trash.",
@@ -169,7 +169,7 @@ export const TEXTS: Record<Locale, Texts> = {
     download: "Спампаваць для Mac",
     requirements: "Apple Silicon, macOS 14 і навейшая",
     picture:
-      "Акно Lad: вольнае месца на дыску, файлы, якія можна ачысціць, і занятая памяць",
+      "Акно Lad: вольнае месца на дыску, нагрузка на Mac і спіс раздзелаў з памерамі",
     cleaning: {
       title: "Ачыстка па кнопцы або аўтаматычна",
       text: "Lad выдаляе журналы, кэшы праграм і пакетаў і рэшткі выдаленых праграм. Можна адзначыць і зборкі праектаў, вобразы Docker, дублікаты і Сметніцу.",
@@ -290,7 +290,7 @@ export const TEXTS: Record<Locale, Texts> = {
     download: "Скачать для Mac",
     requirements: "Apple Silicon, macOS 14 и новее",
     picture:
-      "Окно Lad: свободное место на диске, файлы, которые можно почистить, и занятая память",
+      "Окно Lad: свободное место на диске, нагрузка на Mac и список разделов с размерами",
     cleaning: {
       title: "Очистка по кнопке или автоматически",
       text: "Lad удаляет журналы, кеши программ и пакетов и остатки удалённых программ. Можно отметить и сборки проектов, образы Docker, дубликаты и Корзину.",

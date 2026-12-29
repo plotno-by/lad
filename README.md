@@ -6,6 +6,8 @@ Lad shows what fills and slows down a Mac and deletes temporary files. It is fre
 
 [Download for Mac](https://github.com/plotno-by/lad/releases/latest/download/lad_aarch64.dmg) · Apple Silicon, macOS 14 or later
 
+![Window of Lad: free disk space, the load of the Mac and the list of the sections with their sizes](web/public/window-en.webp)
+
 ## What it does
 
 - **Disk:** free space, large files, downloads, the Trash, duplicates, attachments, device backups, Docker images

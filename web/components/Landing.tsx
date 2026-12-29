@@ -27,8 +27,15 @@ function Items({ items }: { items: Texts["cleaning"]["items"] }) {
   );
 }
 
+/** Properties of the page. */
+interface LandingProps {
+  locale: Locale;
+  /** Returns the address of a file with the hash of its contents. */
+  asset: (path: string) => string;
+}
+
 /** Page about the product. */
-export function Landing({ locale }: { locale: Locale }) {
+export function Landing({ locale, asset }: LandingProps) {
   const { headline, lead, download, requirements, picture, cleaning, topics } =
     TEXTS[locale];
   return (
@@ -55,7 +62,7 @@ export function Landing({ locale }: { locale: Locale }) {
         <div className="relative mt-24">
           <div className="ornament" />
           <div className="relative mx-auto max-w-page px-gutter">
-            <AppWindow locale={locale} label={picture} />
+            <AppWindow locale={locale} label={picture} asset={asset} />
           </div>
         </div>
         <div className="mx-auto w-full max-w-page px-gutter py-16 md:pt-24">

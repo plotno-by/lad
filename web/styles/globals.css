@@ -39,16 +39,6 @@
 }
 
 @layer components {
-  /** Colors of the picture of the app, the same as in its dark window. */
-  .app-window {
-    --background: var(--color-neutral-950);
-    --surface: var(--color-neutral-900);
-    --foreground: var(--color-neutral-100);
-    --muted: var(--color-neutral-400);
-    --field: var(--color-neutral-500);
-    --window-name: var(--color-neutral-400);
-  }
-
   /**
    * Embroidery behind the window. A cell is one cross.
    *

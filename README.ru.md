@@ -6,6 +6,8 @@ Lad показывает, что забивает и тормозит Mac, и у
 
 [Скачать для Mac](https://github.com/plotno-by/lad/releases/latest/download/lad_aarch64.dmg) · Apple Silicon, macOS 14 или новее
 
+![Окно Lad: свободное место на диске, нагрузка на Mac и список разделов с размерами](web/public/window-ru.webp)
+
 ## Что умеет
 
 - **Диск:** свободное место, большие файлы, загрузки, Корзина, дубликаты, вложения, копии устройств, образы Docker

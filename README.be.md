@@ -6,6 +6,8 @@ Lad паказвае, што забівае і тармозіць Mac, і выд
 
 [Спампаваць для Mac](https://github.com/plotno-by/lad/releases/latest/download/lad_aarch64.dmg) · Apple Silicon, macOS 14 або навейшая
 
+![Акно Lad: вольнае месца на дыску, нагрузка на Mac і спіс раздзелаў з памерамі](web/public/window-be.webp)
+
 ## Што ўмее
 
 - **Дыск:** вольнае месца, вялікія файлы, спампоўкі, Сметніца, дублікаты, укладанні, копіі прылад, вобразы Docker
