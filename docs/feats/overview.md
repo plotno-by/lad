@@ -1,13 +1,13 @@
 ---
 title: Overview
-version: 0.1.2
-status: in-progress
+version: 1.0.0
+status: done
 updated: 2026-12-29
 ---
 
 # Overview
 
-Код: `Sources/Summary.swift`, `Sources/Fabric.swift`, `Sources/Load.swift`. Пока только в Lad New, не выпущено.
+Код: `Sources/Summary.swift`, `Sources/Fabric.swift`, `Sources/Load.swift`. Выпущено в Lad 0.5.0.
 
 ## Фичи
 
@@ -37,6 +37,10 @@ updated: 2026-12-29
 - [Stats](https://github.com/exelban/stats/blob/HEAD/Kit/plugins/Charts.swift): графики нагрузки.
 
 ## Changelog
+
+### 1.0.0, 2026-12-29
+
+- Выпущено в Lad 0.5.0.
 
 ### 0.1.2, 2026-12-29
 

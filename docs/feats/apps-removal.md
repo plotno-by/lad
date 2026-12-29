@@ -1,13 +1,13 @@
 ---
 title: Удаление программ
-version: 0.4.1
-status: in-progress
+version: 1.0.0
+status: done
 updated: 2026-12-29
 ---
 
 # Удаление программ
 
-Код: `Sources/Disk.swift`, `Sources/AppData.swift`, `Sources/Removal.swift`, `Sources/Questions.swift`. Пока только в Lad New, не выпущено.
+Код: `Sources/Disk.swift`, `Sources/AppData.swift`, `Sources/Removal.swift`, `Sources/Questions.swift`. Выпущено в Lad 0.5.0.
 
 Здесь общие правила раздела «Apps». Особенности приложений Chrome и Safari: [web-apps-removal.md](web-apps-removal.md). Удаление расширений: [extensions-removal.md](extensions-removal.md).
 
@@ -62,6 +62,10 @@ updated: 2026-12-29
 Справки: [обычный выход из программы](https://developer.apple.com/documentation/appkit/nsrunningapplication/terminate()), [порядок как в Finder](https://developer.apple.com/documentation/foundation/nsstring/localizedstandardcompare(_:)).
 
 ## Changelog
+
+### 1.0.0, 2026-12-29
+
+- Выпущено в Lad 0.5.0.
 
 ### 0.4.1, 2026-12-29
 

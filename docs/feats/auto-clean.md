@@ -1,13 +1,13 @@
 ---
 title: Auto-clean и Clean now
-version: 0.1.1
-status: in-progress
+version: 1.0.0
+status: done
 updated: 2026-12-29
 ---
 
 # Auto-clean и Clean now
 
-Код: `Sources/CleanParts.swift`, `Sources/CleanQuestion.swift`, `Sources/Clean.swift`. Пока только в Lad New, не выпущено.
+Код: `Sources/CleanParts.swift`, `Sources/CleanQuestion.swift`, `Sources/Clean.swift`. Выпущено в Lad 0.5.0.
 
 ## Фичи
 
@@ -35,6 +35,10 @@ Clean now:
 - [PureMac](https://github.com/momenbasel/PureMac/blob/453a7568f64d0987dfdd44c3d1c945f36fb1800e/PureMac/Views/Components/CleanupReviewSheet.swift): список с размерами перед удалением, Cancel и удаление внизу справа.
 
 ## Changelog
+
+### 1.0.0, 2026-12-29
+
+- Выпущено в Lad 0.5.0.
 
 ### 0.1.1, 2026-12-29
 

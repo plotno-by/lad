@@ -1,13 +1,13 @@
 ---
 title: Очистка Корзины
-version: 0.2.2
-status: in-progress
+version: 1.0.0
+status: done
 updated: 2026-12-29
 ---
 
 # Очистка Корзины
 
-Код: `Sources/Erasing.swift`. Пока только в Lad New, не выпущено.
+Код: `Sources/Erasing.swift`. Выпущено в Lad 0.5.0.
 
 ## Решение
 
@@ -29,6 +29,10 @@ updated: 2026-12-29
 - [Mole](https://github.com/tw93/Mole/blob/main/lib/clean/user.sh): чистит только Корзину пользователя, без доступа к диску сообщает об этом.
 
 ## Changelog
+
+### 1.0.0, 2026-12-29
+
+- Выпущено в Lad 0.5.0.
 
 ### 0.2.2, 2026-12-29
 

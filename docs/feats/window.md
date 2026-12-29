@@ -1,13 +1,13 @@
 ---
 title: Окно с панелью разделов
-version: 0.4.2
-status: in-progress
+version: 1.0.0
+status: done
 updated: 2026-12-29
 ---
 
 # Окно с панелью разделов
 
-Код: `Sources/Window.swift`, `Sources/Sidebar.swift`, `Sources/AppMenu.swift`, `Sources/WindowHeader.swift`, `Sources/SectionView.swift`, иконки в `Resources/icons`. Пока только в Lad New, не выпущено.
+Код: `Sources/Window.swift`, `Sources/Sidebar.swift`, `Sources/AppMenu.swift`, `Sources/WindowHeader.swift`, `Sources/SectionView.swift`, иконки в `Resources/icons`. Выпущено в Lad 0.5.0.
 
 ## Фичи
 
@@ -91,6 +91,10 @@ updated: 2026-12-29
 - Названия настроек macOS пишутся на языке самой macOS, а не Lad.
 
 ## Changelog
+
+### 1.0.0, 2026-12-29
+
+- Выпущено в Lad 0.5.0.
 
 ### 0.4.2, 2026-12-29
 

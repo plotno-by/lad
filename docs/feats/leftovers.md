@@ -1,13 +1,13 @@
 ---
 title: Удаление остатков программ
-version: 0.1.0
-status: in-progress
+version: 1.0.0
+status: done
 updated: 2026-12-29
 ---
 
 # Удаление остатков программ
 
-Код: `Sources/Disk.swift`, `Sources/Removal.swift`. Пока только в Lad New, не выпущено.
+Код: `Sources/Disk.swift`, `Sources/Removal.swift`. Выпущено в Lad 0.5.0.
 
 ## Фичи
 
@@ -16,6 +16,10 @@ updated: 2026-12-29
 - Исключённое остаётся, в размер у Remove all оно не входит.
 
 ## Changelog
+
+### 1.0.0, 2026-12-29
+
+- Выпущено в Lad 0.5.0.
 
 ### 0.1.0, 2026-12-29
 

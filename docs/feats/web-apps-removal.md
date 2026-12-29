@@ -1,13 +1,13 @@
 ---
 title: Удаление приложений Chrome и Safari (PWA)
-version: 0.4.1
-status: in-progress
+version: 1.0.0
+status: done
 updated: 2026-12-29
 ---
 
 # Удаление приложений Chrome и Safari (PWA)
 
-Код: `Sources/WebApp.swift`, `Sources/Removal.swift`, `Sources/Disk.swift`, `Sources/Questions.swift`. Пока только в Lad New, не выпущено.
+Код: `Sources/WebApp.swift`, `Sources/Removal.swift`, `Sources/Disk.swift`, `Sources/Questions.swift`. Выпущено в Lad 0.5.0.
 
 Общие правила раздела «Apps» (вопрос перед удалением, закрытие запущенного приложения, автоочистка, Exclude) описаны в [apps-removal.md](apps-removal.md). Здесь только отличия.
 
@@ -44,6 +44,10 @@ Safari:
 Справки: [Chrome](https://support.google.com/chrome/answer/9658361), [Safari](https://support.apple.com/104996).
 
 ## Changelog
+
+### 1.0.0, 2026-12-29
+
+- Выпущено в Lad 0.5.0.
 
 ### 0.4.1, 2026-12-29
 

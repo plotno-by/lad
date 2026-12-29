@@ -1,13 +1,13 @@
 ---
 title: Завершение процессов
-version: 0.2.2
-status: in-progress
+version: 1.0.0
+status: done
 updated: 2026-12-29
 ---
 
 # Завершение процессов
 
-Код: `Sources/ProcessControl.swift`, `Sources/ProcessLists.swift`, `Sources/RowView.swift`, `Sources/Questions.swift`. Пока только в Lad New, не выпущено.
+Код: `Sources/ProcessControl.swift`, `Sources/ProcessLists.swift`, `Sources/RowView.swift`, `Sources/Questions.swift`. Выпущено в Lad 0.5.0.
 
 ## Решение
 
@@ -49,6 +49,10 @@ updated: 2026-12-29
 Справки: [обычный выход](https://developer.apple.com/documentation/appkit/nsrunningapplication/terminate()), [выход силой](https://developer.apple.com/documentation/appkit/nsrunningapplication/forceterminate()).
 
 ## Changelog
+
+### 1.0.0, 2026-12-29
+
+- Выпущено в Lad 0.5.0.
 
 ### 0.2.2, 2026-12-29
 

@@ -1,13 +1,13 @@
 ---
 title: Программы при запуске
-version: 0.1.2
-status: in-progress
+version: 1.0.0
+status: done
 updated: 2026-12-29
 ---
 
 # Программы при запуске
 
-Код: `Sources/StartupItems.swift`, `Sources/BackgroundItems.swift`, `Sources/StartupControl.swift`, `Sources/RowView.swift`. Пока только в Lad New, не выпущено.
+Код: `Sources/StartupItems.swift`, `Sources/BackgroundItems.swift`, `Sources/StartupControl.swift`, `Sources/RowView.swift`. Выпущено в Lad 0.5.0.
 
 ## Фичи
 
@@ -51,6 +51,10 @@ updated: 2026-12-29
 - [Chromium](https://chromium.googlesource.com/chromium/src/+/a9a89e5e6c583daba2948fc46b8155b41d3e9e37/chrome/updater/mac/setup/mac_setup.mm): почему Google Updater возвращается.
 
 ## Changelog
+
+### 1.0.0, 2026-12-29
+
+- Выпущено в Lad 0.5.0.
 
 ### 0.1.2, 2026-12-29
 

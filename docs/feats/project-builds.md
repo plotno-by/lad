@@ -1,13 +1,13 @@
 ---
 title: Сборки и зависимости проектов
-version: 0.3.1
-status: in-progress
+version: 1.0.0
+status: done
 updated: 2026-12-29
 ---
 
 # Сборки и зависимости проектов
 
-Код: `Sources/Collectors.swift`, `Sources/Disk.swift`, `Sources/Clean.swift`. Пока только в Lad New, не выпущено.
+Код: `Sources/Collectors.swift`, `Sources/Disk.swift`, `Sources/Clean.swift`. Выпущено в Lad 0.5.0.
 
 ## Фичи
 
@@ -18,6 +18,10 @@ updated: 2026-12-29
 - Если в проекте что-то запущено, Lad не удаляет зависимости и говорит об этом.
 
 ## Changelog
+
+### 1.0.0, 2026-12-29
+
+- Выпущено в Lad 0.5.0.
 
 ### 0.3.1, 2026-12-29
 

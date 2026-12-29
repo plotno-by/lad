@@ -1,13 +1,13 @@
 ---
 title: Очистка кешей
-version: 0.2.1
-status: in-progress
+version: 1.0.0
+status: done
 updated: 2026-12-29
 ---
 
 # Очистка кешей
 
-Код: `Sources/Caches.swift`, `Sources/Clean.swift`, `Sources/Erasing.swift`. Пока только в Lad New, не выпущено.
+Код: `Sources/Caches.swift`, `Sources/Clean.swift`, `Sources/Erasing.swift`. Выпущено в Lad 0.5.0.
 
 ## Решение
 
@@ -50,6 +50,10 @@ updated: 2026-12-29
 - [Cargo Home](https://doc.rust-lang.org/cargo/guide/cargo-home.html), [npm cache](https://docs.npmjs.com/cli/v11/commands/npm-cache), [bun](https://bun.com/docs/pm/global-cache).
 
 ## Changelog
+
+### 1.0.0, 2026-12-29
+
+- Выпущено в Lad 0.5.0.
 
 ### 0.2.1, 2026-12-29
 
