@@ -54,6 +54,8 @@ struct Row: Identifiable {
     var isPrivate = false
     /** Program whose startup the user can change. */
     var startup: StartupProgram?
+    /** Work of the whole section that the button of the row starts. */
+    var command: SectionCommand?
 }
 
 /** State of a section that its kind and its verdict do not tell. */
@@ -503,7 +505,7 @@ func collectDocker() -> Report {
         images.append(
             (date, Row(
                 title: name, detail: tr("Created \(formatAge(date)) ago, \(inUse ? "in use" : "not in use")", "Створана \(formatAge(date)) таму, \(inUse ? "выкарыстоўваецца" : "не выкарыстоўваецца")", "Создано \(formatAge(date)) назад, \(inUse ? "используется" : "не используется")"),
-                value: formatImageSize(image["Size"] as? String ?? ""), keys: ["docker:" + name], removal: Removal(kind: .file(.image(reference)), title: name.contains("<none>") ? reference : name, size: formatImageSize(image["Size"] as? String ?? ""), paths: ["docker:" + reference]))))
+                value: formatImageSize(image["Size"] as? String ?? ""), keys: ["docker:" + name], removal: Removal(kind: .file(.image(reference)), title: name.contains("<none>") ? reference : name, size: formatImageSize(image["Size"] as? String ?? ""), paths: ["docker:" + reference]), isKept: inUse)))
     }
     images.sort { $0.0 < $1.0 }
     report.count = images.count

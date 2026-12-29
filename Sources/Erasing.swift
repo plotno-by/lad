@@ -41,6 +41,11 @@ func erase(_ erasure: Erasure) -> Bool {
     return !erasure.paths.contains { (try? FileManager.default.attributesOfItem(atPath: $0)) != nil }
 }
 
+/** Lists the items in the Trash of the home folder, nil when it is closed. */
+func trashItems() -> [String]? {
+    (try? FileManager.default.contentsOfDirectory(atPath: trash))?.filter { $0 != ".DS_Store" }.map { trash + "/" + $0 }
+}
+
 /**
  * Collects the items of the Trash.
  *
@@ -49,14 +54,13 @@ func erase(_ erasure: Erasure) -> Bool {
  */
 func collectTrash() -> Report {
     var report = Report()
-    guard let names = try? FileManager.default.contentsOfDirectory(atPath: trash) else {
+    guard let paths = trashItems() else {
         let isMissing = folderState(trash) == .missing
         report.state = isMissing ? nil : .closed
         report.verdict = isMissing ? nothing : noAccess
         report.size = isMissing ? 0 : nil
         return report
     }
-    let paths = names.filter { $0 != ".DS_Store" }.map { trash + "/" + $0 }
     let sizes = diskUsage(paths)
     let total = sizes.values.reduce(0, +)
     report.size = total

@@ -37,7 +37,12 @@ enum Schedule: String, CaseIterable {
         }
     }
 
-    /** Name on the button that opens the list. */
+    /** Name on the button that opens the list, in the words of the list. */
+    var fullLabel: String {
+        self == .idle ? tr("Auto-clean: when idle for 10 minutes", "Аўтаачыстка: пасля 10 хвілін прастою", "Автоочистка: после 10 минут простоя") : label
+    }
+
+    /** Short name for a narrow window. */
     var label: String {
         switch self {
         case .never: return tr("Auto-clean: never", "Аўтаачыстка: ніколі", "Автоочистка: никогда")
@@ -331,7 +336,7 @@ func isDeletable(_ path: String) -> Bool {
 }
 
 /**
- * Deletes the files of every kind.
+ * Deletes the temporary files, the caches and the builds of the chosen kinds.
  *
  * - lists the files again, because the running programs could change
  * - stops when the rule of the cleaning no longer allows it
@@ -339,9 +344,9 @@ func isDeletable(_ path: String) -> Bool {
  * - checks right before the deletion that nobody uses the item
  * - returns the number of freed bytes
  */
-func clean(while isAllowed: () -> Bool = { true }) -> Int64 {
+func deleteKinds(_ parts: Set<CleanPart>, while isAllowed: () -> Bool = { true }) -> Int64 {
     var freed: Int64 = 0
-    for kind in usable(commonKinds() + [cachesKind(), buildsKind()]) {
+    for kind in usable((parts.contains(.junk) ? commonKinds() : []) + (parts.contains(.caches) ? [cachesKind()] : []) + (parts.contains(.builds) ? [buildsKind()] : [])) {
         let sizes = diskUsage(kind.paths)
         for path in kind.paths {
             guard isAllowed() else {

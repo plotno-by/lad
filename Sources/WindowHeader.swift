@@ -51,8 +51,9 @@ struct WorkbenchHeader: View {
     @ObservedObject var model: Model
 
     var body: some View {
-        // A narrow window has no room for the whole name of the rule beside the button of the section.
+        // A narrow window has no room for the whole name of the rule.
         ViewThatFits(in: .horizontal) {
+            line(rule: model.schedule.fullLabel)
             line(rule: model.schedule.label)
             line(rule: model.schedule.label.components(separatedBy: ":")[0])
         }
@@ -76,7 +77,6 @@ struct WorkbenchHeader: View {
                 }
                 .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .leading)
             }
-            ForEach(model.sectionButtons.indices, id: \.self) { model.sectionButtons[$0] }
             Button { model.isChoosingRule.toggle() } label: {
                 HStack(spacing: 8) {
                     Text(rule)
@@ -87,8 +87,8 @@ struct WorkbenchHeader: View {
             .anchorPreference(key: MenuAnchor.self, value: .bounds) { $0 }
             Button(model.isCleaning ? tr("Cleaning…", "Ачыстка…", "Очистка…") : tr("Clean now", "Ачысціць зараз", "Очистить сейчас")) { model.question = .clean }
                 .buttonStyle(ControlStyle())
-                .disabled(model.isCleaning || !model.canClean)
-                .opacity(model.isCleaning || !model.canClean ? 0.5 : 1)
+                .disabled(model.isCleaning)
+                .opacity(model.isCleaning ? 0.5 : 1)
         }
     }
 }
@@ -99,25 +99,53 @@ extension Model {
         loading.contains(index) && (reports[index] == nil || sections[index].isManual || acting.contains(index))
     }
 
-    /** Buttons of the open section, which stand in one place in all sections. */
-    var sectionButtons: [SectionButton] {
-        let index = selected
+    /**
+     * Returns the first lines of a section, with the buttons for its whole work.
+     *
+     * - starts a search, or an app without which the section is empty
+     * - deletes all files of the section
+     * - moves all leftovers that are not excluded to the Trash
+     * - opens the page of the macOS settings
+     */
+    func commands(_ index: Int) -> [Row] {
         let kind = sections[index]
         let report = reports[index]
-        var buttons: [SectionButton] = []
+        var rows: [Row] = []
         guard !isWaiting(index) else {
-            return buttons
+            return rows
         }
-        if let label = report?.action?.label ?? kind.buttonPhrase?.text {
-            buttons.append(SectionButton(label: label) { self.load(index, pressing: true) })
+        if let label = report?.action?.label {
+            rows.append(Row(title: report?.verdict ?? "", command: .start(label: label)))
+        } else if let label = kind.buttonPhrase?.text {
+            let size = formatSize(Int64(duplicateFileSize))
+            let isClean = report?.rows.isEmpty == true && report?.state == nil
+            rows.append(Row(
+                title: tr("Files over \(size)", "Файлы больш за \(size)", "Файлы больше \(size)"),
+                value: isClean ? nothing : report?.verdict ?? tr("Not checked", "Не праверана", "Не проверено"), command: .start(label: label)))
         }
-        if let erasure = report?.erasure {
-            buttons.append(SectionButton(label: erasure.label) { self.question = .erasure(erasure) })
+        if let report, let erasure = report.erasure {
+            rows.append(Row(title: tr("All files", "Усе файлы", "Все файлы"), value: report.verdict, command: .erase(erasure)))
         }
-        if kind.settings != nil, report?.rows.isEmpty == false || report?.notice != nil {
-            buttons.append(SectionButton(label: tr("Open settings", "Адкрыць налады", "Открыть настройки")) { self.openSettings(for: index) })
+        let leftovers = report?.rows.filter { $0.removal?.kind == .leftover && !$0.isExcluded(in: excluded) } ?? []
+        if !leftovers.isEmpty {
+            let size = formatSize(leftovers.compactMap(\.size).reduce(0, +))
+            let removal = Removal(kind: .allLeftovers, title: tr("all leftovers", "усе рэшткі праграм", "все остатки программ"), isPhrase: true, size: size, paths: leftovers.flatMap { $0.removal?.paths ?? [] })
+            rows.append(Row(title: tr("All files", "Усе файлы", "Все файлы"), value: size, command: .remove(removal)))
         }
-        return buttons
+        if let title = kind.settingsPhrase?.text, report?.rows.isEmpty == false || report?.notice != nil {
+            rows.append(Row(title: title, command: .settings))
+        }
+        return rows
+    }
+
+    /** Starts the work of a whole section. */
+    func perform(_ command: SectionCommand, in index: Int) {
+        switch command {
+        case .settings: openSettings(for: index)
+        case .start: load(index, pressing: true)
+        case .erase(let erasure): question = .erasure(erasure)
+        case .remove(let removal): askRemoval(removal)
+        }
     }
 }
 

@@ -11,8 +11,29 @@ struct RowAction {
     let run: () -> Void
 }
 
+/** Work of a whole section. Its button stands in the first line of the section. */
+enum SectionCommand {
+    /** Opens the page of the macOS settings. */
+    case settings
+    /** Starts the section or carries out the button of its report. */
+    case start(label: String)
+    /** Asks to delete the files of the section forever. */
+    case erase(Erasure)
+    /** Asks to move the items of the section to the Trash. */
+    case remove(Removal)
+
+    var label: String {
+        switch self {
+        case .settings: return tr("Open settings", "Адкрыць налады", "Открыть настройки")
+        case .start(let label): return label
+        case .erase(let erasure): return erasure.label
+        case .remove: return tr("Remove all", "Выдаліць усё", "Удалить всё")
+        }
+    }
+}
+
 extension Row {
-    /** Returns what the button of the line does: removes an item, closes a tab, changes the startup or ends a process. */
+    /** Returns what the button of the line does: removes an item, closes a tab, changes the startup, ends a process or starts the work of the section. */
     func action(_ context: RowContext) -> RowAction? {
         func make(_ text: String, _ isWaiting: Bool, _ run: @escaping () -> Void) -> RowAction {
             RowAction(label: text, isWaiting: isWaiting, run: run)
@@ -32,6 +53,13 @@ extension Row {
         }
         if let target {
             return make(tr("Quit", "Завяршыць", "Завершить"), context.ending.contains(target.pid)) { context.quit(target) }
+        }
+        if let command {
+            var isBusy = false
+            if case .remove = command {
+                isBusy = context.isRemoving
+            }
+            return make(command.label, isBusy) { context.perform(command) }
         }
         return nil
     }

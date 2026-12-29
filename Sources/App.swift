@@ -39,6 +39,8 @@ struct SectionKind {
     var buttonPhrase: Phrase?
     /** Address of the page of the macOS settings where the user changes what the rows show. */
     var settings: String?
+    /** Name of that page for the first line of the section. */
+    var settingsPhrase: Phrase?
     /** Draws the values of the rows with digits of equal width. The sections about the disk do it anyway. */
     var hasEqualDigits = false
     /** Tells that the sidebar shows a size or a number of items. The overview and the sections about the network have none. */
@@ -78,7 +80,7 @@ let timerInterval = 30.0
 private let browserDelay = 3.0
 
 /** Title of the section whose size is marked on the disk bar. */
-private let cleanablePhrase = Phrase("Junk files", "Часовыя файлы", "Временные файлы")
+let cleanablePhrase = Phrase("Junk files", "Часовыя файлы", "Временные файлы")
 
 /** Title of the section with the caches, which the cleaning deletes too. */
 let cachesPhrase = Phrase("Caches", "Кэшы", "Кеши")
@@ -89,11 +91,6 @@ let trashPhrase = Phrase("Trash", "Сметніца", "Корзина")
 /** Title of the section with the builds, which the cleaning deletes too. */
 let buildsPhrase = Phrase("Project builds", "Зборкі праектаў", "Сборки проектов")
 
-/** Title of the first of these sections in the current language. */
-var cleanableTitle: String {
-    cleanablePhrase.text
-}
-
 /** Largest height of a snapshot in pixels that the renderer can draw. */
 let pictureHeight = 16000.0
 
@@ -102,7 +99,7 @@ let sections = [
     SectionKind(name: Phrase("Overview", "Агляд", "Обзор"), purpose: .health, collect: collectMac, hasNumber: false),
     SectionKind(name: Phrase("Network", "Сетка", "Сеть"), purpose: .advice, collect: collectNetwork, startsGroup: true, hasNumber: false),
     SectionKind(name: Phrase("Wi-Fi", "Wi-Fi", "Wi-Fi"), purpose: .health, collect: collectWifi, hasNumber: false),
-    SectionKind(name: Phrase("VPN", "VPN", "VPN"), purpose: .advice, collect: collectVpn, settings: "x-apple.systempreferences:com.apple.NetworkExtensionSettingsUI.NESettingsUIExtension", hasNumber: false),
+    SectionKind(name: Phrase("VPN", "VPN", "VPN"), purpose: .advice, collect: collectVpn, settings: "x-apple.systempreferences:com.apple.NetworkExtensionSettingsUI.NESettingsUIExtension", settingsPhrase: Phrase("VPN in macOS", "VPN у macOS", "VPN в macOS"), hasNumber: false),
     SectionKind(name: Phrase("Large files", "Вялікія файлы", "Большие файлы"), purpose: .space, collect: collectLargeFiles, startsGroup: true),
     SectionKind(name: Phrase("Downloads", "Загрузкі", "Загрузки"), purpose: .space, collect: collectDownloads),
     SectionKind(name: trashPhrase, purpose: .space, collect: collectTrash),
@@ -120,7 +117,7 @@ let sections = [
     SectionKind(name: Phrase("Processes", "Працэсы", "Процессы"), purpose: .advice, collect: collectProcesses, startsGroup: true, isLast: true, hasEqualDigits: true),
     SectionKind(name: Phrase("Browser tabs", "Укладкі браўзера", "Вкладки браузера"), purpose: .advice, collect: collectTabs),
     SectionKind(name: Phrase("Browser extensions", "Пашырэнні браўзераў", "Расширения браузеров"), purpose: .advice, collect: collectExtensions),
-    SectionKind(name: Phrase("Startup apps", "Аўтазапуск", "Автозапуск"), purpose: .advice, collect: collectStartup, settings: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension"),
+    SectionKind(name: Phrase("Startup apps", "Аўтазапуск", "Автозапуск"), purpose: .advice, collect: collectStartup, settings: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension", settingsPhrase: Phrase("Login items in macOS", "Аб’екты ўваходу macOS", "Объекты входа macOS")),
     SectionKind(name: Phrase("System tasks", "Сістэмныя задачы", "Системные задачи"), purpose: .health, collect: collectBackground),
     SectionKind(name: Phrase("Malware", "Шкодныя праграмы", "Вредоносные программы"), purpose: .health, collect: collectThreats, startsGroup: true),
 ]
@@ -531,19 +528,21 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
         }
         if isDue, !isBusy {
             isIdleCleaned = isIdle
-            startCleaning(isAutomatic: true)
+            startCleaning()
         }
         refreshDue()
     }
 
     /**
-     * Deletes the cleanable files on the queue of the checks and measures the disk again.
+     * Deletes the chosen files, or without a choice those of the automatic cleaning, and measures the disk again.
      *
+     * - works on the queue of the checks
      * - does nothing while an update is being installed
      * - checks the load of the Mac once more before an automatic cleaning
      * - stops the cleaning of the idle Mac when the user returns
      */
-    func startCleaning(isAutomatic: Bool = false) {
+    func startCleaning(_ chosen: CleanOrder? = nil) {
+        let isAutomatic = chosen == nil
         guard !isCleaning, !Updates.shared.isInstalling else {
             return
         }
@@ -558,13 +557,15 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
                     return
                 }
             }
-            let size = clean { !needsIdle || secondsWithoutInput() >= idleTime }
+            let order = chosen ?? .automatic(withLeftovers: UserDefaults.standard.bool(forKey: "cleansLeftovers"))
+            let size = clean(order) { !needsIdle || secondsWithoutInput() >= idleTime }
             DispatchQueue.main.async {
                 self.cleaned = (Date(), size)
                 UserDefaults.standard.set(Date(), forKey: "cleanedAt")
                 UserDefaults.standard.set(Int(size), forKey: "cleanedSize")
                 self.isCleaning = false
-                for index in sections.indices where index == 0 || sections[index].isCleanable {
+                let changed = Set(CleanPart.allCases.filter { $0 != .duplicates || order.removals.contains { if case .file(.copies) = $0.kind { return true } else { return false } } }.map(\.section))
+                for index in sections.indices where index == 0 || changed.contains(index) {
                     self.reload(index)
                 }
                 if self.closesAfterCleaning {
@@ -602,27 +603,26 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
         }
     }
 
-    /** Changes the rule of the cleaning, after a question when it needs the work in the background. */
+    /** Changes the rule of the cleaning, after a question that shows what it deletes. */
     func choose(_ rule: Schedule) {
         if rule == .never {
             save(rule)
             try? SMAppService.mainApp.unregister()
-        } else if schedule == .never {
-            question = .background(rule)
         } else {
-            save(rule)
+            question = .background(rule)
         }
     }
 
     /**
      * Turns on the work in the background.
      *
-     * - saves the rule of the cleaning
+     * - saves the rule of the cleaning and the agreement to clean the leftovers
      * - adds the app to the login items
      * - opens the login items in the settings when macOS waits for a permission there
      */
     func allowBackground(_ rule: Schedule) {
         save(rule)
+        UserDefaults.standard.set(true, forKey: "cleansLeftovers")
         try? SMAppService.mainApp.register()
         if SMAppService.mainApp.status != .enabled {
             SMAppService.openSystemSettingsLoginItems()

@@ -47,18 +47,7 @@ struct QuestionView: View {
     @ViewBuilder
     private var confirmation: some View {
         switch question {
-        case .clean:
-            Button(tr("Clean", "Ачысціць", "Очистить")) {
-                model.question = nil
-                model.startCleaning()
-            }
-            .buttonStyle(ControlStyle(isDanger: true))
-        case .background(let rule):
-            Button(tr("Allow", "Дазволіць", "Разрешить")) {
-                model.question = nil
-                model.allowBackground(rule)
-            }
-            .buttonStyle(ControlStyle(isAccent: true)).keyboardShortcut(.defaultAction)
+        case .clean, .background: EmptyView()
         case .reset:
             Button(ResetText.confirmation) {
                 guard !model.isCleaning else {
@@ -120,7 +109,7 @@ struct QuestionView: View {
             }
             return isRunning
                 ? tr("Quit \(removal.title) and move it to the Trash?", "Завяршыць «\(removal.title)» і перамясціць у Сметніцу?", "Завершить «\(removal.title)» и переместить в Корзину?")
-                : tr("Move \(removal.title) to the Trash?", "Перамясціць «\(removal.title)» у Сметніцу?", "Переместить «\(removal.title)» в Корзину?")
+                : tr("Move \(removal.title) to the Trash?", "Перамясціць \(object(removal)) у Сметніцу?", "Переместить \(object(removal)) в Корзину?")
         case .failure(let removal, let failure):
             if case .chromium(let copies) = removal.kind, let item = copies.first {
                 return failure == .closed
@@ -128,6 +117,9 @@ struct QuestionView: View {
                     : tr("The page of \(removal.title) did not open", "Старонка «\(removal.title)» не адкрылася", "Страница «\(removal.title)» не открылась")
             }
             let app = removal.app == nil ? removal.title : ownerName(removal)
+            if removal.kind == .allLeftovers {
+                return tr("Some leftovers were not removed", "Частка рэшткаў не выдалілася", "Часть остатков не удалилась")
+            }
             switch failure {
             case .data: return tr("Data of \(removal.title) was not removed", "Не ўдалося выдаліць даныя «\(removal.title)»", "Не удалось удалить данные «\(removal.title)»")
             case .running: return tr("\(app) is still open", "Праграма «\(app)» яшчэ адкрыта", "Программа «\(app)» ещё открыта")
@@ -150,10 +142,7 @@ struct QuestionView: View {
                 : tr("\(program.title) was not removed from startup", "Не ўдалося прыбраць «\(program.title)» з аўтазапуску", "Не удалось убрать «\(program.title)» из автозапуска")
         case .stillRunning(let target): return tr("\(target.name) is still running", "«\(target.name)» усё яшчэ працуе", "«\(target.name)» всё ещё работает")
         case .reset: return ResetText.title
-        case .background: return tr("Allow \(appName) to work in the background?", "Дазволіць \(appName) працаваць у фоне?", "Разрешить \(appName) работать в фоне?")
-        case .clean where model.isCountingCleanable:
-            return tr("Clean now?", "Ачысціць зараз?", "Очистить сейчас?")
-        case .clean: return tr("Clean \(formatSize(model.cleanable))?", "Ачысціць \(formatSize(model.cleanable))?", "Очистить \(formatSize(model.cleanable))?")
+        case .clean, .background: return ""
         }
     }
 
@@ -250,6 +239,9 @@ struct QuestionView: View {
             if let webApp, let browser = webApp.browser {
                 return tr("This app was installed from \(browser). Its data stays there, and \(browser) can bring the app back. To remove it completely, open \(webApp.page).", "Гэта праграма ўсталявана з \(browser). Яе даныя застануцца там, і \(browser) можа вярнуць праграму. Каб выдаліць яе цалкам, адкрыйце \(webApp.page).", "Эта программа установлена из \(browser). Её данные останутся там, и \(browser) может вернуть программу. Чтобы удалить её полностью, откройте \(webApp.page).")
             }
+            if removal.kind == .allLeftovers {
+                return tr("\(removal.size). Settings and files of these apps will go too.", "\(removal.size). Разам з гэтым пойдуць налады і файлы гэтых праграм.", "\(removal.size). Вместе с этим уйдут настройки и файлы этих программ.")
+            }
             if removal.kind == .app {
                 return removal.freeingNote.dropFirst() + dataNote(data)
             }
@@ -284,10 +276,7 @@ struct QuestionView: View {
                 : tr("Try to do it in the settings: \(SettingsPage.login.path).", "Паспрабуйце зрабіць гэта ў наладах: \(SettingsPage.login.path).", "Попробуйте сделать это в настройках: \(SettingsPage.login.path).")
         case .stillRunning: return tr("Try to end it in Activity Monitor.", "Паспрабуйце праз «Маніторынг сістэмы».", "Попробуйте через «Мониторинг системы».")
         case .reset: return ResetText.message
-        case .clean:
-            return tr("Deleted forever: \(model.cleanableNames). Your own files stay.", "Выдаліцца назаўсёды: \(model.cleanableNames). Вашы файлы застануцца.", "Удалится навсегда: \(model.cleanableNames). Ваши файлы останутся.")
-        case .background:
-            return tr("\(appName) will start with the Mac and permanently delete everything in “\(cachesPhrase.text)”, “\(cleanableTitle)” and “\(buildsPhrase.text)” without asking. Your own files stay.", "\(appName) будзе запускацца разам з Mac і без пытанняў выдаляць назаўсёды ўсё з раздзелаў «\(cachesPhrase.text)», «\(cleanableTitle)» і «\(buildsPhrase.text)». Вашы файлы застануцца.", "\(appName) будет запускаться вместе с Mac и без вопросов удалять навсегда всё из разделов «\(cachesPhrase.text)», «\(cleanableTitle)» и «\(buildsPhrase.text)». Ваши файлы останутся.")
+        case .clean, .background: return ""
         }
     }
 }
@@ -319,7 +308,7 @@ struct Questions: ViewModifier {
                 }
             }
             .sheet(item: Binding(get: { model.question }, set: { model.question = $0 })) {
-                QuestionView(model: model, question: $0).background(QuitPermission()).preferredColorScheme(.dark)
+                question($0).background(QuitPermission()).preferredColorScheme(.dark)
             }
             .background(Color.clear.sheet(isPresented: .constant(!model.steps.isEmpty)) {
                 if let access = model.steps.first {
@@ -327,43 +316,12 @@ struct Questions: ViewModifier {
                 }
             })
     }
-}
 
-extension Model {
-    /** Names of the kinds with the bytes that the cleaning deletes from them, empty until every section with them is checked. */
-    private var cleanableSizes: [(name: String, size: Int64)] {
-        let indices = sections.indices.filter { sections[$0].isCleanable }
-        guard indices.allSatisfy({ reports[$0] != nil }) else {
-            return []
+    @ViewBuilder private func question(_ question: Question) -> some View {
+        switch question {
+        case .clean: CleanQuestion(model: model)
+        case .background(let rule): AutoCleanQuestion(model: model, rule: rule)
+        default: QuestionView(model: model, question: question)
         }
-        func lowercased(_ title: String) -> String {
-            title.prefix(1).lowercased() + title.dropFirst()
-        }
-        return indices.flatMap { index -> [(name: String, size: Int64)] in
-            let rows = reports[index]?.rows ?? []
-            return [(lowercased(sections[index].title), rows.filter { !$0.isKept && !$0.isExcluded(in: excluded) }.compactMap(\.size).reduce(0, +))]
-        }.filter { $0.size > 0 }
-    }
-
-    /** Tells that the cleaning may have something to delete, which is so until every section with it is checked. */
-    var canClean: Bool {
-        cleanable > 0 || isCountingCleanable
-    }
-
-    /** Tells that the size of the files that the cleaning deletes is not known yet. */
-    var isCountingCleanable: Bool {
-        sections.indices.contains { sections[$0].isCleanable && reports[$0] == nil }
-    }
-
-    /** Bytes that the cleaning deletes, zero until they are known. */
-    var cleanable: Int64 {
-        cleanableSizes.map(\.size).reduce(0, +)
-    }
-
-    /** Names of the files that the cleaning deletes, with their sizes when these are known. */
-    var cleanableNames: String {
-        isCountingCleanable
-            ? sections.filter(\.isCleanable).map { $0.title.prefix(1).lowercased() + $0.title.dropFirst() }.joined(separator: ", ")
-            : cleanableSizes.map { "\($0.name) \(formatSize($0.size))" }.joined(separator: ", ")
     }
 }

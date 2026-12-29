@@ -11,11 +11,16 @@ struct SectionView: View {
     let isWaiting: Bool
     /** Tells that the button of the report is being carried out. */
     let isActing: Bool
+    /** Lines with the buttons for the work of the whole section. */
+    let commands: [Row]
     let context: RowContext
 
     var body: some View {
         VStack(alignment: .leading, spacing: SectionStyle.lineGap) {
-            if rows.isEmpty {
+            if !commands.isEmpty {
+                table(commands, title: nil)
+            }
+            if rows.isEmpty, commands.isEmpty || report?.access != nil {
                 stateLine
             }
             if !isWaiting {

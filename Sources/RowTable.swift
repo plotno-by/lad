@@ -54,6 +54,8 @@ struct RowContext {
     let close: (TabTarget) -> Void
     /** Removes a program from the startup, turns it off or restores it. */
     let changeStartup: (StartupProgram) -> Void
+    /** Starts the work of the whole section. */
+    let perform: (SectionCommand) -> Void
 }
 
 /** Columns of a table. A line without a value or a button keeps their place, so the columns stay straight. */

@@ -126,7 +126,7 @@ struct Content: View {
 
     private func section(_ index: Int) -> some View {
         SectionView(
-            kind: sections[index], report: model.reports[index], isWaiting: model.isWaiting(index), isActing: model.acting.contains(index), context: context(index))
+            kind: sections[index], report: model.reports[index], isWaiting: model.isWaiting(index), isActing: model.acting.contains(index), commands: model.commands(index), context: context(index))
     }
 
     private func context(_ index: Int) -> RowContext {
@@ -139,6 +139,6 @@ struct Content: View {
             ending: model.ending, closing: model.closing, changing: model.changing,
             explain: { model.explained = model.explained == $0 ? nil : $0 }, allow: { model.openSteps([$0]) },
             toggleExclusion: { model.toggleExclusion($0, in: index) }, remove: model.askRemoval, erase: { model.question = .erasure($0) },
-            quit: { model.startEnding($0, isForced: false) }, close: model.startClosing, changeStartup: model.askStartup)
+            quit: { model.startEnding($0, isForced: false) }, close: model.startClosing, changeStartup: model.askStartup, perform: { model.perform($0, in: index) })
     }
 }

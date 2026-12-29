@@ -28,6 +28,8 @@ struct Removal {
         /** Extension that the user removes in the browser, in each of its profiles. */
         case chromium([ChromiumExtension])
         case leftover
+        /** Leftovers of all apps in the list. */
+        case allLeftovers
         /** File, folder or another item of a section about the disk. */
         case file(FileOrigin)
     }
@@ -128,6 +130,7 @@ func moveToTrash(_ paths: [String]) -> Bool {
  *
  * - checks an app again and moves it through Finder, then moves its data when the user has chosen it
  * - checks again that the app of the leftovers is not installed and moves their folders
+ * - moves the leftovers of the other apps when those of one app have to stay
  */
 func remove(_ removal: Removal, data: [String] = []) -> RemovalFailure? {
     switch removal.kind {
@@ -150,6 +153,11 @@ func remove(_ removal: Removal, data: [String] = []) -> RemovalFailure? {
             return .installed
         }
         return moveToTrash(removal.paths) ? nil : .unknown
+    case .allLeftovers:
+        guard let installed = InstalledPrograms.read() else {
+            return .unknown
+        }
+        return moveToTrash(removal.paths.filter { isLeftover($0, installed: installed) }) && !removal.paths.contains(where: FileManager.default.fileExists) ? nil : .unknown
     case .file(let origin):
         return removeFiles(removal, origin)
     }
@@ -203,9 +211,12 @@ extension Model {
             let failure = isOpen ? .running : remove(removal, data: data)
             DispatchQueue.main.async {
                 self.removing = []
-                for index in sections.indices where self.reports[index]?.rows.contains(where: { $0.removal?.paths == removal.paths }) == true {
+                func isRemoved(_ row: Row) -> Bool {
+                    removal.kind == .allLeftovers ? row.removal.map { $0.kind == .leftover && Set($0.paths).isSubset(of: removal.paths) } ?? false : row.removal?.paths == removal.paths
+                }
+                for index in sections.indices where self.reports[index]?.rows.contains(where: isRemoved) == true {
                     if failure == nil || failure == .data {
-                        self.reports[index]?.rows.removeAll { $0.removal?.paths == removal.paths }
+                        self.reports[index]?.rows.removeAll(where: isRemoved)
                     }
                     self.reload(index)
                 }
