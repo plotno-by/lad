@@ -4,14 +4,12 @@ import { DOWNLOAD_URL, GITHUB_URL } from "@/lib/links";
 import { LOCALES, type Locale } from "@/lib/locales";
 import { LINK } from "@/lib/styles";
 
-/** Year when the product appeared. */
-const START_YEAR = 2026;
+/** First year in the footer. */
+const START_YEAR = 2025;
 
-/** Returns the years from the appearance of the product to the year of the build. */
-function getYears(): string {
-  const year = new Date().getFullYear();
-  return year > START_YEAR ? `${START_YEAR}–${year}` : `${START_YEAR}`;
-}
+/** Puts the current year in the place of the year of the build. */
+const YEAR_SCRIPT =
+  "document.currentScript.previousElementSibling.textContent=new Date().getFullYear()";
 
 /** Footer with the links to the app, to the legal pages and to the source code. */
 export function Footer({ locale }: { locale: Locale }) {
@@ -36,7 +34,10 @@ export function Footer({ locale }: { locale: Locale }) {
           GitHub
         </a>
       </nav>
-      <p>{getYears()}</p>
+      <p>
+        {START_YEAR}–<span>{new Date().getFullYear()}</span>
+        <script dangerouslySetInnerHTML={{ __html: YEAR_SCRIPT }} />
+      </p>
     </footer>
   );
 }
