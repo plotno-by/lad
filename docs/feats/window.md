@@ -1,6 +1,6 @@
 ---
 title: Окно с панелью разделов
-version: 0.1.1
+version: 0.1.2
 status: in-progress
 updated: 2026-12-29
 ---
@@ -58,7 +58,18 @@ updated: 2026-12-29
 - [SettingsKit](https://github.com/Aeastr/SettingsKit/blob/HEAD/demo/SystemSettingsReplica/Sources/ReplicaWindow.swift): результаты поиска с названием раздела.
 - [Stats](https://github.com/exelban/stats/blob/HEAD/Stats/Views/Settings.swift): панель, которая не сворачивается.
 
+## Таблицы
+
+- Во всех разделах, кроме Overview, строки стоят в одинаковой таблице, как в Startup apps: рамка, линии между строками, высота строки 44.
+- Если таблиц несколько, у каждой есть заголовок и число строк. Так же выглядят «Excluded» и «Included».
+- У программ в Apps и Caches стоит иконка, у остальных строк Caches шестерёнка.
+- Код таблицы один для всех разделов: `Sources/Card.swift`.
+
 ## Changelog
+
+### 0.1.2, 2026-12-29
+
+- Таблицы во всех разделах приведены к одному виду.
 
 ### 0.1.1, 2026-12-29
 

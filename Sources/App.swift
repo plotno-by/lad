@@ -53,7 +53,7 @@ struct SectionKind {
     }
     /** Tells that the section holds the files that the cleaning deletes. */
     var isCleanable: Bool {
-        [cleanablePhrase.en, buildsPhrase.en].contains(name.en)
+        [cachesPhrase.en, cleanablePhrase.en, buildsPhrase.en].contains(name.en)
     }
     /** Seconds between two automatic checks. */
     var interval: Double {
@@ -76,6 +76,9 @@ private let browserDelay = 3.0
 /** Title of the section whose size is marked on the disk bar. */
 private let cleanablePhrase = Phrase("Junk files", "Junk files", "Junk files")
 
+/** Title of the section with the caches, which the cleaning deletes too. */
+let cachesPhrase = Phrase("Caches", "Caches", "Caches")
+
 /** Title of the section with the builds, which the cleaning deletes too. */
 let buildsPhrase = Phrase("Project builds", "Project builds", "Project builds")
 
@@ -95,8 +98,10 @@ let sections = [
     SectionKind(name: Phrase("VPN", "VPN", "VPN"), purpose: .advice, collect: collectVpn, settings: "x-apple.systempreferences:com.apple.NetworkExtensionSettingsUI.NESettingsUIExtension"),
     SectionKind(name: Phrase("Large files", "Вялікія файлы", "Большие файлы"), purpose: .space, collect: collectLargeFiles, startsGroup: true),
     SectionKind(name: Phrase("Downloads", "Папка «Загрузкі»", "Папка «Загрузки»"), purpose: .space, collect: collectDownloads),
+    SectionKind(name: Phrase("Trash", "Trash", "Trash"), purpose: .space, collect: collectTrash),
     SectionKind(name: Phrase("Apps", "Apps", "Apps"), purpose: .space, collect: collectApplications, isHeavy: true),
     SectionKind(name: Phrase("Leftovers", "Leftovers", "Leftovers"), purpose: .space, collect: collectLeftovers, isHeavy: true),
+    SectionKind(name: cachesPhrase, purpose: .space, collect: collectCaches, isHeavy: true),
     SectionKind(name: cleanablePhrase, purpose: .space, collect: collectCleanable, isHeavy: true),
     SectionKind(name: Phrase("Device backups", "Device backups", "Device backups"), purpose: .space, collect: collectBackups, isHeavy: true),
     SectionKind(name: Phrase("Attachments", "Attachments", "Attachments"), purpose: .space, collect: collectAttachments, isHeavy: true),
@@ -104,7 +109,6 @@ let sections = [
     SectionKind(name: Phrase("Duplicate files", "Аднолькавыя файлы", "Одинаковые файлы"), purpose: .space, collect: collectDuplicates, isHeavy: true, buttonPhrase: Phrase("Find", "Знайсці", "Найти")),
     SectionKind(name: buildsPhrase, purpose: .space, collect: collectBuilds, startsGroup: true, isHeavy: true),
     SectionKind(name: Phrase("Docker images", "Docker images", "Docker images"), purpose: .space, collect: collectDocker),
-    SectionKind(name: Phrase("Old node_modules", "Old node_modules", "Old node_modules"), purpose: .space, collect: collectModules, isHeavy: true),
     SectionKind(name: Phrase("Xcode files", "Файлы Xcode", "Файлы Xcode"), purpose: .space, collect: collectXcode, isHeavy: true),
     SectionKind(name: Phrase("Processes", "Processes", "Processes"), purpose: .advice, collect: collectProcesses, startsGroup: true, isLast: true, hasEqualDigits: true),
     SectionKind(name: Phrase("Browser tabs", "Укладкі браўзера", "Вкладки браузера"), purpose: .advice, collect: collectTabs),
@@ -123,6 +127,10 @@ enum Question: Identifiable {
     case reset
     /** Removal of an item, whether its app is running and has to quit first, and the data that can go with it. */
     case removal(Removal, isRunning: Bool, data: AppData?)
+    /** Deletion of files forever. */
+    case erasure(Erasure)
+    /** Tells that a deletion has left something. */
+    case erasureFailure(Erasure)
     /** End of a process by force, after it has not quit by itself. */
     case forcing(ProcessTarget)
     /** Tells that a process runs even after it was forced to quit. */
@@ -140,6 +148,8 @@ enum Question: Identifiable {
         case .background: return "background"
         case .reset: return "reset"
         case .removal: return "removal"
+        case .erasure: return "erasure"
+        case .erasureFailure: return "erasureFailure"
         case .failure: return "failure"
         case .forcing: return "forcing"
         case .stillRunning: return "stillRunning"
@@ -233,7 +243,7 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
     @Published var needsRestart = false
     private let location = CLLocationManager()
     /** Runs the heavy sections one by one. */
-    private let heavyQueue = DispatchQueue(label: "by.plotno.lad.heavy", qos: .utility)
+    let heavyQueue = DispatchQueue(label: "by.plotno.lad.heavy", qos: .utility)
 
     override init() {
         super.init()

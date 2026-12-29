@@ -40,9 +40,6 @@ struct RowCard: View {
     /** Title of the line that the search has found. */
     let found: String?
     private let iconSize = 24.0
-    private let lineIconSize = 20.0
-    private let headHeight = 48.0
-    private let lineHeight = 44.0
     /** Smallest width of the column with the values. */
     private let valueWidth = 64.0
     /** Smallest width of the column with the times when the tabs were last shown. */
@@ -53,27 +50,17 @@ struct RowCard: View {
     private let blurRadius = 4.0
 
     var body: some View {
-        VStack(spacing: 0) {
+        Card(items: row.children, hasHead: true) {
             head
-            ForEach(row.children) { item in
-                if item.id == row.children.first?.id {
-                    Palette.line.frame(height: 1)
-                } else {
-                    Palette.border.frame(height: 1).padding(.horizontal, SectionStyle.boxPadding)
-                }
-                line(item).background(found == item.title ? Palette.found : .clear)
-            }
+        } line: { item in
+            line(item).background(found == item.title ? Palette.found : .clear)
         }
-        .background(Palette.card)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Palette.line))
-        .padding(.horizontal, -SectionStyle.boxPadding)
     }
 
     private var head: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: CardStyle.iconGap) {
             if let app = row.app {
-                icon(app, size: iconSize)
+                ProgramIcon(app: app, size: iconSize)
             }
             Text(row.title).typography(14, .semibold).accessibilityAddTraits(.isHeader)
             if !row.detail.isEmpty {
@@ -91,12 +78,6 @@ struct RowCard: View {
                 Button(tr(text, text, text), action: openActivityMonitor).buttonStyle(ControlStyle())
             }
         }
-        .padding(.horizontal, SectionStyle.boxPadding)
-        .frame(height: headHeight)
-    }
-
-    private func icon(_ app: String, size: CGFloat) -> some View {
-        Image(nsImage: NSWorkspace.shared.icon(forFile: app)).resizable().frame(width: size, height: size).accessibilityHidden(true)
     }
 
     /** Tells the lines of two cards apart, because one process can stand in both. */
@@ -106,11 +87,9 @@ struct RowCard: View {
 
     private func line(_ item: Row) -> some View {
         HStack(spacing: SectionStyle.columnGap) {
-            HStack(spacing: 12) {
-                if let app = item.app {
-                    icon(app, size: lineIconSize)
-                } else if item.isProcess {
-                    Image(systemName: "gearshape.fill").font(.system(size: 16)).foregroundStyle(Palette.muted).frame(width: lineIconSize, height: lineIconSize).accessibilityHidden(true)
+            HStack(spacing: CardStyle.iconGap) {
+                if item.app != nil || item.isProcess {
+                    ProgramIcon(app: item.app)
                 }
                 HStack(spacing: 4) {
                     if item.isPrivate {
@@ -152,7 +131,7 @@ struct RowCard: View {
             }
         }
         .padding(.horizontal, SectionStyle.boxPadding)
-        .frame(height: lineHeight)
+        .frame(height: CardStyle.lineHeight)
     }
 
     /** Button that ends a process, empty for a process that this app does not end. */

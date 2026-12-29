@@ -40,7 +40,7 @@ struct QuestionView: View {
     /** Tells that the window has nothing to cancel. */
     private var isOnlyMessage: Bool {
         switch question {
-        case .failure, .stillRunning, .startupFailure: return true
+        case .failure, .stillRunning, .startupFailure, .erasureFailure: return true
         default: return false
         }
     }
@@ -87,6 +87,14 @@ struct QuestionView: View {
                 }
                 .buttonStyle(ControlStyle(isDanger: true))
             }
+        case .erasure(let erasure):
+            Button(erasure.label) {
+                model.question = nil
+                model.startErasing(erasure)
+            }
+            .buttonStyle(ControlStyle(isDanger: true))
+            .disabled(model.isCleaning)
+            .opacity(model.isCleaning ? 0.5 : 1)
         case .forcing(let target):
             let text = "Force Quit"
             Button(tr(text, text, text)) {
@@ -101,7 +109,7 @@ struct QuestionView: View {
                 model.startStartup(program)
             }
             .buttonStyle(ControlStyle(isDanger: true))
-        case .failure, .stillRunning, .startupFailure:
+        case .failure, .stillRunning, .startupFailure, .erasureFailure:
             Button("OK") { model.question = nil }.buttonStyle(ControlStyle()).keyboardShortcut(.defaultAction)
         }
     }
@@ -121,6 +129,8 @@ struct QuestionView: View {
             }
             let text = failure == .data ? "Data of \(removal.title) was not removed" : failure == .running ? "\(removal.title) is still open" : failure == .closed ? "Allow access to Finder" : "\(removal.title) was not removed"
             return tr(text, text, text)
+        case .erasure(let erasure): return erasure.title
+        case .erasureFailure(let erasure): return erasure.failure.title
         case .forcing(let target):
             let text = "\(target.name) did not quit"
             return tr(text, text, text)
@@ -198,6 +208,8 @@ struct QuestionView: View {
             case .cancelled, .unknown: text = "Try to do it in Finder."
             }
             return tr(text, text, text)
+        case .erasure(let erasure): return erasure.message
+        case .erasureFailure(let erasure): return erasure.failure.message
         case .forcing(let target):
             let hint = target.isApp ? "It may be asking you to save your work, so check its window first. " : ""
             let text = hint + "If you force it to quit, unsaved work will be lost."
@@ -215,7 +227,7 @@ struct QuestionView: View {
         case .clean:
             return tr("Deleted forever: \(model.cleanableNames). Your own files stay.", "Выдаліцца назаўсёды: \(model.cleanableNames). Вашы файлы застануцца.", "Удалится навсегда: \(model.cleanableNames). Ваши файлы останутся.")
         case .background:
-            return tr("\(appName) will start with the Mac and permanently delete everything in “\(cleanableTitle)” and “\(buildsPhrase.text)” without asking. Your own files stay.", "\(appName) будзе запускацца разам з Mac і без пытанняў выдаляць назаўсёды ўсё з раздзелаў «\(cleanableTitle)» і «\(buildsPhrase.text)». Вашы файлы застануцца.", "\(appName) будет запускаться вместе с Mac и без вопросов удалять навсегда всё из разделов «\(cleanableTitle)» и «\(buildsPhrase.text)». Ваши файлы останутся.")
+            return tr("\(appName) will start with the Mac and permanently delete everything in “\(cachesPhrase.text)”, “\(cleanableTitle)” and “\(buildsPhrase.text)” without asking. Your own files stay.", "\(appName) будзе запускацца разам з Mac і без пытанняў выдаляць назаўсёды ўсё з раздзелаў «\(cachesPhrase.text)», «\(cleanableTitle)» і «\(buildsPhrase.text)». Вашы файлы застануцца.", "\(appName) будет запускаться вместе с Mac и без вопросов удалять навсегда всё из разделов «\(cachesPhrase.text)», «\(cleanableTitle)» и «\(buildsPhrase.text)». Ваши файлы останутся.")
         }
     }
 }
@@ -269,8 +281,8 @@ extension Model {
         }
         return indices.flatMap { index -> [(name: String, size: Int64)] in
             let rows = reports[index]?.rows ?? []
-            if sections[index].name.en == buildsPhrase.en {
-                return [(lowercased(buildsPhrase.text), rows.filter { !$0.isExcluded(in: excluded) }.compactMap(\.size).reduce(0, +))]
+            if [cachesPhrase.en, buildsPhrase.en].contains(sections[index].name.en) {
+                return [(lowercased(sections[index].title), rows.filter { !$0.isKept && !$0.isExcluded(in: excluded) }.compactMap(\.size).reduce(0, +))]
             }
             return rows.map { (lowercased($0.title), cleanableSize($0, excluding: excluded)) }
         }.filter { $0.size > 0 }

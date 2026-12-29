@@ -27,6 +27,8 @@ struct RowView: View {
     /** Tells that something is being moved to the Trash, so the buttons for that wait. */
     let isRemoving: Bool
     let remove: () -> Void
+    /** Asks to delete the files of the row forever. */
+    let erase: () -> Void
     /** Keeps the place of the button that the other rows have, so the values stay in one column. */
     let isKeepingPlace: Bool
     let toggleChildren: () -> Void
@@ -40,7 +42,10 @@ struct RowView: View {
     private let blurRadius = 4.0
 
     var body: some View {
-        HStack(alignment: hasButton ? .center : .firstTextBaseline, spacing: SectionStyle.columnGap) {
+        HStack(alignment: row.addresses.isEmpty ? .center : .firstTextBaseline, spacing: SectionStyle.columnGap) {
+            if row.app != nil || row.isProcess {
+                ProgramIcon(app: row.app).alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }.padding(.trailing, CardStyle.iconGap - SectionStyle.columnGap)
+            }
             VStack(alignment: .leading, spacing: 0) {
                 name
                 if !row.detail.isEmpty {
@@ -54,11 +59,17 @@ struct RowView: View {
             if !row.addresses.isEmpty {
                 addresses
             }
+            if !row.source.isEmpty {
+                Text(row.source).typography(14).foregroundStyle(Palette.muted).lineLimit(1).fixedSize()
+            }
             value
             if hasButton {
                 HStack(spacing: SectionStyle.buttonGap) {
                     if row.removal != nil, !isExcluded {
                         removalButton
+                    }
+                    if let erasure = row.erasure {
+                        Button(action: erase) { Text(erasure.label).frame(minWidth: buttonWidth) }.buttonStyle(ControlStyle()).accessibilityLabel(erasure.label + ": " + row.title)
                     }
                     if !row.keys.isEmpty {
                         exclusionButton
@@ -68,8 +79,8 @@ struct RowView: View {
                 removalButton.hidden()
             }
         }
-        .padding(.vertical, hasButton || isKeepingPlace ? 0 : SectionStyle.textPadding)
-        .frame(minHeight: SectionStyle.lineHeight)
+        .padding(.vertical, hasButton || isKeepingPlace ? 0 : row.detail.isEmpty ? CardStyle.textPadding : 4)
+        .frame(minHeight: CardStyle.lineHeight)
     }
 
     private var name: some View {
@@ -98,7 +109,7 @@ struct RowView: View {
 
     /** Tells that the row has its own button. */
     private var hasButton: Bool {
-        (!row.keys.isEmpty || row.removal != nil) && !isInherited
+        (!row.keys.isEmpty || row.removal != nil || row.erasure != nil) && !isInherited
     }
 
     /** Button that asks to move the item of the row to the Trash. */

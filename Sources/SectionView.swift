@@ -20,6 +20,7 @@ struct SectionView: View {
     let toggleRow: (String) -> Void
     let isRemoving: Bool
     let remove: (Removal) -> Void
+    let erase: (Erasure) -> Void
     let allow: (Access) -> Void
     let openSettings: () -> Void
     /** Title of the row whose process is explained. */
@@ -132,6 +133,9 @@ struct SectionView: View {
         if !isWaiting, let label = report?.action?.label ?? kind.buttonPhrase?.text {
             buttons.append(SectionButton(label: label, action: press))
         }
+        if !isWaiting, let erasure = report?.erasure {
+            buttons.append(SectionButton(label: erasure.label) { erase(erasure) })
+        }
         if kind.settings != nil, !isWaiting, !rows.isEmpty || report?.notice != nil {
             buttons.append(SectionButton(label: tr("Open settings", "Адкрыць налады", "Открыть настройки"), action: openSettings))
         }
@@ -149,25 +153,13 @@ struct SectionView: View {
                 Note(text: note).padding(.vertical, SectionStyle.textPadding)
             }
             if !excludedRows.isEmpty {
-                VStack(alignment: .leading, spacing: SectionStyle.lineGap) {
-                    listHeading(tr("Excluded", "У выключэннях", "В исключениях"))
-                    ForEach(excludedRows) { lines($0) }
-                }
-                .padding(.horizontal, SectionStyle.boxPadding)
-                .padding(.vertical, 6)
-                .background(Palette.card, in: RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Palette.line))
-                .padding(.horizontal, -SectionStyle.boxPadding)
-                if !includedRows.isEmpty {
-                    listHeading(tr("Included", "У спісе", "В списке"))
-                }
+                table(excludedRows, title: tr("Excluded", "У выключэннях", "В исключениях"))
             }
-            ForEach(includedRows) { row in
-                if row.isCard {
-                    RowCard(row: row, hidesPersonal: hidesPersonal, allow: allow, explained: explained, explain: explain, actions: actions, found: found)
-                } else {
-                    lines(row)
-                }
+            if !tableRows.isEmpty {
+                table(tableRows, title: excludedRows.isEmpty ? nil : tr("Included", "У спісе", "В списке"))
+            }
+            ForEach(includedRows.filter(\.isCard)) {
+                RowCard(row: $0, hidesPersonal: hidesPersonal, allow: allow, explained: explained, explain: explain, actions: actions, found: found)
             }
             if !rows.isEmpty, let access = report?.access {
                 HStack(spacing: SectionStyle.columnGap) {
@@ -184,9 +176,26 @@ struct SectionView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /** Heading of the excluded or of the other rows. */
-    private func listHeading(_ title: String) -> some View {
-        Text(title).typography(14, .semibold).padding(.vertical, SectionStyle.textPadding).accessibilityAddTraits(.isHeader)
+    /** Rows that stand in one table without a head of their own. */
+    private var tableRows: [Row] {
+        includedRows.filter { !$0.isCard }
+    }
+
+    /** Table of rows, with the items of the open ones under them. */
+    private func table(_ rows: [Row], title: String?) -> some View {
+        let lines = rows.flatMap { row -> [TableLine] in
+            let isOpen = row.keys.first.map(openedRows.contains) ?? false
+            return [TableLine(row: row)] + (isOpen ? row.children.map { TableLine(row: $0, parent: row) } : [])
+        }
+        return Card(items: lines, hasHead: title != nil) {
+            HStack(spacing: SectionStyle.columnGap) {
+                Text(title ?? "").typography(14, .semibold).accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                ValueText(text: String(rows.count), color: Palette.muted)
+            }
+        } line: {
+            line($0.row, parent: $0.parent)
+        }
     }
 
     /** Excluded rows, with the excluded items of the other rows under the names of these rows. */
@@ -217,15 +226,6 @@ struct SectionView: View {
         }
     }
 
-    /** Draws a row and, when it is open, its items. */
-    @ViewBuilder
-    private func lines(_ row: Row) -> some View {
-        line(row)
-        if let key = row.keys.first, openedRows.contains(key) {
-            ForEach(row.children) { line($0, parent: row).padding(.leading, SectionStyle.inset) }
-        }
-    }
-
     /** Draws a row, with the exclusion of its parent when it has one. */
     private func line(_ row: Row, parent: Row? = nil) -> some View {
         let isInherited = parent?.isExcluded(in: excluded) ?? false
@@ -235,8 +235,11 @@ struct SectionView: View {
             isShowingChildren: openedRows.contains(key), isExplained: explained == row.title,
             valueColor: valueColor(row), hasEqualDigits: kind.purpose == .space || kind.hasEqualDigits, barColor: kind.isCleanable ? Palette.cleanable : Palette.bar,
             largestSize: largestSize,
-            explain: { explain(row.title) }, toggleExclusion: { toggleExclusion(row) }, isRemoving: isRemoving, remove: { row.removal.map(remove) }, isKeepingPlace: row.keys.isEmpty && rows.contains { $0.removal != nil }, toggleChildren: { toggleRow(key) })
-            .marksFound(found == row.title)
+            explain: { explain(row.title) }, toggleExclusion: { toggleExclusion(row) }, isRemoving: isRemoving, remove: { row.removal.map(remove) }, erase: { row.erasure.map(erase) },
+            isKeepingPlace: row.keys.isEmpty && rows.contains { $0.removal != nil || $0.erasure != nil || !$0.keys.isEmpty }, toggleChildren: { toggleRow(key) })
+            .padding(.leading, parent == nil ? 0 : SectionStyle.inset)
+            .padding(.horizontal, SectionStyle.boxPadding)
+            .background(found == row.title ? Palette.found : .clear)
     }
 
     /** Color of a value: a problem, an advice or plain text. */
@@ -249,5 +252,15 @@ struct SectionView: View {
 
     private var largestSize: Int64 {
         max(rows.compactMap(\.size).max() ?? 1, 1)
+    }
+}
+
+/** Row in a table, with the row that it belongs to. */
+private struct TableLine: Identifiable {
+    let row: Row
+    var parent: Row?
+
+    var id: UUID {
+        row.id
     }
 }

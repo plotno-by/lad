@@ -5,8 +5,14 @@ import Foundation
 
 /** Reads the keys of the items that the cleaning skips: paths, or names with a prefix of their kind. */
 func excludedKeys() -> Set<String> {
-    Set(UserDefaults.standard.stringArray(forKey: "excluded") ?? [])
+    Set((UserDefaults.standard.stringArray(forKey: "excluded") ?? []).flatMap { formerKinds[$0] ?? [$0] })
 }
+
+/** Folders of the kinds that version 0.4.0 excluded as a whole. */
+private let formerKinds = [
+    "kind:caches": [home + "/Library/Caches"],
+    "kind:packages": [".npm/_cacache", ".bun/install/cache", ".cargo/registry"].map { home + "/" + $0 },
+]
 
 /** Tells whether one path lies inside another. */
 private func isInside(_ path: String, _ folder: String) -> Bool {

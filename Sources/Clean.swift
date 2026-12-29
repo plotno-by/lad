@@ -16,17 +16,6 @@ let busyShare = 0.7
 /** Seconds without input after which the Mac counts as idle. */
 let idleTime = 600.0
 
-/** Folders in the caches of the user that are safe to delete, with the names of the processes that use them. */
-let knownCaches: [(folder: String, users: Set<String>)] = [
-    ("Google/Chrome", ["Google Chrome"]),
-    ("Firefox", ["firefox"]),
-    ("Homebrew", ["brew", "ruby"]),
-    ("pip", ["pip", "pip3", "python", "python3", "Python"]),
-    ("Yarn", ["yarn", "node"]),
-    ("typescript", ["node"]),
-    ("go-build", ["go"]),
-]
-
 /** Form of a cache name that is the bundle identifier of an application. */
 let identifierPattern = "^[a-z]{2,10}(\\.[a-z0-9_-]+){2,}$"
 
@@ -86,6 +75,45 @@ private func isSettled(_ path: String) -> Bool {
     }
 }
 
+/** Lists the files that a process holds open. */
+private func openFiles(_ pid: Int32) -> [String] {
+    let size = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, nil, 0)
+    guard size > 0 else {
+        return []
+    }
+    var files = [proc_fdinfo](repeating: proc_fdinfo(), count: Int(size) / MemoryLayout<proc_fdinfo>.stride)
+    let read = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, &files, size)
+    return files.prefix(max(0, Int(read)) / MemoryLayout<proc_fdinfo>.stride).filter { $0.proc_fdtype == UInt32(PROX_FDTYPE_VNODE) }.compactMap { file in
+        var info = vnode_fdinfowithpath()
+        let size = Int32(MemoryLayout<vnode_fdinfowithpath>.size)
+        guard proc_pidfdinfo(pid, file.proc_fd, PROC_PIDFDVNODEPATHINFO, &info, size) == size else {
+            return nil
+        }
+        return withUnsafeBytes(of: &info.pvip.vip_path) { String(cString: $0.bindMemory(to: CChar.self).baseAddress!) }
+    }
+}
+
+/** Returns the name of the outer app of a program, or of the program itself. */
+private func programName(_ path: String) -> String {
+    let parts = path.split(separator: "/").map(String.init)
+    let name = parts.first { $0.hasSuffix(".app") } ?? parts.last ?? path
+    return name.hasSuffix(".app") ? String(name.dropLast(4)) : name
+}
+
+/** Reads the words of the running commands and drops the name of Node.js before the script that it runs. */
+private func readCommands() -> [[String]] {
+    run("/bin/ps", ["-axwwo", "args="]).output.split(separator: "\n").map { line in
+        var words = line.split(separator: " ").map(String.init)
+        if words.count > 1, (words[0] as NSString).lastPathComponent == "node" {
+            words.removeFirst()
+        }
+        if let first = words.first {
+            words[0] = ((first as NSString).lastPathComponent as NSString).deletingPathExtension.replacingOccurrences(of: "-cli", with: "")
+        }
+        return words
+    }
+}
+
 /** Names, programs and working folders of the running processes. */
 struct Activity {
     let names: Set<String>
@@ -93,21 +121,31 @@ struct Activity {
     let paths: Set<String>
     /** Words from the names and the bundle identifiers of the running applications. */
     let words: Set<String>
+    /** Names of the running applications by their identifiers in small letters. */
+    let applications: [String: String]
+    /** Programs by the files in the folders of the apps that they hold open. */
+    let holders: [String: String]
+    /** Running commands with their words. A tool that runs in Node.js stands under its own name. */
+    let commands: [[String]]
 
     /**
      * Reads the current state of the Mac.
      *
      * - takes the names from the process table
      * - asks the kernel for the program and the working folder of every process
+     * - finds the files that the programs hold open in the folders of the apps
      * - splits the names of the running applications into words
      */
     static func read() -> Activity {
         let processes = readProcesses()
         var paths = Set<String>()
+        var holders: [String: String] = [:]
         for process in processes {
             var buffer = [CChar](repeating: 0, count: Int(MAXPATHLEN) * 4)
             if proc_pidpath(Int32(process.pid), &buffer, UInt32(buffer.count)) > 0 {
-                paths.insert(String(cString: buffer))
+                let program = String(cString: buffer)
+                paths.insert(program)
+                openFiles(Int32(process.pid)).filter { $0.hasPrefix(home + "/Library/Application Support/") }.forEach { holders[$0] = programName(program) }
             }
             var info = proc_vnodepathinfo()
             let size = Int32(MemoryLayout<proc_vnodepathinfo>.size)
@@ -119,12 +157,21 @@ struct Activity {
             [application.bundleIdentifier, application.localizedName].compactMap { $0?.lowercased() }
                 .flatMap { $0.split { !$0.isLetter && !$0.isNumber }.map(String.init) }
         }.filter { $0.count >= 4 && !commonNameParts.contains($0) }
-        return Activity(names: Set(processes.map(\.name)), paths: paths, words: Set(words))
+        let applications = NSWorkspace.shared.runningApplications.compactMap { application in
+            application.bundleIdentifier.map { ($0.lowercased(), application.localizedName ?? $0) }
+        }
+        return Activity(
+            names: Set(processes.map(\.name)), paths: paths, words: Set(words), applications: Dictionary(applications) { first, _ in first }, holders: holders, commands: readCommands())
     }
 
     /** Tells whether a process has one of the names. */
     func runs(_ names: Set<String>) -> Bool {
         !self.names.isDisjoint(with: names)
+    }
+
+    /** Returns the name of the program that holds a file in a folder open. */
+    func owner(of folder: String) -> String? {
+        holders.first { $0.key.hasPrefix(folder + "/") }?.value
     }
 
     /** Tells whether a process was started from a folder or works in it. */
@@ -224,6 +271,11 @@ private func hasProgram(_ path: String) -> Bool {
     }
 }
 
+/** Tells whether a process works in a project or a site runs from it. An unknown state counts as use. */
+func isProjectInUse(_ project: String) -> Bool {
+    Activity.read().uses(project) || Sites.read()?.use(project) != false
+}
+
 /**
  * Tells whether a folder is an old build that nobody uses now.
  *
@@ -239,33 +291,9 @@ private func isUnusedBuild(_ path: String, _ activity: Activity) -> Bool {
     return isBuild && !activity.uses(project) && isSettled(path) && !hasProgram(path) && Sites.read()?.use(project) == false
 }
 
-/**
- * Tells whether a cache can be deleted.
- *
- * - accepts the known folders when their programs are not running
- * - accepts the folders named after the bundle identifier of an application that is not running
- * - rejects the caches of macOS and the updates that wait for an installation
- */
-private func isUnusedCache(_ path: String, _ activity: Activity) -> Bool {
-    if let known = knownCaches.first(where: { path == home + "/Library/Caches/" + $0.folder }) {
-        return !activity.runs(known.users) && !activity.uses(path)
-    }
-    let name = (path as NSString).lastPathComponent.lowercased()
-    return name.range(of: identifierPattern, options: .regularExpression) != nil && !name.hasPrefix("com.apple.") && !name.hasSuffix(".shipit")
-        && !activity.words.contains(where: name.contains) && !activity.uses(path)
-}
-
-/** Lists the caches, the temporary files and the logs, by kind. */
+/** Lists the temporary files and the logs, by kind. */
 func commonKinds() -> [CleanableKind] {
     [
-        CleanableKind(
-            key: "kind:caches", title: tr("App caches", "Кэш праграм", "Кэш программ"),
-            paths: knownCaches.map { home + "/Library/Caches/" + $0.folder } + items(home + "/Library/Caches").filter { path in !knownCaches.contains { path.hasSuffix("/Caches/" + $0.folder) } },
-            isUnused: isUnusedCache),
-        CleanableKind(
-            key: "kind:packages", title: tr("Package caches", "Кэш пакетаў", "Кэш пакетов"),
-            paths: ["/.npm/_cacache", "/.bun/install/cache", "/.cargo/registry"].map { home + $0 },
-            isUnused: { path, activity in !activity.runs(["cargo", "rustc", "rust-analyzer", "npm", "npx", "bun", "bunx", "pnpm", "node"]) && !activity.uses(path) }),
         CleanableKind(
             key: "kind:xcode", title: tr("Temporary Xcode files", "Часовыя файлы Xcode", "Временные файлы Xcode"),
             paths: items(home + "/Library/Developer/Xcode/DerivedData"),
@@ -313,7 +341,7 @@ func isDeletable(_ path: String) -> Bool {
  */
 func clean(while isAllowed: () -> Bool = { true }) -> Int64 {
     var freed: Int64 = 0
-    for kind in usable(commonKinds() + [buildsKind()]) {
+    for kind in usable(commonKinds() + [cachesKind(), buildsKind()]) {
         let sizes = diskUsage(kind.paths)
         for path in kind.paths {
             guard isAllowed() else {

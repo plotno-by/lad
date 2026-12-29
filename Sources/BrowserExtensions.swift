@@ -117,7 +117,7 @@ private func extensionRows(_ browser: ChromiumBrowser, _ found: [ChromiumExtensi
         let copies = copies.sorted { $0.profile < $1.profile }
         let name = copies[0].name
         let removable = browser.app == nil ? [] : copies.filter { !$0.isFixed }
-        return Row(title: name, value: browser.name, removal: removable.isEmpty ? nil : Removal(kind: .chromium(removable), title: name, size: "", paths: removable.map(\.folder)))
+        return Row(title: name, source: browser.name, removal: removable.isEmpty ? nil : Removal(kind: .chromium(removable), title: name, size: "", paths: removable.map(\.folder)))
     }.sorted { $0.title < $1.title }
 }
 
@@ -157,7 +157,7 @@ func collectExtensions() -> Report {
     report.rows += safariApps().map { path in
         let url = URL(fileURLWithPath: path)
         let title = applicationName(path) ?? path
-        return Row(title: title, value: "Safari", removal: isProtected(url) || isOwnApp(url) ? nil : Removal(kind: .safari, title: title, size: "", paths: [path]))
+        return Row(title: title, source: "Safari", removal: isProtected(url) || isOwnApp(url) ? nil : Removal(kind: .safari, title: title, size: "", paths: [path]))
     }
     let total = report.rows.count
     if total > 0 {

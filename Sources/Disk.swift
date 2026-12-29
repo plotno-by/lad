@@ -182,7 +182,7 @@ func collectApplications() -> Report {
         let isOld = Date().timeIntervalSince(date) > abandonedAge
         let title = url.deletingPathExtension().lastPathComponent
         let removal = isOwnApp(url) ? nil : Removal(kind: .app, title: title, size: formatSize(size), paths: [url.path])
-        let row = Row(title: title, detail: detail.prefix(1).uppercased() + detail.dropFirst(), value: formatSize(size), warning: isOld, personal: isSite, size: size, removal: removal)
+        let row = Row(title: title, detail: detail.prefix(1).uppercased() + detail.dropFirst(), value: formatSize(size), warning: isOld, personal: isSite, size: size, app: url.path, removal: removal)
         found.append((date, size, isOld, row))
     }
     found.sort { $0.row.title.localizedStandardCompare($1.row.title) == .orderedAscending }
@@ -365,28 +365,18 @@ func projectRoot(_ path: String) -> String {
     return path
 }
 
-/** Collects the installed packages of projects without recent changes. */
-func collectModules() -> Report {
-    var report = Report()
+/** Lists the installed packages of projects without recent changes. */
+func oldModules() -> [Row] {
     let projects = Dictionary(grouping: projectFolders(["node_modules"])) { projectRoot(($0 as NSString).deletingLastPathComponent) }
-    var found: [(Int64, Row)] = []
-    for (root, paths) in projects {
-        let date = ([root] + paths.map { ($0 as NSString).deletingLastPathComponent })
-            .map { lastActivity(URL(fileURLWithPath: $0)) }.max() ?? .distantPast
+    return projects.compactMap { root, paths in
+        let date = ([root] + paths.map { ($0 as NSString).deletingLastPathComponent }).map { lastActivity(URL(fileURLWithPath: $0)) }.max() ?? .distantPast
         guard Date().timeIntervalSince(date) > abandonedAge else {
-            continue
+            return nil
         }
         let size = paths.compactMap(diskUsage).reduce(0, +)
-        found.append((size, Row(title: shortPath(root), detail: tr("Not changed for \(formatAge(date))", "Не змянялі \(formatAge(date))", "Не меняли \(formatAge(date))"), value: formatSize(size), size: size, keys: paths)))
+        let text = "Project dependencies, not changed for \(formatAge(date))"
+        return Row(title: shortPath(root), detail: tr(text, text, text), value: formatSize(size), size: size, isKept: true, erasure: Erasure(kind: .dependencies(project: shortPath(root)), size: size, paths: paths))
     }
-    let excluded = excludedKeys()
-    let total = found.filter { !$0.1.isExcluded(in: excluded) }.map(\.0).reduce(0, +)
-    found.sort { $0.0 > $1.0 }
-    report.verdict = total == 0 ? nothing : formatSize(total)
-    report.rows = found.map(\.1)
-    report.notice = searchNotice
-    report.size = total
-    return report
 }
 
 /** Calculates the hash of a file, or of its beginning when a limit is given. */

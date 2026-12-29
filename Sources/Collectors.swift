@@ -40,6 +40,10 @@ struct Row: Identifiable {
     var access: Access?
     /** Item that the row can move to the Trash. */
     var removal: Removal?
+    /** Tells that the cleaning leaves the item in its place. */
+    var isKept = false
+    /** Files that the button of the row deletes forever. */
+    var erasure: Erasure?
     /** Process that the user can end. */
     var target: ProcessTarget?
     /** Shows the button that opens Activity Monitor in the head of the card. */
@@ -92,6 +96,8 @@ struct Report {
     var disk: (free: Int64, total: Int64)?
     /** Button that changes something on the Mac, after which the section is collected again. */
     var action: ReportAction?
+    /** Files that the button of the section deletes forever. */
+    var erasure: Erasure?
     /** Permission without which the report is incomplete. */
     var access: Access?
     /** Tells what is missing without the permission, when its own text does not fit. */
@@ -350,7 +356,7 @@ func collectCleanable() -> Report {
     return report
 }
 
-/** Collects the old builds of projects, which the cleaning deletes too. */
+/** Collects the old builds of projects, which the cleaning deletes too, and the installed packages of old projects, which it keeps. */
 func collectBuilds() -> Report {
     var report = Report()
     let excluded = excludedKeys()
@@ -362,10 +368,14 @@ func collectBuilds() -> Report {
     } else {
         report.rows = paths.map { Row(title: shortPath($0), value: formatSize(sizes[$0] ?? 0), size: sizes[$0] ?? 0, keys: [$0]) }.sorted { $0.size! > $1.size! }
     }
+    let hasBuilds = !report.rows.isEmpty
+    let modules = oldModules()
+    report.rows = (report.rows + modules).sorted { $0.size! > $1.size! }
     let total = report.rows.filter { !$0.isExcluded(in: excluded) }.compactMap(\.size).reduce(0, +)
     report.size = total
     report.verdict = total == 0 ? nothing : formatSize(total)
-    let note = "“Clean now” deletes these builds too. Builds with finished programs or running sites are not listed and are kept."
+    let note = (hasBuilds ? "“Clean now” deletes these builds too. Builds with finished programs or running sites are not listed and are kept." : "")
+        + (hasBuilds && !modules.isEmpty ? " " : "") + (modules.isEmpty ? "" : "“Clean now” keeps project dependencies.")
     report.note = report.rows.isEmpty ? nil : tr(note, note, note)
     report.notice = searchNotice
     return report
