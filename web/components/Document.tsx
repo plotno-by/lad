@@ -90,7 +90,10 @@ export function Document({
         />
         <link rel="stylesheet" href={asset("/styles.css")} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <script type="module" src={asset("/visits.js")} />
+      </body>
     </html>
   );
 }

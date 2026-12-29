@@ -28,6 +28,7 @@ import { drawOrnament } from "@/lib/ornament";
 const ASSETS = [
   "/styles.css",
   "/scenes.js",
+  "/visits.js",
   "/favicon.ico",
   "/icon.svg",
   "/apple-icon.png",
@@ -42,7 +43,7 @@ process.chdir(import.meta.dir);
 await $`rm -rf dist && cp -R public dist`;
 await Bun.write("dist/ornament.svg", drawOrnament());
 await Bun.build({
-  entrypoints: ["scripts/scenes.ts"],
+  entrypoints: ["scripts/scenes.ts", "scripts/visits.ts"],
   outdir: "dist",
   minify: true,
 });

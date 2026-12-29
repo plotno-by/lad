@@ -5,7 +5,7 @@ import { ISSUES_URL } from "@/lib/links";
 export const privacyEn: LegalDocument = {
   title: "Privacy Policy",
   description: "What data Lad reads and which services it contacts.",
-  date: "2026-12-29",
+  date: "2026-12-30",
   body: (
     <>
       <p>Lad has no account, no ads and no analytics. It sends us nothing.</p>
@@ -59,7 +59,17 @@ export const privacyEn: LegalDocument = {
       </p>
       <h2>Website</h2>
       <p>
-        The website sets no cookies and has no analytics. It works through{" "}
+        The website sets no cookies. To know how many people visit the site and
+        download the apps, we count page visits and clicks on the download
+        buttons. Umami does this on our server. It stores the address of the
+        page, the site that you came from, your browser, system, device type,
+        screen size, language, country, region and city. The location comes from
+        your IP address, and the IP address itself is not stored. Umami
+        recognizes repeated visits by a code that it computes from the IP
+        address and the data about the browser. The code changes once a month.
+      </p>
+      <p>
+        The website works through{" "}
         <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a>,
         which sees your IP address and the address of the page.
       </p>
