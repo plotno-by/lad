@@ -5,7 +5,7 @@ import { ISSUES_URL } from "@/lib/links";
 export const privacyEn: LegalDocument = {
   title: "Privacy Policy",
   description: "What data Lad reads and which services it contacts.",
-  date: "2026-12-27",
+  date: "2026-12-29",
   body: (
     <>
       <p>Lad has no account, no ads and no analytics. It sends us nothing.</p>
@@ -16,7 +16,10 @@ export const privacyEn: LegalDocument = {
         <li>
           installed and running apps, processes and what starts with the Mac
         </li>
-        <li>open tabs and extensions of Chrome and Safari</li>
+        <li>
+          open tabs of Chrome and Safari, when each was last open, and
+          extensions
+        </li>
         <li>model, chip, memory, disk and battery of the Mac</li>
         <li>
           name and signal of the Wi-Fi network, DNS, VPN and the external IP
@@ -31,9 +34,9 @@ export const privacyEn: LegalDocument = {
       <h2>What the app stores</h2>
       <p>
         The settings of Lad are only on your Mac: the language, the cleaning
-        rule, the exclusions, the date and the result of the last cleaning, and
-        your consent to the agreement. An exclusion holds the path of a file or
-        the title of a tab.
+        rule, the exclusions, the date and the result of the last cleaning, your
+        consent to the agreement, and what you removed from the startup, so that
+        you can restore it. An exclusion holds the path of a file.
       </p>
       <h2>Which services the app contacts</h2>
       <ul>
@@ -42,11 +45,8 @@ export const privacyEn: LegalDocument = {
         </li>
         <li>
           <strong>Google, Apple, Wikipedia, Yandex</strong> answer a request so
-          that Lad can measure the response time
-        </li>
-        <li>
-          <strong>Apple</strong> exchanges test data with the Mac when you start
-          the speed check
+          that Lad can check the internet connection when the external IP
+          address is unknown
         </li>
         <li>
           <strong>GitHub</strong> tells Lad about a new version, and Lad

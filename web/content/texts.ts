@@ -51,23 +51,23 @@ export const TEXTS: Record<Locale, Texts> = {
       "Window of Lad: free disk space, files that can be cleaned and memory in use",
     cleaning: {
       title: "Cleans when you say so, or automatically",
-      text: "Lad deletes app caches, old builds of projects, package caches, temporary Xcode files and logs.",
+      text: "Lad deletes logs, app and package caches and leftovers of removed apps. You can also mark project builds, Docker images, duplicates and the Trash.",
       items: [
         {
           title: "Clean now",
-          text: "Lad shows what will be deleted and how much space it frees, then asks you.",
+          text: "Lad shows what can be deleted and how much space it takes. You choose.",
         },
         {
           title: "Auto-clean",
-          text: "Never, when the Mac is idle for over 10 minutes, or once a day. It is off until you turn it on.",
+          text: "Never, when the Mac is idle for over 10 minutes, or once a day. Before you turn it on, Lad shows what it will delete.",
         },
         {
           title: "Exclusions",
           text: "The cleaning skips everything you exclude.",
         },
         {
-          title: "Deleted forever",
-          text: "Files do not go to the Trash, and Lad cannot restore them.",
+          title: "Trash or forever",
+          text: "Leftovers, duplicates and Xcode device files go to the Trash. Lad cannot restore the rest.",
         },
       ],
     },
@@ -81,8 +81,8 @@ export const TEXTS: Record<Locale, Texts> = {
             text: "How much is free, and what takes up the rest: downloads, large files, Docker images, iPhone backups.",
           },
           {
-            title: "Forgotten apps",
-            text: "Which apps you have not opened for a long time and how much space they take.",
+            title: "Apps and leftovers",
+            text: "Remove apps together with their data, and what the removed ones left behind.",
           },
         ],
       },
@@ -92,11 +92,11 @@ export const TEXTS: Record<Locale, Texts> = {
         items: [
           {
             title: "Startup and processes",
-            text: "What starts with the Mac and what loads it right now.",
+            text: "What starts with the Mac and what loads it right now. You can turn it off or quit it.",
           },
           {
             title: "Tabs and extensions",
-            text: "Which browser tabs you have forgotten and which extensions are installed.",
+            text: "Close the browser tabs that you have forgotten and remove extensions.",
           },
         ],
       },
@@ -106,11 +106,11 @@ export const TEXTS: Record<Locale, Texts> = {
         items: [
           {
             title: "Address and VPN",
-            text: "Your external IP address, DNS, and whether sites can see where you are.",
+            text: "Your external IP address, DNS and whether the VPN is on.",
           },
           {
-            title: "Wi-Fi and speed",
-            text: "How good the signal is, how fast sites respond, and whether it is enough for movies and video calls.",
+            title: "Wi-Fi",
+            text: "The signal, the band and the speed of the connection.",
           },
         ],
       },
@@ -172,23 +172,23 @@ export const TEXTS: Record<Locale, Texts> = {
       "Акно Lad: вольнае месца на дыску, файлы, якія можна ачысціць, і занятая памяць",
     cleaning: {
       title: "Ачыстка па кнопцы або аўтаматычна",
-      text: "Lad выдаляе кэш праграм, старыя зборкі праектаў, кэш пакетаў, часовыя файлы Xcode і журналы.",
+      text: "Lad выдаляе журналы, кэшы праграм і пакетаў і рэшткі выдаленых праграм. Можна адзначыць і зборкі праектаў, вобразы Docker, дублікаты і Сметніцу.",
       items: [
         {
           title: "Ачысціць зараз",
-          text: "Lad пакажа, што выдаліцца і колькі месца вызваліцца, і спытае вас.",
+          text: "Lad пакажа, што можна выдаліць і колькі месца гэта займае. Выбіраеце вы.",
         },
         {
           title: "Аўтаачыстка",
-          text: "Ніколі, падчас прастою больш за 10 хвілін або раз на суткі. Выключана, пакуль вы яе не ўключыце.",
+          text: "Ніколі, падчас прастою больш за 10 хвілін або раз на суткі. Перад уключэннем Lad пакажа, што будзе выдаляць.",
         },
         {
           title: "Выключэнні",
           text: "Усё, што вы дадалі ў выключэнні, ачыстка прапускае.",
         },
         {
-          title: "Выдаляе назаўсёды",
-          text: "Файлы не трапляюць у Сметніцу, аднавіць іх Lad не можа.",
+          title: "У Сметніцу або назаўсёды",
+          text: "Рэшткі праграм, дублікаты і файлы прылад Xcode трапляюць у Сметніцу. Астатняе Lad аднавіць не можа.",
         },
       ],
     },
@@ -202,8 +202,8 @@ export const TEXTS: Record<Locale, Texts> = {
             text: "Колькі вольна і што займае астатняе: загрузкі, вялікія файлы, вобразы Docker, копіі iPhone.",
           },
           {
-            title: "Забытыя праграмы",
-            text: "Якія праграмы вы даўно не адкрывалі і колькі месца яны займаюць.",
+            title: "Праграмы і рэшткі",
+            text: "Выдаляйце праграмы разам з данымі і тое, што засталося ад ужо выдаленых.",
           },
         ],
       },
@@ -213,11 +213,11 @@ export const TEXTS: Record<Locale, Texts> = {
         items: [
           {
             title: "Аўтазапуск і працэсы",
-            text: "Што запускаецца разам з Mac і што нагружае яго зараз.",
+            text: "Што запускаецца разам з Mac і што нагружае яго зараз. Лішняе можна выключыць або завяршыць.",
           },
           {
             title: "Укладкі і пашырэнні",
-            text: "Якія ўкладкі браўзера вы забылі і якія пашырэнні ўсталяваныя.",
+            text: "Закрывайце забытыя ўкладкі браўзера і выдаляйце пашырэнні.",
           },
         ],
       },
@@ -227,11 +227,11 @@ export const TEXTS: Record<Locale, Texts> = {
         items: [
           {
             title: "Адрас і VPN",
-            text: "Знешні IP-адрас, DNS і ці бачаць сайты, адкуль вы.",
+            text: "Знешні IP-адрас, DNS і ці ўключаны VPN.",
           },
           {
-            title: "Wi-Fi і хуткасць",
-            text: "Які сігнал, як хутка адказваюць сайты і ці хопіць інтэрнэту для фільмаў і відэазванкоў.",
+            title: "Wi-Fi",
+            text: "Сігнал, дыяпазон і хуткасць злучэння.",
           },
         ],
       },
@@ -293,23 +293,23 @@ export const TEXTS: Record<Locale, Texts> = {
       "Окно Lad: свободное место на диске, файлы, которые можно почистить, и занятая память",
     cleaning: {
       title: "Очистка по кнопке или автоматически",
-      text: "Lad удаляет кэш программ, старые сборки проектов, кэш пакетов, временные файлы Xcode и журналы.",
+      text: "Lad удаляет журналы, кеши программ и пакетов и остатки удалённых программ. Можно отметить и сборки проектов, образы Docker, дубликаты и Корзину.",
       items: [
         {
           title: "Очистить сейчас",
-          text: "Lad покажет, что удалится и сколько места освободится, и спросит вас.",
+          text: "Lad покажет, что можно удалить и сколько места это занимает. Выбираете вы.",
         },
         {
           title: "Автоочистка",
-          text: "Никогда, при простое больше 10 минут или раз в сутки. Выключена, пока вы её не включите.",
+          text: "Никогда, при простое больше 10 минут или раз в сутки. Перед включением Lad покажет, что будет удалять.",
         },
         {
           title: "Исключения",
           text: "Всё, что вы добавили в исключения, очистка пропускает.",
         },
         {
-          title: "Удаляет навсегда",
-          text: "Файлы не попадают в Корзину, восстановить их Lad не может.",
+          title: "В Корзину или навсегда",
+          text: "Остатки программ, дубликаты и файлы устройств Xcode попадают в Корзину. Остальное Lad восстановить не может.",
         },
       ],
     },
@@ -323,8 +323,8 @@ export const TEXTS: Record<Locale, Texts> = {
             text: "Сколько свободно и что занимает остальное: загрузки, большие файлы, образы Docker, копии iPhone.",
           },
           {
-            title: "Забытые программы",
-            text: "Какие программы вы давно не открывали и сколько места они занимают.",
+            title: "Программы и остатки",
+            text: "Удаляйте программы вместе с данными и то, что осталось от уже удалённых.",
           },
         ],
       },
@@ -334,11 +334,11 @@ export const TEXTS: Record<Locale, Texts> = {
         items: [
           {
             title: "Автозапуск и процессы",
-            text: "Что запускается вместе с Mac и что нагружает его сейчас.",
+            text: "Что запускается вместе с Mac и что нагружает его сейчас. Лишнее можно выключить или завершить.",
           },
           {
             title: "Вкладки и расширения",
-            text: "Какие вкладки браузера вы забыли и какие расширения установлены.",
+            text: "Закрывайте забытые вкладки браузера и удаляйте расширения.",
           },
         ],
       },
@@ -348,11 +348,11 @@ export const TEXTS: Record<Locale, Texts> = {
         items: [
           {
             title: "Адрес и VPN",
-            text: "Внешний IP-адрес, DNS и видят ли сайты, откуда вы.",
+            text: "Внешний IP-адрес, DNS и включён ли VPN.",
           },
           {
-            title: "Wi-Fi и скорость",
-            text: "Какой сигнал, как быстро отвечают сайты и хватит ли интернета для фильмов и видеозвонков.",
+            title: "Wi-Fi",
+            text: "Сигнал, диапазон и скорость соединения.",
           },
         ],
       },

@@ -8,19 +8,20 @@ Lad shows what fills and slows down a Mac and deletes temporary files. It is fre
 
 ## What it does
 
-- **Disk:** free space, old downloads, large files, old Docker images, apps that you have not opened for a long time, leftovers of removed apps
-- **Cleaning:** app caches, old builds of projects, package caches, temporary Xcode files, logs
-- **Speed:** apps that start with the Mac, processes that take memory and processor time, forgotten browser tabs, extensions
-- **Network:** external IP address, DNS, VPN, Wi-Fi, response time, download and upload speed
+- **Disk:** free space, large files, downloads, the Trash, duplicates, attachments, device backups, Docker images
+- **Cleaning:** logs, app and package caches, leftovers of removed apps, and at your choice project builds and dependencies, Cargo sources, Docker images, Xcode device files, duplicates and the Trash
+- **Apps:** removal of apps together with their data, browser extensions, apps that start with the Mac
+- **Load:** RAM, CPU and GPU, processes and browser tabs that you can quit and close
+- **Network:** external IP address, DNS, VPN, Wi-Fi
 - **Security:** signs of widespread malware. This does not replace an antivirus
 
 The languages are English, Belarusian and Russian.
 
 ## How the cleaning works
 
-- Files are deleted forever, not to the Trash.
-- “Clean now” shows what will be deleted and asks first.
-- The automatic cleaning is off by default. It runs once a day or when the Mac is idle for over 10 minutes, and it waits while the Mac is busy.
+- Leftovers of apps, duplicates and Xcode device files go to the Trash. Everything else is deleted forever.
+- “Clean now” lets you choose what to delete and asks first.
+- The automatic cleaning is off by default and shows what it will delete before you turn it on: logs, caches and leftovers of removed apps. It runs once a day or when the Mac is idle for over 10 minutes, and it waits while the Mac is busy.
 - Everything that you exclude stays.
 - Lad skips the files of running apps, projects in which a process works, and builds, Xcode files and logs changed in the last day.
 - It deletes only known caches and the caches named after an app. Unknown folders stay.
@@ -29,12 +30,11 @@ The languages are English, Belarusian and Russian.
 
 Lad has no analytics and does not send lists of files, apps or tabs anywhere. It contacts:
 
-| Service                          | Why                                      |
-| -------------------------------- | ---------------------------------------- |
-| Cloudflare                       | external IP address                      |
-| Google, Apple, Wikipedia, Yandex | response time                            |
-| Apple                            | speed check, only when you press “Check” |
-| GitHub                           | updates of Lad                           |
+| Service                          | Why                                                          |
+| -------------------------------- | ------------------------------------------------------------ |
+| Cloudflare                       | external IP address                                          |
+| Google, Apple, Wikipedia, Yandex | internet check, only when the external IP address is unknown |
+| GitHub                           | updates of Lad                                               |
 
 These services see your IP address.
 
@@ -42,7 +42,7 @@ These services see your IP address.
 
 Lad works without them and shows less:
 
-- **Full disk access:** attachments and forgotten Chrome tabs
+- **Full disk access:** attachments, the Trash and when each browser tab was last open
 - **Location:** the name of the Wi-Fi network, macOS gives it only with this permission
 - **Automation:** the list of browser tabs and login items
 - **Work in the background:** automatic cleaning
