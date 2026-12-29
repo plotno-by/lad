@@ -18,6 +18,10 @@ enum Palette {
     static let tint = pair(0xE5E5E5, 0x404040)
     static let tintHover = pair(0xD4D4D4, 0x525252)
     static let selected = pair(0x0A0A0A, 0x262626, 0.05, 1)
+    static let selectedMuted = pair(0x525252, 0xD4D4D4)
+    /** Lines, empty bars and borders on the surface of the open section. */
+    static let line = pair(0xD4D4D4, 0x404040)
+    static let found = pair(0x0A0A0A, 0x404040, 0.05, 0.5)
     static let warning = pair(0xC10007, 0xFF6467)
     static let advice = pair(0xA65F00, 0xF0B100)
     static let changes = pair(0xF0B100, 0xF0B100)
@@ -27,7 +31,6 @@ enum Palette {
     static let used = pair(0x262626, 0xA1A1A1)
     static let free = pair(0xD4D4D4, 0x404040)
     static let bar = pair(0xA1A1A1, 0x737373)
-    static let footer = pair(0xE5E5E5, 0x262626)
     static let windowTitle = pair(0x525252, 0xA1A1A1)
 
     /** Creates a color that follows the appearance of the window. */

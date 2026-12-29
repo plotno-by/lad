@@ -68,6 +68,8 @@ struct RowView: View {
                 removalButton.hidden()
             }
         }
+        .padding(.vertical, hasButton || isKeepingPlace ? 0 : SectionStyle.textPadding)
+        .frame(minHeight: SectionStyle.lineHeight)
     }
 
     private var name: some View {
@@ -121,7 +123,7 @@ struct RowView: View {
 
     /** Draws a size as a part of the largest one. */
     private func bar(_ size: Int64) -> some View {
-        Capsule().fill(Palette.border).frame(width: barWidth, height: 4)
+        Capsule().fill(Palette.line).frame(width: barWidth, height: 4)
             .overlay(alignment: .leading) {
                 Capsule().fill(barColor).frame(width: max(4, barWidth * Double(size) / Double(largestSize)))
             }
@@ -130,7 +132,7 @@ struct RowView: View {
     }
 
     private var addresses: some View {
-        VStack(alignment: .trailing, spacing: SectionStyle.lineGap) {
+        VStack(alignment: .trailing, spacing: 8) {
             ForEach(row.addresses, id: \.self) { ValueText(text: $0).lineLimit(1).truncationMode(.middle).help($0) }
         }
         .blur(radius: isHidden ? blurRadius : 0)

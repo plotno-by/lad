@@ -169,12 +169,17 @@ extension View {
     }
 }
 
+/** Site of the studio in the current language. */
+var studioUrl: URL {
+    URL(string: "https://plotno.by" + (Language.current == .en ? "" : "/" + Language.current.rawValue))!
+}
+
 /** Name of the studio with a link to its site in the current language. */
 struct StudioLink: View {
     var body: some View {
         HStack(spacing: 0) {
             Text("by ")
-            Link(destination: URL(string: "https://plotno.by" + (Language.current == .en ? "" : "/" + Language.current.rawValue))!) {
+            Link(destination: studioUrl) {
                 Text("plotno").underline()
             }
             .buttonStyle(.plain)

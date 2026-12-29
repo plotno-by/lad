@@ -168,26 +168,51 @@ func collectExtensions() -> Report {
     return report
 }
 
-/** Script that shows a page in the window that has appeared after the start, given the numbers of the earlier windows and the address. */
+/**
+ * Script that shows a page in the window that has appeared after the start, given the numbers of the earlier windows and the address.
+ *
+ * - tries again when the browser answers with an error, because a new window has no tab at first
+ * - ends when it has seen the page in the window twice, because the empty tab can load after the page
+ */
 private func pageScript(_ app: String) -> String {
     """
     on run argv
+      set {earlier, page} to argv
+      set {chosen, seen} to {missing value, 0}
       with timeout of \(Int(permissionTimeout)) seconds
         tell application "\(app)"
           repeat 60 times
-            if (count of windows) > 0 then
-              set found to front window
-              if (item 1 of argv) does not contain ("," & (id of found) & ",") then
-                set address to URL of active tab of found
-                if address is missing value or address is "" or address is "about:blank" or address contains "://newtab" then
-                  set URL of active tab of found to item 2 of argv
-                else
-                  tell found to make new tab at end of tabs with properties {URL:item 2 of argv}
-                end if
-                activate
-                return
+            try
+              if chosen is missing value then
+                set present to id of every window
+                repeat with key in present
+                  if earlier does not contain ("," & key & ",") then
+                    set chosen to contents of key
+                    exit repeat
+                  end if
+                end repeat
               end if
-            end if
+              if chosen is not missing value then
+                set found to first window whose id is chosen
+                set address to URL of active tab of found
+                if address contains "://extensions" then
+                  set seen to seen + 1
+                  if seen is 2 then
+                    activate
+                    return
+                  end if
+                else
+                  set seen to 0
+                  if address is missing value or address is "" or address is "about:blank" or address contains "://newtab" then
+                    set URL of active tab of found to page
+                  else
+                    tell found to make new tab at end of tabs with properties {URL:page}
+                  end if
+                end if
+              end if
+            on error reason number code
+              if code is -1743 then error reason number code
+            end try
             delay 0.25
           end repeat
         end tell
@@ -239,7 +264,7 @@ extension Model {
     /**
      * Opens the page of an extension in the background.
      *
-     * - opens it in every profile that has the extension, until one of them fails
+     * - opens it in every profile that has the extension, also when one of them fails
      * - keeps its row in the list, because the user removes the extension in the browser
      * - lets the list be collected again when the user returns to the window
      */
@@ -249,7 +274,7 @@ extension Model {
         }
         removing = Set(removal.paths)
         DispatchQueue.global(qos: .userInitiated).async {
-            let failure = copies.lazy.compactMap(openPage).first
+            let failure = copies.compactMap(openPage).first
             DispatchQueue.main.async {
                 self.removing = []
                 if let failure {

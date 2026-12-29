@@ -3,18 +3,18 @@
  */
 import SwiftUI
 
-/** One section of a panel: its title and its state, and when it is open, the advice and the rows. */
+/** Open section: its state with its buttons, the advice and the rows. */
 struct SectionView: View {
     let kind: SectionKind
     let report: Report?
     let isLoading: Bool
     /** Tells that the button of the report is being carried out. */
     let isActing: Bool
-    let isOpen: Bool
     let hidesPersonal: Bool
+    /** Title of the row that the search has found. */
+    let found: String?
     let excluded: Set<String>
     let openedRows: Set<String>
-    let toggle: () -> Void
     let press: () -> Void
     let toggleExclusion: (Row) -> Void
     let toggleRow: (String) -> Void
@@ -28,9 +28,11 @@ struct SectionView: View {
     let actions: LineActions
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            head
-            if isShowingAll, hasDetails {
+        VStack(alignment: .leading, spacing: SectionStyle.lineGap) {
+            if !stateText.isEmpty || !buttons.isEmpty {
+                stateLine
+            }
+            if hasDetails {
                 details
             }
         }
@@ -49,10 +51,6 @@ struct SectionView: View {
         !isWaiting && report?.isBad == true
     }
 
-    private var isShowingAll: Bool {
-        kind.isFixed || isOpen
-    }
-
     /** Tells whether the section has more to show than its state. */
     private var hasDetails: Bool {
         !isWaiting && (note != nil || !rows.isEmpty || report?.notice != nil)
@@ -63,29 +61,18 @@ struct SectionView: View {
         report?.note
     }
 
-    /** Extra space between the rows and the text next to them. */
-    private var textGap: CGFloat {
-        rows.isEmpty ? 0 : SectionStyle.textGap
-    }
-
-    /** Space under the details, which depends on whether the last line holds a button. */
-    private var bottomPadding: CGFloat {
-        !rows.isEmpty && report?.access != nil && report?.notice == nil ? SectionStyle.buttonBottom : SectionStyle.detailsBottom
-    }
-
-    /** Tells whether a click opens and closes the section. */
-    private var folds: Bool {
-        !kind.isFixed && hasDetails
-    }
-
     /** Tells that there is nothing to look at. */
     private var isQuiet: Bool {
-        isWaiting || report?.state == .unchecked || report?.state == .closed || report?.state == .empty || (kind.purpose == .space && rows.isEmpty && (report?.size ?? 0) == 0)
+        isWaiting || report == nil || report?.state == .unchecked || report?.state == .closed || report?.state == .empty || (kind.purpose == .space && rows.isEmpty && (report?.size ?? 0) == 0)
     }
 
-    /** Tells that the open section shows its state in the rows, or in the value of its only row. */
+    /**
+     * Tells that the state stands in the rows, in the value of the only row or, as the size, in the sidebar.
+     *
+     * A section with buttons shows it anyway, so the buttons do not stand in an empty line.
+     */
     private var isStateInRows: Bool {
-        isShowingAll && !isWaiting && (report?.isVerdictInRows == true || (rows.count == 1 && rows[0].value == report?.verdict))
+        !isWaiting && buttons.isEmpty && (report?.isVerdictInRows == true || (report?.size ?? 0) > 0 && !rows.isEmpty || (rows.count == 1 && rows[0].value == report?.verdict))
     }
 
     /** Tells that the state calls for attention. */
@@ -93,11 +80,15 @@ struct SectionView: View {
         report?.state == .advising || report?.state == .limited
     }
 
-    private var state: String {
+    private var stateText: String {
         if isWaiting {
             return isActing ? tr("Starting, this may take a couple of minutes…", "Запускаю, гэта можа заняць пару хвілін…", "Запускаю, это может занять пару минут…") : tr("Checking…", "Правяраю…", "Проверяю…")
         }
-        return isStateInRows ? "" : report?.verdict ?? ""
+        guard let report else {
+            let text = "Not checked yet"
+            return tr(text, text, text)
+        }
+        return isStateInRows ? "" : report.verdict
     }
 
     /** Mark of the state, nil when the state only informs. */
@@ -117,13 +108,23 @@ struct SectionView: View {
         return report != nil && report?.state == nil && kind.purpose == .health ? .good : nil
     }
 
-    private var head: some View {
-        SectionHead(
-            title: kind.title, state: state, mark: mark, color: isBad ? Palette.warning : isQuiet ? Palette.muted : Palette.text,
-            hasEqualDigits: report?.size != nil, folds: folds, isOpen: isOpen, buttons: headButtons, toggle: toggle)
+    /** First line with the state at the left edge and the buttons at the right edge. */
+    private var stateLine: some View {
+        HStack(spacing: SectionStyle.columnGap) {
+            HStack(spacing: 8) {
+                mark
+                ValueText(text: stateText, color: isBad ? Palette.warning : isQuiet ? Palette.muted : Palette.text, hasEqualDigits: report?.size != nil)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: SectionStyle.buttonGap) {
+                ForEach(buttons.indices, id: \.self) { buttons[$0] }
+            }
+        }
+        .frame(minHeight: SectionStyle.lineHeight)
     }
 
-    private var headButtons: [SectionButton] {
+    private var buttons: [SectionButton] {
         var buttons: [SectionButton] = []
         if !isWaiting, rows.isEmpty, let access = report?.access {
             buttons.append(accessButton(access))
@@ -145,49 +146,47 @@ struct SectionView: View {
     private var details: some View {
         VStack(alignment: .leading, spacing: SectionStyle.lineGap) {
             if let note {
-                Note(text: note).padding(.bottom, textGap)
+                Note(text: note).padding(.vertical, SectionStyle.textPadding)
             }
             if !excludedRows.isEmpty {
                 VStack(alignment: .leading, spacing: SectionStyle.lineGap) {
                     listHeading(tr("Excluded", "У выключэннях", "В исключениях"))
                     ForEach(excludedRows) { lines($0) }
                 }
-                .padding(SectionStyle.boxPadding)
-                .background(Palette.background, in: RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Palette.border))
+                .padding(.horizontal, SectionStyle.boxPadding)
+                .padding(.vertical, 6)
+                .background(Palette.card, in: RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Palette.line))
                 .padding(.horizontal, -SectionStyle.boxPadding)
                 if !includedRows.isEmpty {
-                    listHeading(tr("Included", "У спісе", "В списке")).padding(.top, SectionStyle.listGap - SectionStyle.lineGap)
+                    listHeading(tr("Included", "У спісе", "В списке"))
                 }
             }
             ForEach(includedRows) { row in
                 if row.isCard {
-                    RowCard(row: row, hidesPersonal: hidesPersonal, allow: allow, explained: explained, explain: explain, actions: actions)
-                        .padding(.top, row.id == includedRows.first?.id ? 0 : SectionStyle.cardGap - SectionStyle.lineGap)
+                    RowCard(row: row, hidesPersonal: hidesPersonal, allow: allow, explained: explained, explain: explain, actions: actions, found: found)
                 } else {
                     lines(row)
                 }
             }
             if !rows.isEmpty, let access = report?.access {
                 HStack(spacing: SectionStyle.columnGap) {
-                    Note(text: access.gap)
-                        .padding(.vertical, SectionStyle.buttonTextPadding)
+                    Note(text: report?.gap ?? access.gap)
+                        .padding(.vertical, SectionStyle.textPadding)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     accessButton(access)
                 }
             }
             if let notice = report?.notice {
-                Note(text: notice).padding(.top, textGap)
+                Note(text: notice).padding(.vertical, SectionStyle.textPadding)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, SectionStyle.inset)
-        .padding(.bottom, bottomPadding)
     }
 
     /** Heading of the excluded or of the other rows. */
     private func listHeading(_ title: String) -> some View {
-        Text(title).typography(14, .semibold).accessibilityAddTraits(.isHeader)
+        Text(title).typography(14, .semibold).padding(.vertical, SectionStyle.textPadding).accessibilityAddTraits(.isHeader)
     }
 
     /** Excluded rows, with the excluded items of the other rows under the names of these rows. */
@@ -237,6 +236,7 @@ struct SectionView: View {
             valueColor: valueColor(row), hasEqualDigits: kind.purpose == .space || kind.hasEqualDigits, barColor: kind.isCleanable ? Palette.cleanable : Palette.bar,
             largestSize: largestSize,
             explain: { explain(row.title) }, toggleExclusion: { toggleExclusion(row) }, isRemoving: isRemoving, remove: { row.removal.map(remove) }, isKeepingPlace: row.keys.isEmpty && rows.contains { $0.removal != nil }, toggleChildren: { toggleRow(key) })
+            .marksFound(found == row.title)
     }
 
     /** Color of a value: a problem, an advice or plain text. */

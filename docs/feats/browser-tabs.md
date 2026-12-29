@@ -1,13 +1,13 @@
 ---
 title: Вкладки браузеров
-version: 0.3.0
+version: 0.4.0
 status: in-progress
 updated: 2026-12-29
 ---
 
 # Вкладки браузеров
 
-Код: `Sources/Tabs.swift`, `Sources/TabControl.swift`, `Sources/TabDates.swift`, `Sources/BrowserMemory.swift`, `Sources/RowCard.swift`. Пока только в Lad New, не выпущено.
+Код: `Sources/Tabs.swift`, `Sources/TabControl.swift`, `Sources/TabDates.swift`, `Sources/IncognitoMark.swift`, `Sources/BrowserMemory.swift`, `Sources/RowCard.swift`. Пока только в Lad New, не выпущено.
 
 ## Фичи
 
@@ -16,7 +16,7 @@ updated: 2026-12-29
 - Раздел «Browser tabs» показывает открытые вкладки Chrome и Safari, их сайты и память всего браузера.
 - Памяти отдельных вкладок нет ни у Chrome, ни у Safari. Так решил пользователь: Chrome её не отдаёт, а в двух браузерах список должен быть одинаковым.
 - Пока список открыт, Lad сверяет его с браузером каждые 5 секунд: новые вкладки появляются, закрытые пропадают. Если сменился только заголовок страницы, меняется только он.
-- Когда список свёрнут или окно Lad не видно, этих проверок нет.
+- Когда открыт другой раздел или окно Lad не видно, этих проверок нет.
 
 Close:
 
@@ -49,6 +49,14 @@ Close:
 
 Поле `DateLastViewed` Apple не описывает, новая версия Safari может его убрать. Тогда колонка в Safari станет пустой.
 
+## Инкогнито
+
+- Вкладки инкогнито в Chrome есть в списке, перед названием стоит значок. Chrome сам говорит режим окна (`mode`).
+- Срока у таких вкладок нет: Chrome его не сохраняет. Видно только «Now».
+- Lad никуда не записывает названия и адреса вкладок, ни обычных, ни инкогнито.
+- Приватные вкладки Safari Lad не отличает: в AppleScript Safari такого признака нет. В базе Safari есть группа приватных вкладок окна (`private_tab_group_id`), но что туда попадает, не проверено.
+- Значок взят из [Material Design Icons](https://github.com/Templarian/MaterialDesign/blob/2424e748e0cc63ab7b9c095a099b9fe239b737c0/svg/incognito.svg), Apache 2.0. До выпуска добавить лицензию в приложение.
+
 ## Проверено на пробных
 
 - Свои вкладки в Chrome и Safari: новые появились в списке, Close закрыл именно их.
@@ -73,6 +81,10 @@ Close:
 - Срок просмотра: [Chrome записывает его при переходе на вкладку](https://github.com/chromium/chromium/blob/8691c496ee18d5aae48236d204a1656b42cd8a12/chrome/browser/ui/sessions/session_service_browser_helper.cc#L193-L205) и [сам показывает его рядом с сайтом в поиске по вкладкам](https://github.com/chromium/chromium/blob/02af6a3893b4f8487dc62ed1b1be034c0a050629/chrome/browser/resources/tab_search/tab_search_item.html.ts#L34-L37), [abrignoni/DLEAPP](https://github.com/abrignoni/DLEAPP/blob/19bbd05496f1dc3aeb9fa282d62946b9dee64651/scripts/artifacts/safaribrowsing.py#L414-L482) читает его из базы Safari.
 
 ## Changelog
+
+### 0.4.0 - 2026-12-29
+
+- Добавлено: значок у вкладок инкогнито в Chrome.
 
 ### 0.3.0 - 2026-12-29
 

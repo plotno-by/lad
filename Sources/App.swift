@@ -27,22 +27,22 @@ struct SectionKind {
     let name: Phrase
     let purpose: Purpose
     let collect: () -> Report
-    /** Heading that opens a group of sections. */
-    var headingPhrase: Phrase?
-    /** Label that sets the sections from this one to the end of the group apart, inside the same panel. */
-    var dividerPhrase: Phrase?
+    /** Sets the section and the ones after it apart from the sections before it. */
+    var startsGroup = false
     /** Reads many files, so it runs after the other heavy sections. */
     var isHeavy = false
     /** Measures the load, so it waits until the other automatic checks end. */
     var isLast = false
     /** Label of the button that starts the section, when it does not start by itself. */
     var buttonPhrase: Phrase?
-    /** Shows every row at all times and keeps its place in the panel. */
-    var isFixed = false
     /** Address of the page of the macOS settings where the user changes what the rows show. */
     var settings: String?
     /** Draws the values of the rows with digits of equal width. The sections about the disk do it anyway. */
     var hasEqualDigits = false
+    /** Name of the file with the icon. */
+    var icon: String {
+        name.en.lowercased().replacingOccurrences(of: " ", with: "-").replacingOccurrences(of: "_", with: "-")
+    }
     /** Title in the current language. */
     var title: String {
         name.text
@@ -90,10 +90,10 @@ let pictureHeight = 16000.0
 /** Sections in the order of display. */
 let sections = [
     SectionKind(name: Phrase("Overview", "Агляд", "Обзор"), purpose: .health, collect: collectMac),
-    SectionKind(name: Phrase("Network configuration", "Канфігурацыя сеткі", "Конфигурация сети"), purpose: .advice, collect: collectNetwork, isFixed: true),
-    SectionKind(name: Phrase("Wi-Fi", "Wi-Fi", "Wi-Fi"), purpose: .health, collect: collectWifi, isFixed: true),
-    SectionKind(name: Phrase("VPN", "VPN", "VPN"), purpose: .advice, collect: collectVpn, isFixed: true, settings: "x-apple.systempreferences:com.apple.NetworkExtensionSettingsUI.NESettingsUIExtension"),
-    SectionKind(name: Phrase("Large files", "Вялікія файлы", "Большие файлы"), purpose: .space, collect: collectLargeFiles, headingPhrase: Phrase("Disk", "Што займае дыск", "Что забивает диск")),
+    SectionKind(name: Phrase("Network configuration", "Канфігурацыя сеткі", "Конфигурация сети"), purpose: .advice, collect: collectNetwork, startsGroup: true),
+    SectionKind(name: Phrase("Wi-Fi", "Wi-Fi", "Wi-Fi"), purpose: .health, collect: collectWifi),
+    SectionKind(name: Phrase("VPN", "VPN", "VPN"), purpose: .advice, collect: collectVpn, settings: "x-apple.systempreferences:com.apple.NetworkExtensionSettingsUI.NESettingsUIExtension"),
+    SectionKind(name: Phrase("Large files", "Вялікія файлы", "Большие файлы"), purpose: .space, collect: collectLargeFiles, startsGroup: true),
     SectionKind(name: Phrase("Downloads", "Папка «Загрузкі»", "Папка «Загрузки»"), purpose: .space, collect: collectDownloads),
     SectionKind(name: Phrase("Apps", "Apps", "Apps"), purpose: .space, collect: collectApplications, isHeavy: true),
     SectionKind(name: Phrase("Leftovers", "Leftovers", "Leftovers"), purpose: .space, collect: collectLeftovers, isHeavy: true),
@@ -102,16 +102,16 @@ let sections = [
     SectionKind(name: Phrase("Attachments", "Attachments", "Attachments"), purpose: .space, collect: collectAttachments, isHeavy: true),
     SectionKind(name: Phrase("Snapshots", "Snapshots", "Snapshots"), purpose: .space, collect: collectSnapshots),
     SectionKind(name: Phrase("Duplicate files", "Аднолькавыя файлы", "Одинаковые файлы"), purpose: .space, collect: collectDuplicates, isHeavy: true, buttonPhrase: Phrase("Find", "Знайсці", "Найти")),
-    SectionKind(name: buildsPhrase, purpose: .space, collect: collectBuilds, dividerPhrase: Phrase("Development", "Распрацоўка", "Разработка"), isHeavy: true),
+    SectionKind(name: buildsPhrase, purpose: .space, collect: collectBuilds, startsGroup: true, isHeavy: true),
     SectionKind(name: Phrase("Docker images", "Docker images", "Docker images"), purpose: .space, collect: collectDocker),
     SectionKind(name: Phrase("Old node_modules", "Old node_modules", "Old node_modules"), purpose: .space, collect: collectModules, isHeavy: true),
     SectionKind(name: Phrase("Xcode files", "Файлы Xcode", "Файлы Xcode"), purpose: .space, collect: collectXcode, isHeavy: true),
-    SectionKind(name: Phrase("Processes", "Processes", "Processes"), purpose: .advice, collect: collectProcesses, headingPhrase: Phrase("What slows the Mac down", "Што тармозіць", "Что тормозит"), isLast: true, hasEqualDigits: true),
+    SectionKind(name: Phrase("Processes", "Processes", "Processes"), purpose: .advice, collect: collectProcesses, startsGroup: true, isLast: true, hasEqualDigits: true),
     SectionKind(name: Phrase("Browser tabs", "Укладкі браўзера", "Вкладки браузера"), purpose: .advice, collect: collectTabs),
     SectionKind(name: Phrase("Browser extensions", "Пашырэнні браўзераў", "Расширения браузеров"), purpose: .advice, collect: collectExtensions),
     SectionKind(name: Phrase("Startup apps", "Startup apps", "Startup apps"), purpose: .advice, collect: collectStartup, settings: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension"),
     SectionKind(name: Phrase("System tasks", "System tasks", "System tasks"), purpose: .health, collect: collectBackground),
-    SectionKind(name: Phrase("Malware", "Шкодныя праграмы", "Вредоносные программы"), purpose: .health, collect: collectThreats, headingPhrase: Phrase("Security", "Бяспека", "Безопасность")),
+    SectionKind(name: Phrase("Malware", "Шкодныя праграмы", "Вредоносные программы"), purpose: .health, collect: collectThreats, startsGroup: true),
 ]
 
 /** Question that the window asks before an action. */
@@ -127,6 +127,10 @@ enum Question: Identifiable {
     case forcing(ProcessTarget)
     /** Tells that a process runs even after it was forced to quit. */
     case stillRunning(ProcessTarget)
+    /** Removal of a program from the startup. */
+    case startup(StartupProgram)
+    /** Reason why the startup of a program was not changed. */
+    case startupFailure(StartupProgram, StartupFailure)
     /** Reason why an item was not removed. */
     case failure(Removal, RemovalFailure)
 
@@ -139,6 +143,8 @@ enum Question: Identifiable {
         case .failure: return "failure"
         case .forcing: return "forcing"
         case .stillRunning: return "stillRunning"
+        case .startup: return "startup"
+        case .startupFailure: return "startupFailure"
         }
     }
 }
@@ -182,6 +188,8 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
     @Published var removing = Set<String>()
     /** Processes that have been asked to end. */
     @Published var ending = Set<pid_t>()
+    /** Key of the program whose startup is being changed. */
+    @Published var changing: String?
     /** Tabs that are being closed. */
     @Published var closing: [TabTarget] = []
     /** Tells that the open tabs are being read for a comparison with the list. */
@@ -212,8 +220,14 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
     @Published private(set) var language = Language.current
     /** Sections that carry out the button of their report. */
     @Published var acting = Set<Int>()
-    /** Sections that show all their rows. */
-    @Published var opened = Set<Int>(UserDefaults.standard.string(forKey: "open") == "all" ? Array(sections.indices) : [])
+    /** Section that the window shows. A picture can show another one by its English title. */
+    @Published var selected = sections.firstIndex { $0.name.en == UserDefaults.standard.string(forKey: "open") } ?? 0
+    /** Title of the row that the search has found. */
+    @Published var found: String?
+    /** Text of the search. */
+    @Published var search = UserDefaults.standard.string(forKey: "search") ?? ""
+    /** Shows the menu above the version. */
+    @Published var isMenuOpen = false
     @Published var hasAccess = hasFullAccess()
     /** Turns true after the user opens the settings, because the permission may need a restart. */
     @Published var needsRestart = false
@@ -598,13 +612,6 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
         UserDefaults.standard.set(rule.rawValue, forKey: "schedule")
     }
 
-    /** Returns the time of the oldest report among the sections that start by themselves, once all of them are collected. */
-    func checkTime(isDisk: Bool) -> Date? {
-        let indices = sections.indices.filter { !sections[$0].isManual && (sections[$0].purpose == .space) == isDisk }
-        let dates = indices.compactMap { checked[$0] }
-        return dates.count == indices.count ? dates.min() : nil
-    }
-
     /** Tells that an automatic check runs, except the one that waits for the others. */
     private var isChecking: Bool {
         running.contains { !sections[$0].isManual && !sections[$0].isLast }
@@ -675,12 +682,8 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
             return
         }
         MainActor.assumeIsolated {
-            let renderer = ImageRenderer(content: VStack(spacing: 0) {
-                WindowHeader(model: self)
-                Content(model: self, hidesPersonal: true)
-                WindowFooter(model: self)
-            }
-            .frame(width: 720).background(Palette.background).environment(\.colorScheme, .dark))
+            let renderer = ImageRenderer(content: Content(model: self, isPicture: true)
+                .frame(width: 1080).frame(minHeight: 860).environment(\.colorScheme, .dark))
             renderer.scale = 1
             renderer.scale = min(2, pictureHeight / CGFloat(renderer.cgImage?.height ?? 1))
             if let image = renderer.cgImage {
@@ -710,13 +713,16 @@ final class Delegate: NSObject, NSApplicationDelegate {
     }
 }
 
+/** Name of the window, under which macOS remembers its size. It differs from the name of the old narrow window. */
+let windowName = "sections"
+
 @main
 struct LadApp: App {
     @NSApplicationDelegateAdaptor(Delegate.self) private var delegate
     @StateObject private var model = Model()
 
     var body: some Scene {
-        Window("\(appName)", id: "main") {
+        Window("\(appName)", id: windowName) {
             Group {
                 if model.needsAgreement {
                     AgreementView(model: model)
@@ -728,10 +734,11 @@ struct LadApp: App {
             .background(Palette.background)
             .background(WindowButtons())
             .preferredColorScheme(.dark)
-            .frame(minWidth: 560, minHeight: 480)
+            // macOS adds the 32 points of the title bar to the smallest height, which makes 480.
+            .frame(minWidth: 800, minHeight: 448)
         }
         .windowStyle(.hiddenTitleBar)
-        .defaultSize(width: 720, height: 860)
+        .defaultSize(width: 1080, height: 860)
         .commands {
             CommandGroup(after: .appInfo) {
                 Button(tr("Check for Updates…", "Праверыць абнаўленні…", "Проверить обновления…"), action: Updates.shared.check)
@@ -749,15 +756,7 @@ struct LadApp: App {
 
     /** Contents of the window after the acceptance of the agreement. */
     private var main: some View {
-        VStack(spacing: 0) {
-            WindowHeader(model: model)
-            ScrollView {
-                VStack(spacing: 0) {
-                    Content(model: model)
-                    WindowFooter(model: model)
-                }
-            }
-        }
+        Content(model: model)
         .overlay(alignment: .bottomTrailing) { UpdateMessage(language: model.language, isMain: model.hasAccess) }
         .modifier(Questions(model: model))
     }

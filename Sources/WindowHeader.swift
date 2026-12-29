@@ -4,6 +4,9 @@
  */
 import SwiftUI
 
+/** Space between the left edge of the window and its buttons, the same as before the icons of the sidebar. */
+private let buttonsInset: CGFloat = 16
+
 /** Height of the window header. */
 let headerHeight = 44.0
 
@@ -27,9 +30,10 @@ struct WindowButtons: NSViewRepresentable {
                 return
             }
             bar.frame = NSRect(x: 0, y: window.frame.height - headerHeight, width: window.frame.width, height: headerHeight)
+            let shift = buttonsInset - (window.standardWindowButton(.closeButton)?.frame.minX ?? buttonsInset)
             for kind in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
                 if let button = window.standardWindowButton(kind) {
-                    button.setFrameOrigin(NSPoint(x: button.frame.minX, y: (headerHeight - button.frame.height) / 2))
+                    button.setFrameOrigin(NSPoint(x: button.frame.minX + shift, y: (headerHeight - button.frame.height) / 2))
                 }
             }
         }
@@ -42,30 +46,39 @@ struct WindowButtons: NSViewRepresentable {
     func updateNSView(_ view: Holder, context: Context) {}
 }
 
-/** Name of the app beside the window buttons, and the cleaning. */
-struct WindowHeader: View {
+/** Title of the open section with the time of its check, and the cleaning. */
+struct WorkbenchHeader: View {
     @ObservedObject var model: Model
 
     var body: some View {
-        HStack(spacing: 8) {
-            Text(appName).font(.system(size: 14, weight: .bold)).foregroundStyle(Palette.windowTitle).lineLimit(1).resetsOnClicks(model)
-            Spacer(minLength: 8)
+        HStack(spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(sections[model.selected].title).typography(18, .semibold).lineLimit(1).fixedSize().accessibilityAddTraits(.isHeader)
+                // A narrow window has room only for the time of the check, or for neither.
+                ViewThatFits(in: .horizontal) {
+                    if model.selected == 0, model.cleaned != nil {
+                        CheckTime(date: model.checked[0], cleaned: model.cleaned).fixedSize()
+                    }
+                    CheckTime(date: model.checked[model.selected]).fixedSize()
+                    Color.clear.frame(width: 0, height: 0)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
             Button { model.isChoosingRule.toggle() } label: {
                 HStack(spacing: 8) {
                     Text(model.schedule.label)
                     Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.muted)
                 }
             }
-            .buttonStyle(ControlStyle())
+            .buttonStyle(ControlStyle(isQuiet: true))
             .anchorPreference(key: MenuAnchor.self, value: .bounds) { $0 }
             Button(model.isCleaning ? tr("Cleaning…", "Ачышчаю…", "Очищаю…") : tr("Clean now", "Ачысціць зараз", "Очистить сейчас")) { model.question = .clean }
                 .buttonStyle(ControlStyle())
                 .disabled(model.isCleaning || model.cleanable == 0)
                 .opacity(model.isCleaning || model.cleanable == 0 ? 0.5 : 1)
         }
-        .padding(.leading, 88)
-        .padding(.trailing, 24)
-        .frame(height: headerHeight)
+        .padding(.leading, SectionStyle.inset)
+        .frame(height: 36)
     }
 }
 

@@ -12,6 +12,10 @@ struct LineActions {
     /** Asks a process to quit. */
     let quit: (ProcessTarget) -> Void
     let close: (TabTarget) -> Void
+    /** Key of the program whose startup is being changed. */
+    let changing: String?
+    /** Removes a program from the startup, turns it off or restores it. */
+    let changeStartup: (StartupProgram) -> Void
 }
 
 /** Turns buttons off while their action is being carried out. */
@@ -33,6 +37,8 @@ struct RowCard: View {
     let explained: String?
     let explain: (String) -> Void
     let actions: LineActions
+    /** Title of the line that the search has found. */
+    let found: String?
     private let iconSize = 24.0
     private let lineIconSize = 20.0
     private let headHeight = 48.0
@@ -50,15 +56,17 @@ struct RowCard: View {
         VStack(spacing: 0) {
             head
             ForEach(row.children) { item in
-                if item.id != row.children.first?.id {
+                if item.id == row.children.first?.id {
+                    Palette.line.frame(height: 1)
+                } else {
                     Palette.border.frame(height: 1).padding(.horizontal, SectionStyle.boxPadding)
                 }
-                line(item)
+                line(item).background(found == item.title ? Palette.found : .clear)
             }
         }
-        .background(Palette.background)
+        .background(Palette.card)
         .clipShape(RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Palette.border))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Palette.line))
         .padding(.horizontal, -SectionStyle.boxPadding)
     }
 
@@ -85,7 +93,6 @@ struct RowCard: View {
         }
         .padding(.horizontal, SectionStyle.boxPadding)
         .frame(height: headHeight)
-        .background(Palette.border)
     }
 
     private func icon(_ app: String, size: CGFloat) -> some View {
@@ -106,6 +113,9 @@ struct RowCard: View {
                     Image(systemName: "gearshape.fill").font(.system(size: 16)).foregroundStyle(Palette.muted).frame(width: lineIconSize, height: lineIconSize).accessibilityHidden(true)
                 }
                 HStack(spacing: 4) {
+                    if item.isPrivate {
+                        IncognitoMark()
+                    }
                     Text(item.title).typography(14).foregroundStyle(Palette.text)
                         .lineLimit(1).truncationMode(.tail)
                         .help(item.title)
@@ -117,7 +127,7 @@ struct RowCard: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Text(item.source).typography(14).foregroundStyle(Palette.muted)
-                .lineLimit(1).truncationMode(.middle).frame(maxWidth: 200, alignment: .trailing).fixedSize(horizontal: true, vertical: false)
+                .lineLimit(1).truncationMode(.middle).frame(maxWidth: item.startup == nil ? 200 : 280, alignment: .trailing).fixedSize(horizontal: true, vertical: false)
                 .blur(radius: hidesPersonal && item.personal ? blurRadius : 0)
             if !item.detail.isEmpty {
                 ValueText(text: item.detail, color: Palette.advice).fixedSize()
@@ -130,6 +140,12 @@ struct RowCard: View {
                 Button { actions.close(tab) } label: { Text(tr(text, text, text)).frame(minWidth: buttonWidth) }
                     .buttonStyle(ControlStyle())
                     .modifier(Waiting(isOn: actions.closing.contains(tab)))
+            }
+            if let program = item.startup, let action = program.action {
+                let text = action == .remove ? "Remove" : action == .turnOff ? "Turn off" : "Restore"
+                Button { actions.changeStartup(program) } label: { Text(tr(text, text, text)).frame(minWidth: buttonWidth) }
+                    .buttonStyle(ControlStyle())
+                    .modifier(Waiting(isOn: actions.changing != nil))
             }
             if row.children.contains(where: { $0.target != nil }) {
                 control(item).frame(minWidth: buttonWidth + ControlStyle.sidePadding * 2, alignment: .trailing).fixedSize()

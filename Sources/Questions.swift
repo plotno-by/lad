@@ -40,7 +40,7 @@ struct QuestionView: View {
     /** Tells that the window has nothing to cancel. */
     private var isOnlyMessage: Bool {
         switch question {
-        case .failure, .stillRunning: return true
+        case .failure, .stillRunning, .startupFailure: return true
         default: return false
         }
     }
@@ -94,7 +94,14 @@ struct QuestionView: View {
                 model.startEnding(target, isForced: true)
             }
             .buttonStyle(ControlStyle(isDanger: true))
-        case .failure, .stillRunning:
+        case .startup(let program):
+            let text = program.action == .turnOff ? "Turn off" : "Remove"
+            Button(tr(text, text, text)) {
+                model.question = nil
+                model.startStartup(program)
+            }
+            .buttonStyle(ControlStyle(isDanger: true))
+        case .failure, .stillRunning, .startupFailure:
             Button("OK") { model.question = nil }.buttonStyle(ControlStyle()).keyboardShortcut(.defaultAction)
         }
     }
@@ -117,6 +124,12 @@ struct QuestionView: View {
         case .forcing(let target):
             let text = "\(target.name) did not quit"
             return tr(text, text, text)
+        case .startup(let program):
+            let text = program.action == .turnOff ? "Turn off \(program.title) in the background?" : "Remove \(program.title) from startup?"
+            return tr(text, text, text)
+        case .startupFailure(let program, let failure):
+            let text = failure == .closed ? "Allow access to System Events" : program.isRemoved ? "\(program.title) was not restored" : "\(program.title) was not removed from startup"
+            return tr(text, text, text)
         case .stillRunning(let target):
             let text = "\(target.name) is still running"
             return tr(text, text, text)
@@ -136,6 +149,14 @@ struct QuestionView: View {
         }
         return (data.hasDocuments ? " Its folder with your documents stays." : "")
             + (hasFullAccess() ? "" : " Some of its data may stay. To remove all of it, first give \(appName) full access to the disk.")
+    }
+
+    /** Tells what the removal from the startup changes and whether it can be undone. */
+    private func startupMessage(_ program: StartupProgram) -> String {
+        let canReturn = program.items.contains { $0.kind != .login || !$0.path.isEmpty }
+        return (program.app == nil ? "" : "The app itself stays on the Mac. ")
+            + (canReturn ? "You can restore it in this list later." : "It cannot be restored, because the app is not installed.")
+            + (program.items.contains(where: \.isSystem) ? " macOS will ask for your password." : "")
     }
 
     private var message: String {
@@ -180,6 +201,12 @@ struct QuestionView: View {
         case .forcing(let target):
             let hint = target.isApp ? "It may be asking you to save your work, so check its window first. " : ""
             let text = hint + "If you force it to quit, unsaved work will be lost."
+            return tr(text, text, text)
+        case .startup(let program):
+            let text = startupMessage(program)
+            return tr(text, text, text)
+        case .startupFailure(_, let failure):
+            let text = failure == .closed ? "Turn on System Events for \(appName) in the settings: \(SettingsPage.automation.path)." : "Try to do it in the settings: General → Login Items & Extensions."
             return tr(text, text, text)
         case .stillRunning:
             let text = "macOS did not end it. Try to do it in Activity Monitor."

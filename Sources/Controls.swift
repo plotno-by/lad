@@ -65,13 +65,24 @@ struct CheckboxStyle: ToggleStyle {
     }
 }
 
+/** Button in the first or in the last line of a section. */
+struct SectionButton: View {
+    let label: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(label, action: action).buttonStyle(ControlStyle())
+    }
+}
+
 extension View {
-    /** Draws the panel that holds sections. */
-    func panel() -> some View {
-        frame(maxWidth: .infinity, alignment: .leading)
-            .background(Palette.card)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Palette.border))
+    /** Marks the row that the search has found. */
+    func marksFound(_ isFound: Bool, padding: CGFloat = 4) -> some View {
+        background {
+            if isFound {
+                Palette.found.clipShape(RoundedRectangle(cornerRadius: 8)).padding(.horizontal, -12).padding(.vertical, -padding)
+            }
+        }
     }
 }
 

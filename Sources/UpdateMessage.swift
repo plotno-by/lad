@@ -19,7 +19,7 @@ struct UpdateMessage: View {
                 message
             }
         }
-        .onAppear { updates.showWindow = { openWindow(id: "main") } }
+        .onAppear { updates.showWindow = { openWindow(id: windowName) } }
     }
 
     private var message: some View {

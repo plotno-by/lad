@@ -100,6 +100,8 @@ struct OpenTab {
     let target: TabTarget
     /** Tells that its window shows this tab. */
     let isShown: Bool
+    /** Tells that the tab stands in an incognito window of Chrome. Safari does not tell this about its windows. */
+    let isPrivate: Bool
 
     var address: String { target.address }
 
@@ -122,6 +124,7 @@ struct OpenTab {
  * - Safari calls the title of a tab its name and has a place instead of an identifier
  * - asks for all tabs in one request and then joins them by windows
  * - names a tab without a title by its address
+ * - asks Chrome which windows are incognito
  * - asks for the shown tabs separately, because a window without tabs fails the whole request
  */
 func openTabs(_ browser: String, timeout: TimeInterval = 60) -> [OpenTab]? {
@@ -129,6 +132,7 @@ func openTabs(_ browser: String, timeout: TimeInterval = 60) -> [OpenTab]? {
     let script = """
         tell application "\(browser)" to set {owners, found} to {id of every window, {URL, \(isSafari ? "name" : "title"), \(isSafari ? "index" : "id")} of every tab of every window}
         set shown to {}
+        set modes to {}
         tell application "\(browser)"
           repeat with owner in owners
             try
@@ -136,12 +140,13 @@ func openTabs(_ browser: String, timeout: TimeInterval = 60) -> [OpenTab]? {
             on error
               set end of shown to 0
             end try
+            set end of modes to \(isSafari ? "\"\"" : "mode of (first window whose id is owner)")
           end repeat
         end tell
         set AppleScript's text item delimiters to character id 31
         set answer to {}
         repeat with place from 1 to count of owners
-          set texts to {item place of owners as text, item place of item 1 of found as text, item place of item 2 of found as text, item place of item 3 of found as text, item place of shown as text}
+          set texts to {item place of owners as text, item place of item 1 of found as text, item place of item 2 of found as text, item place of item 3 of found as text, item place of shown as text, item place of modes as text}
           set AppleScript's text item delimiters to character id 30
           set end of answer to texts as text
           set AppleScript's text item delimiters to character id 31
@@ -156,14 +161,14 @@ func openTabs(_ browser: String, timeout: TimeInterval = 60) -> [OpenTab]? {
     var tabs: [OpenTab] = []
     for window in result.output.trimmingCharacters(in: .newlines).components(separatedBy: "\u{1D}") where !window.isEmpty {
         let lists = window.components(separatedBy: "\u{1E}").map { $0.components(separatedBy: "\u{1F}") }
-        guard lists.count == 5, lists[1].count == lists[2].count, lists[1].count == lists[3].count else {
+        guard lists.count == 6, lists[1].count == lists[2].count, lists[1].count == lists[3].count else {
             return nil
         }
         for (place, key) in lists[3].enumerated() where !key.isEmpty && key != "missing value" {
             let address = lists[1][place]
             let name = lists[2][place].split(whereSeparator: \.isNewline).joined(separator: " ")
             let target = TabTarget(browser: browser, window: lists[0][0], key: key, address: address)
-            tabs.append(OpenTab(title: name.isEmpty || name == "missing value" ? address : name, target: target, isShown: String(place + 1) == lists[4][0]))
+            tabs.append(OpenTab(title: name.isEmpty || name == "missing value" ? address : name, target: target, isShown: String(place + 1) == lists[4][0], isPrivate: lists[5][0] == "incognito"))
         }
     }
     return tabs
@@ -173,7 +178,7 @@ func openTabs(_ browser: String, timeout: TimeInterval = 60) -> [OpenTab]? {
 private func tabRows(_ open: [OpenTab], dates: [Date?]) -> [Row] {
     zip(open, dates).map { tab, date in
         let now = "Now"
-        return Row(title: tab.title, value: tab.isShown ? tr(now, now, now) : date.map { formatView($0) } ?? "", personal: true, source: tab.site, tab: tab.target, isShown: tab.isShown)
+        return Row(title: tab.title, value: tab.isShown ? tr(now, now, now) : date.map { formatView($0) } ?? "", personal: true, source: tab.site, tab: tab.target, isShown: tab.isShown, isPrivate: tab.isPrivate)
     }
 }
 

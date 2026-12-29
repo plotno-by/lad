@@ -48,6 +48,10 @@ struct Row: Identifiable {
     var tab: TabTarget?
     /** Tells that the window of the browser shows this tab. */
     var isShown = false
+    /** Tells that the tab is incognito. */
+    var isPrivate = false
+    /** Program whose startup the user can change. */
+    var startup: StartupProgram?
 }
 
 /** State of a section that its kind and its verdict do not tell. */
@@ -90,6 +94,8 @@ struct Report {
     var action: ReportAction?
     /** Permission without which the report is incomplete. */
     var access: Access?
+    /** Tells what is missing without the permission, when its own text does not fit. */
+    var gap: String?
 }
 
 /** Button of a report. */

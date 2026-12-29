@@ -57,10 +57,7 @@ struct LoadBars: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             if let memory = load.memory {
-                VStack(alignment: .leading, spacing: 8) {
-                    row(tr("Memory", "Аператыўная памяць", "Оперативная память"), Double(memory.total - memory.free) / Double(max(memory.total, 1)), state: "")
-                    FreeLegend(free: formatMemory(memory.free), total: formatMemory(memory.total), swap: formatMemory(memory.swap))
-                }
+                row(tr("Memory", "Аператыўная памяць", "Оперативная память"), Double(memory.total - memory.free) / Double(max(memory.total, 1)), state: freeText(formatMemory(memory.free), of: formatMemory(memory.total)))
             }
             row(tr("CPU", "Працэсар (CPU)", "Процессор (CPU)"), load.processor)
             if load.processor == nil || load.graphics != nil {
@@ -79,28 +76,9 @@ struct LoadBars: View {
     }
 }
 
-/** Names the free part of a bar, with the size of the swap file when it is given. */
-struct FreeLegend: View {
-    let free: String
-    let total: String
-    var swap: String?
-
-    var body: some View {
-        HStack(spacing: 16) {
-            Spacer(minLength: 0)
-            if let swap {
-                text(tr("Swap file", "Файл падпампоўкі", "Файл подкачки"), swap)
-            }
-            HStack(spacing: 8) {
-                Circle().fill(Palette.free).frame(width: 8, height: 8)
-                text(tr("Free", "Вольна", "Свободно"), tr("\(free) of \(total)", "\(free) з \(total)", "\(free) из \(total)"))
-            }
-        }
-    }
-
-    private func text(_ name: String, _ value: String) -> some View {
-        (Text(name + " ").font(Font(brandFont(12, .semibold))) + Text(value).foregroundStyle(Palette.muted)).typography(12).monospacedDigit().fixedSize()
-    }
+/** Tells how much of the disk or of the memory is free. */
+func freeText(_ free: String, of total: String) -> String {
+    tr("Free \(free) of \(total)", "Вольна \(free) з \(total)", "Свободно \(free) из \(total)")
 }
 
 /** Bar with the used and the free part of something. */
@@ -110,7 +88,7 @@ struct UsageBar: View {
 
     var body: some View {
         GeometryReader { geometry in
-            HStack(spacing: 2) {
+            HStack(spacing: share > 0 ? 2 : 0) {
                 Palette.used.frame(width: max(0, share * geometry.size.width))
                 Palette.free
             }

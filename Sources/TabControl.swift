@@ -102,7 +102,7 @@ extension Model {
      * - only renames the lines when nothing but the titles has changed
      */
     @objc func compareTabs() {
-        guard let index = tabSection, opened.contains(index), let report = reports[index], !isComparingTabs, closing.isEmpty, NSApp.occlusionState.contains(.visible), NSApp.windows.contains(where: { $0.isVisible && !$0.isMiniaturized }) else {
+        guard let index = tabSection, selected == index, let report = reports[index], !isComparingTabs, closing.isEmpty, NSApp.occlusionState.contains(.visible), NSApp.windows.contains(where: { $0.isVisible && !$0.isMiniaturized }) else {
             return
         }
         isComparingTabs = true
