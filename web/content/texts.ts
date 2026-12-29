@@ -74,7 +74,7 @@ export const TEXTS: Record<Locale, Texts> = {
           },
           {
             title: "Stays in place",
-            text: "Files of open apps and everything you exclude.",
+            text: "Files of open apps, projects in which something is running, and everything you exclude.",
           },
         ],
       },
@@ -88,7 +88,7 @@ export const TEXTS: Record<Locale, Texts> = {
           },
           {
             title: "Apps and leftovers",
-            text: "Apps are removed together with their data. Folders of apps that are no longer on the Mac are listed separately.",
+            text: "Apps go to the Trash together with their data, and you can put them back. Folders of apps that are no longer on the Mac are listed separately.",
           },
           {
             title: "Duplicates and backups",
@@ -110,7 +110,7 @@ export const TEXTS: Record<Locale, Texts> = {
           },
           {
             title: "Tabs",
-            text: "Chrome and Safari tabs in one list. You can close the ones you do not need.",
+            text: "Chrome and Safari tabs in one list. See which ones you have not opened for a long time and close them right there.",
           },
           {
             title: "Startup",
@@ -203,7 +203,7 @@ export const TEXTS: Record<Locale, Texts> = {
           },
           {
             title: "Застануцца на месцы",
-            text: "Файлы адкрытых праграм і ўсё, што вы дадалі ў выключэнні.",
+            text: "Файлы адкрытых праграм, праекты, у якіх нешта запушчана, і ўсё, што вы дадалі ў выключэнні.",
           },
         ],
       },
@@ -217,7 +217,7 @@ export const TEXTS: Record<Locale, Texts> = {
           },
           {
             title: "Праграмы і рэшткі",
-            text: "Праграмы выдаляюцца разам з данымі. Асобна відаць папкі тых, якіх на Mac ужо няма.",
+            text: "Праграмы трапляюць у Сметніцу разам з данымі, і іх можна вярнуць. Асобна відаць папкі тых, якіх на Mac ужо няма.",
           },
           {
             title: "Дублікаты і копіі",
@@ -239,7 +239,7 @@ export const TEXTS: Record<Locale, Texts> = {
           },
           {
             title: "Укладкі",
-            text: "Укладкі Chrome і Safari ў адным спісе. Лішнія можна закрыць.",
+            text: "Укладкі Chrome і Safari ў адным спісе. Відаць, якія вы даўно не адкрывалі, і іх можна адразу закрыць.",
           },
           {
             title: "Аўтазапуск",
@@ -332,7 +332,7 @@ export const TEXTS: Record<Locale, Texts> = {
           },
           {
             title: "Останутся на месте",
-            text: "Файлы открытых программ и всё, что вы добавили в исключения.",
+            text: "Файлы открытых программ, проекты, в которых что-то запущено, и всё, что вы добавили в исключения.",
           },
         ],
       },
@@ -346,7 +346,7 @@ export const TEXTS: Record<Locale, Texts> = {
           },
           {
             title: "Программы и остатки",
-            text: "Программы удаляются вместе с данными. Отдельно видны папки тех, которых на Mac уже нет.",
+            text: "Программы уходят в Корзину вместе с данными, и их можно вернуть. Отдельно видны папки тех, которых на Mac уже нет.",
           },
           {
             title: "Дубликаты и копии",
@@ -368,7 +368,7 @@ export const TEXTS: Record<Locale, Texts> = {
           },
           {
             title: "Вкладки",
-            text: "Вкладки Chrome и Safari в одном списке. Лишние можно закрыть.",
+            text: "Вкладки Chrome и Safari в одном списке. Видно, какие вы давно не открывали, и их можно сразу закрыть.",
           },
           {
             title: "Автозапуск",
