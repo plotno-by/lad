@@ -112,7 +112,7 @@ struct UpdateMessage: View {
         Button(action: action) {
             HStack(spacing: 4) {
                 Text(title)
-                Text(keys).typography(13).opacity(0.7).accessibilityHidden(true)
+                Text(keys).typography(12).opacity(0.7).accessibilityHidden(true)
             }
         }
     }
