@@ -283,7 +283,7 @@ func isProjectInUse(_ project: String) -> Bool {
  * - checks that the folder has no recent changes and no finished programs
  * - checks that no process works in the project and no site runs from it
  */
-private func isUnusedBuild(_ path: String, _ activity: Activity) -> Bool {
+func isUnusedBuild(_ path: String, _ activity: Activity) -> Bool {
     let project = (path as NSString).deletingLastPathComponent
     let isBuild = path.hasSuffix("/.next")
         ? FileManager.default.fileExists(atPath: project + "/package.json")

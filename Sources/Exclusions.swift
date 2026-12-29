@@ -8,9 +8,11 @@ func excludedKeys() -> Set<String> {
     Set((UserDefaults.standard.stringArray(forKey: "excluded") ?? []).flatMap { formerKinds[$0] ?? [$0] })
 }
 
-/** Folders of the kinds that version 0.4.0 excluded as a whole. */
+/** Folders of the kinds that an earlier version excluded as a whole. */
 private let formerKinds = [
     "kind:caches": [home + "/Library/Caches"],
+    "kind:logs": [home + "/Library/Logs"],
+    "kind:xcode": [home + "/Library/Developer/Xcode/DerivedData"],
     "kind:packages": [".npm/_cacache", ".bun/install/cache", ".cargo/registry"].map { home + "/" + $0 },
 ]
 

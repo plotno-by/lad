@@ -110,23 +110,3 @@ extension Mark {
     static let advice = Mark(symbol: "exclamationmark.triangle.fill", color: Palette.advice)
     static let problem = Mark(symbol: "exclamationmark.circle.fill", color: Palette.warning)
 }
-
-/** Button that points right when its list is closed and down when it is open. */
-struct Chevron: View {
-    /** Name of the list for the accessibility. */
-    let title: String
-    /** Number of the items in the list, when the list has to tell it. */
-    var count: Int?
-    let isOpen: Bool
-    let toggle: () -> Void
-
-    var body: some View {
-        Button(action: toggle) {
-            Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.muted)
-                .rotationEffect(.degrees(isOpen ? 90 : 0)).frame(width: 12, height: 20)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(title + (count.map { ", \($0)" } ?? ""))
-        .accessibilityValue(isOpen ? tr("expanded", "разгорнута", "раскрыто") : tr("collapsed", "згорнута", "свёрнуто"))
-    }
-}

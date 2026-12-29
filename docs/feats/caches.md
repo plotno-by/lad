@@ -1,6 +1,6 @@
 ---
 title: Очистка кешей
-version: 0.1.0
+version: 0.2.0
 status: in-progress
 updated: 2026-12-29
 ---
@@ -34,8 +34,8 @@ updated: 2026-12-29
 Исходники Cargo:
 
 - Стоят отдельной строкой «Cargo sources». «Clean now» и автоочистка их не удаляют.
-- Кнопка Delete спрашивает подтверждение и предупреждает: без интернета проекты на Rust могут не собраться, пока Cargo не скачает исходники снова.
-- Пока Cargo работает, кнопки нет.
+- Кнопка Remove спрашивает подтверждение и предупреждает: без интернета проекты на Rust могут не собраться, пока Cargo не скачает исходники снова.
+- Пока Cargo работает, Lad их не удаляет и говорит об этом.
 
 Что Lad не трогает:
 
@@ -50,6 +50,11 @@ updated: 2026-12-29
 - [Cargo Home](https://doc.rust-lang.org/cargo/guide/cargo-home.html), [npm cache](https://docs.npmjs.com/cli/v11/commands/npm-cache), [bun](https://bun.com/docs/pm/global-cache).
 
 ## Changelog
+
+### 0.2.0, 2026-12-29
+
+- Remove у каждой строки, см. `file-removal.md`.
+- У Cargo sources кнопка называется Remove.
 
 ### 0.1.0, 2026-12-29
 

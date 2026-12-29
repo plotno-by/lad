@@ -330,6 +330,7 @@ func collectStartup() -> Report {
     if list.isLoginClosed, Access.startup.isDecided {
         report.notice = tr("Part of the list is hidden. Turn on System Events for \(appName) in the settings: \(SettingsPage.automation.path).", "Частка спіса схаваная. Уключыце System Events для \(appName) у наладах: \(SettingsPage.automation.path).", "Часть списка скрыта. Включите System Events для \(appName) в настройках: \(SettingsPage.automation.path).")
     }
+    report.count = active.isEmpty && (report.notice != nil || report.access != nil) ? nil : active.count
     if active.isEmpty {
         report.verdict = report.notice == nil && report.access == nil ? tr("Nothing", "Нічога", "Ничего") : tr("Nothing found", "Нічога не знайшлі", "Ничего не нашли")
         report.state = .empty

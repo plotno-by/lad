@@ -80,7 +80,7 @@ private func isLaunchFile(_ path: String) -> Bool {
 }
 
 /** Runs shell commands after the user types the password of an administrator. */
-private func runAsAdministrator(_ commands: [String], prompt: String) -> StartupFailure? {
+func runAsAdministrator(_ commands: [String], prompt: String) -> StartupFailure? {
     let script = """
         on run argv
           do shell script (item 1 of argv) with prompt (item 2 of argv) with administrator privileges

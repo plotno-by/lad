@@ -68,9 +68,13 @@ func collectSnapshots() -> Report {
     let names = run("/usr/bin/tmutil", ["listlocalsnapshots", "/"], timeout: 15).output.split(separator: "\n")
         .filter { $0.hasPrefix("com.apple.") }
     report.verdict = names.isEmpty ? nothing : tr(plural(names.count, "snapshot", "snapshots"), count(names.count, "здымак", "здымкі", "здымкаў"), count(names.count, "снимок", "снимка", "снимков"))
-    report.note = names.isEmpty ? nil : tr("macOS usually deletes them itself.", "Звычайна macOS выдаляе іх сама.", "Обычно macOS удаляет их сама.")
-    report.rows = names.map {
-        Row(title: $0.contains("TimeMachine") ? tr("Time Machine snapshot", "Здымак Time Machine", "Снимок Time Machine") : tr("Snapshot before a macOS update", "Здымак перад абнаўленнем macOS", "Снимок перед обновлением macOS"), detail: snapshotDate(String($0)), keys: ["snapshot:" + $0])
+    report.count = names.count
+    report.rows = names.map { name in
+        let date = name.range(of: "[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}", options: .regularExpression).map { String(name[$0]) }
+        let isBackup = name.contains("TimeMachine")
+        // macOS lets nobody delete the snapshot that it keeps before an update.
+        let removal = isBackup ? date.map { Removal(kind: .file(.snapshot($0)), title: "the snapshot of \(snapshotDate(String(name)))", size: "", paths: ["snapshot:" + name]) } : nil
+        return Row(title: isBackup ? tr("Time Machine snapshot", "Здымак Time Machine", "Снимок Time Machine") : tr("Snapshot before a macOS update", "Здымак перад абнаўленнем macOS", "Снимок перед обновлением macOS"), detail: snapshotDate(String(name)), keys: ["snapshot:" + name], removal: removal)
     }
     return report
 }
@@ -294,7 +298,7 @@ func collectLeftovers() -> Report {
 }
 
 /** Collects the sizes of folders and tells when some of them are closed. */
-func collectFolders(_ folders: [(title: String, path: String)]) -> Report {
+func collectFolders(_ folders: [(title: String, path: String, origin: FileOrigin, app: String?)]) -> Report {
     var report = Report()
     var total: Int64 = 0
     var isClosed = false
@@ -308,7 +312,7 @@ func collectFolders(_ folders: [(title: String, path: String)]) -> Report {
         case .open:
             let size = diskUsage(folder.path) ?? 0
             total += protectingKeys(folder.path, in: excluded).isEmpty ? size : 0
-            report.rows.append(Row(title: folder.title, value: formatSize(size), size: size, keys: [folder.path]))
+            report.rows.append(Row(title: folder.title, value: formatSize(size), size: size, keys: [folder.path], removal: folder.path.hasPrefix(home + "/") ? .item(folder.path, folder.origin, size: size, title: folder.title, app: folder.app) : nil))
         }
     }
     if isClosed, !report.rows.isEmpty {
@@ -322,26 +326,56 @@ func collectFolders(_ folders: [(title: String, path: String)]) -> Report {
     return report
 }
 
-/** Collects the local backups of iPhone and iPad. */
+/**
+ * Collects the local backups of iPhone and iPad.
+ *
+ * - shows every device apart, because each backup lies in its own folder
+ * - names a backup by the device and the day when it was made
+ */
 func collectBackups() -> Report {
-    collectFolders([(tr("Backups", "Рэзервовыя копіі", "Резервные копии"), home + "/Library/Application Support/MobileSync/Backup")])
+    var report = Report()
+    let root = home + "/Library/Application Support/MobileSync/Backup"
+    guard folderState(root) == .open else {
+        let isClosed = folderState(root) == .closed
+        report.state = isClosed ? .closed : nil
+        report.verdict = isClosed ? noAccess : nothing
+        report.size = 0
+        return report
+    }
+    let excluded = excludedKeys()
+    let paths = ((try? FileManager.default.contentsOfDirectory(atPath: root)) ?? []).filter { !$0.hasPrefix(".") }.map { root + "/" + $0 }
+    let sizes = diskUsage(paths)
+    report.rows = paths.map { path in
+        let info = NSDictionary(contentsOfFile: path + "/Info.plist")
+        let day = (info?["Last Backup Date"] as? Date)?.formatted(.dateTime.day().month().year().locale(Language.current.locale))
+        let title = info?["Device Name"] as? String ?? (path as NSString).lastPathComponent
+        let size = sizes[path] ?? 0
+        return Row(title: title, detail: day ?? "", value: formatSize(size), size: size, keys: [path], removal: .item(path, .deviceBackup, size: size, title: "the backup of \(title)"))
+    }.sorted { $0.size! > $1.size! }
+    let total = report.rows.filter { !$0.isExcluded(in: excluded) }.compactMap(\.size).reduce(0, +)
+    report.size = total
+    report.verdict = total == 0 ? nothing : formatSize(total)
+    return report
 }
+
+/** App that shows the simulators. */
+private let simulatorApp = "/Applications/Xcode.app/Contents/Developer/Applications/Simulator.app"
 
 /** Collects the simulators, the archives and the device files of Xcode. */
 func collectXcode() -> Report {
     collectFolders([
-        (tr("iPhone and iPad simulators", "Сімулятары iPhone і iPad", "Симуляторы iPhone и iPad"), home + "/Library/Developer/CoreSimulator"),
-        (tr("iOS for simulators", "iOS для сімулятараў", "iOS для симуляторов"), "/Library/Developer/CoreSimulator"),
-        (tr("Archives of released apps", "Архівы выпушчаных праграм", "Архивы выпущенных приложений"), home + "/Library/Developer/Xcode/Archives"),
-        (tr("Files of connected devices", "Файлы падключаных прылад", "Файлы подключённых устройств"), home + "/Library/Developer/Xcode/iOS DeviceSupport"),
+        (tr("iPhone and iPad simulators", "Сімулятары iPhone і iPad", "Симуляторы iPhone и iPad"), home + "/Library/Developer/CoreSimulator", .simulators, simulatorApp),
+        (tr("iOS for simulators", "iOS для сімулятараў", "iOS для симуляторов"), "/Library/Developer/CoreSimulator", .simulators, nil),
+        (tr("Archives of released apps", "Архівы выпушчаных праграм", "Архивы выпущенных приложений"), home + "/Library/Developer/Xcode/Archives", .archives, nil),
+        (tr("Files of connected devices", "Файлы падключаных прылад", "Файлы подключённых устройств"), home + "/Library/Developer/Xcode/iOS DeviceSupport", .deviceFiles, nil),
     ])
 }
 
 /** Collects the attachments of Messages and Mail. */
 func collectAttachments() -> Report {
     collectFolders([
-        (tr("Files from Messages", "Файлы з «Паведамленняў»", "Файлы из «Сообщений»"), home + "/Library/Messages/Attachments"),
-        (tr("Letters and files from Mail", "Лісты і файлы з «Пошты»", "Письма и файлы из «Почты»"), home + "/Library/Mail"),
+        (tr("Files from Messages", "Файлы з «Паведамленняў»", "Файлы из «Сообщений»"), home + "/Library/Messages/Attachments", .messages, "/System/Applications/Messages.app"),
+        (tr("Letters and files from Mail", "Лісты і файлы з «Пошты»", "Письма и файлы из «Почты»"), home + "/Library/Mail", .mail, "/System/Applications/Mail.app"),
     ])
 }
 
@@ -448,6 +482,14 @@ func findDuplicates(_ folders: [String]) -> [(size: Int, paths: [String])] {
     return groups.sorted { $0.size * ($0.paths.count - 1) > $1.size * ($1.paths.count - 1) }
 }
 
+/** Makes the removal of the extra copies. The excluded copies stay, and without them the first one does. */
+private func copiesRemoval(_ group: (size: Int, paths: [String]), excluded: Set<String>) -> Removal? {
+    let protected = group.paths.filter { !protectingKeys($0, in: excluded).isEmpty }
+    let kept = protected.first ?? group.paths[0]
+    let extra = group.paths.filter { $0 != kept && !protected.contains($0) }
+    return extra.isEmpty ? nil : Removal(kind: .file(.copies(of: kept)), title: (kept as NSString).lastPathComponent, size: formatSize(Int64(group.size * extra.count)), paths: extra)
+}
+
 /** Collects the files with the same contents from the personal folders. */
 func collectDuplicates() -> Report {
     var report = Report()
@@ -467,7 +509,7 @@ func collectDuplicates() -> Report {
         Row(
             title: (group.paths[0] as NSString).lastPathComponent,
             detail: tr("\(plural(group.paths.count, "copy", "copies")): ", "\(count(group.paths.count, "копія", "копіі", "копій")): ", "\(count(group.paths.count, "копия", "копии", "копий")): ") + group.paths.map { shortPath(($0 as NSString).deletingLastPathComponent) }.joined(separator: ", "),
-            value: formatSize(Int64(group.size * (group.paths.count - 1))), personal: true, size: Int64(group.size * (group.paths.count - 1)), keys: group.paths)
+            value: formatSize(Int64(group.size * (group.paths.count - 1))), personal: true, size: Int64(group.size * (group.paths.count - 1)), keys: group.paths, removal: copiesRemoval(group, excluded: excluded))
     }
     if !closed.isEmpty {
         report.notice = tr("No access to the folders: ", "Няма доступу да папак: ", "Нет доступа к папкам: ") + closed.map { FileManager.default.displayName(atPath: $0) }.joined(separator: ", ") + "."

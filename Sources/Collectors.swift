@@ -14,8 +14,6 @@ struct Row: Identifiable {
     var title: String
     var detail: String = ""
     var value: String = ""
-    /** Addresses shown one under another instead of the value. */
-    var addresses: [String] = []
     /** Marks a value that needs attention. */
     var warning = false
     /** Marks personal text that a snapshot hides. */
@@ -24,11 +22,11 @@ struct Row: Identifiable {
     var size: Int64?
     /** Paths or names of the items that the user can exclude from the cleaning. */
     var keys: [String] = []
-    /** Items that the row sums up. */
+    /** Lines of the table whose head the row is. */
     var children: [Row] = []
     /** Description of the process of macOS that the row shows. */
     var process: SystemProcess?
-    /** Draws the row as the head of a card and its items as the lines of the card. */
+    /** Draws the row as the head of its own table. */
     var isCard = false
     /** Path of the app whose icon stands before the title. */
     var app: String?
@@ -76,10 +74,8 @@ enum ReportState {
 
 /** Collected contents of a section. */
 struct Report {
-    /** State in a few words that do not repeat the title of the section. */
+    /** State in a few words. The open section shows it only when there are no rows. */
     var verdict = ""
-    /** Tells that the rows show the verdict too, so the open section leaves it out of its title. */
-    var isVerdictInRows = false
     /** Tells what the state means or what to do about it. The open section shows it above the rows. */
     var note: String?
     /** Marks a verdict that needs attention. */
@@ -92,6 +88,8 @@ struct Report {
     var state: ReportState?
     /** Bytes that the section takes on the disk. */
     var size: Int64?
+    /** Number of the items in a section that does not take the disk or whose size is unknown. */
+    var count: Int?
     /** Free and total bytes of the disk. */
     var disk: (free: Int64, total: Int64)?
     /** Button that changes something on the Mac, after which the section is collected again. */
@@ -128,8 +126,6 @@ let greedyMemory: Int64 = 1_000_000_000
 let wornBattery = 80
 /** Longest wait for the start of Docker in seconds. */
 let dockerStartTime = 90
-/** Number of rows shown in long lists. */
-let rowLimit = 12
 
 let home = NSHomeDirectory()
 
@@ -146,7 +142,6 @@ func collectMac() -> Report {
     if let hardware = (json?["SPHardwareDataType"] as? [[String: Any]])?.first {
         report.rows.append(Row(title: tr("Model", "Мадэль", "Модель"), value: hardware["machine_name"] as? String ?? "Mac"))
         report.rows.append(Row(title: tr("Chip", "Чып", "Чип"), value: hardware["chip_type"] as? String ?? ""))
-        report.rows.append(Row(title: tr("Memory", "Аператыўная памяць", "Оперативная память"), value: formatBytes(Int64(ProcessInfo.processInfo.physicalMemory), .memory)))
     }
     let version = ProcessInfo.processInfo.operatingSystemVersion
     report.rows.append(
@@ -174,11 +169,11 @@ func collectMac() -> Report {
                     value: percent.map { "\(state), \(formatPercent($0))" } ?? tr("no data", "няма даных", "нет данных"), warning: isWorn))
         }
     }
+    let heat = heat()
+    report.rows.append(Row(title: tr("Mac temperature", "Нагрэў", "Нагрев"), value: heat.state, warning: heat.isBad))
     let saving = ProcessInfo.processInfo.isLowPowerModeEnabled
     report.rows.append(
         Row(title: tr("Low Power Mode", "Рэжым энергазберажэння", "Режим энергосбережения"), value: saving ? tr("On", "Уключаны", "Включён") : tr("Off", "Выключаны", "Выключен"), warning: saving))
-    let heat = heat()
-    report.rows.append(Row(title: tr("Mac temperature", "Нагрэў", "Нагрев"), value: heat.state, warning: heat.isBad))
     return report
 }
 
@@ -211,15 +206,16 @@ func collectVpn() -> Report {
     }
     if isVpnActive() {
         report.verdict = tr("On", "Уключаны", "Включён")
-        report.isVerdictInRows = connected
+        if !connected {
+            let text = "VPN from another app"
+            report.rows.append(Row(title: tr(text, text, text), value: report.verdict))
+        }
     } else if connected {
         report.verdict = tr("On, your address may be visible", "Уключаны, ваш адрас можа быць бачны", "Включён, ваш адрес может быть виден")
-        report.isVerdictInRows = true
         report.note = tr("Your address may be visible. For a work VPN this is normal.", "Ваш адрас можа быць бачны. Для працоўнага VPN гэта нармальна.", "Ваш адрес может быть виден. Для рабочего VPN это нормально.")
         report.state = .advising
     } else {
         report.verdict = tr("Off", "Выключаны", "Выключен")
-        report.isVerdictInRows = !report.rows.isEmpty
     }
     return report
 }
@@ -258,15 +254,21 @@ func dnsServers() -> [String] {
 func collectNetwork() -> Report {
     var report = Report()
     if let address = externalAddress() {
-        report.rows = [Row(title: tr("External IP address", "Знешні IP-адрас", "Внешний IP-адрес"), addresses: [address], personal: !isVpnActive())]
+        report.rows = [Row(title: tr("External IP address", "Знешні IP-адрас", "Внешний IP-адрес"), value: address, personal: !isVpnActive())]
     } else {
         report.isBad = !hasInternet()
         report.verdict = tr("Address not found", "Адрас не вызначаны", "Адрес не определён")
+        let text = "Not found"
+        report.rows = [Row(title: tr("External IP address", "Знешні IP-адрас", "Внешний IP-адрес"), value: tr(text, text, text), warning: report.isBad)]
         report.note = report.isBad ? tr("Check your internet connection.", "Праверце інтэрнэт.", "Проверьте интернет.") : tr("The internet works.", "Інтэрнэт працуе.", "Интернет работает.")
     }
     let servers = dnsServers()
     if !servers.isEmpty {
-        report.rows.append(Row(title: "DNS", addresses: servers))
+        let names = ["Primary", "Secondary"]
+        report.rows.append(Row(title: "DNS", children: servers.enumerated().map { place, address in
+            let name = place < names.count ? names[place] : "Server \(place + 1)"
+            return Row(title: tr(name, name, name), value: address)
+        }, isCard: true))
     }
     return report
 }
@@ -291,16 +293,8 @@ func collectWifi() -> Report {
     } else {
         report.notice = tr("To see the network name, turn on \(appName) in the settings: \(SettingsPage.location.path).", "Каб убачыць імя сеткі, уключыце \(appName) у наладах: \(SettingsPage.location.path).", "Чтобы увидеть имя сети, включите \(appName) в настройках: \(SettingsPage.location.path).")
     }
-    let signal = wifi.rssiValue()
-    report.isBad = signal <= -75
-    if signal > -60 {
-        report.verdict = tr("Good signal", "Добры сігнал", "Хороший сигнал")
-    } else if report.isBad {
-        report.verdict = tr("Weak signal", "Слабы сігнал", "Слабый сигнал")
-    } else {
-        report.verdict = tr("Fair signal", "Сярэдні сігнал", "Средний сигнал")
-        report.state = .informing
-    }
+    let signal = "Signal"
+    report.rows.append(Row(title: tr(signal, signal, signal), value: "\(wifi.rssiValue()) dBm"))
     let bands: [CWChannelBand: String] = [
         .band2GHz: tr("2.4 GHz", "2,4 ГГц", "2,4 ГГц"), .band5GHz: tr("5 GHz", "5 ГГц", "5 ГГц"),
         .band6GHz: tr("6 GHz", "6 ГГц", "6 ГГц"),
@@ -342,15 +336,13 @@ func projectFolders(_ names: [String]) -> [String] {
 func collectCleanable() -> Report {
     var report = Report()
     let excluded = excludedKeys()
-    report.rows = usable(commonKinds()).compactMap { kind in
+    report.rows = usable(commonKinds()).flatMap { kind in
         let sizes = diskUsage(kind.paths)
-        let children = kind.paths.map { path in
-            Row(title: path.hasPrefix(home + "/Library/") ? (path as NSString).lastPathComponent : shortPath(path), value: formatSize(sizes[path] ?? 0), size: sizes[path] ?? 0, keys: [path])
-        }.sorted { $0.size! > $1.size! }
-        let size = sizes.values.reduce(0, +)
-        return size > 0 ? Row(title: kind.title, value: formatSize(size), size: size, keys: [kind.key], children: children) : nil
+        return kind.paths.map { path in
+            Row(title: (path as NSString).lastPathComponent, detail: kind.title, value: formatSize(sizes[path] ?? 0), size: sizes[path] ?? 0, keys: [path], removal: .item(path, .junk, size: sizes[path] ?? 0))
+        }
     }.sorted { $0.size! > $1.size! }
-    let total = report.rows.map { cleanableSize($0, excluding: excluded) }.reduce(0, +)
+    let total = report.rows.filter { !$0.isExcluded(in: excluded) }.compactMap(\.size).reduce(0, +)
     report.size = total
     report.verdict = total == 0 ? tr("Nothing", "Нічога", "Ничего") : formatSize(total)
     return report
@@ -366,24 +358,14 @@ func collectBuilds() -> Report {
         let size = sizes.values.reduce(0, +)
         report.rows = size > 0 ? [Row(title: tr("All builds", "Усе зборкі", "Все сборки"), value: formatSize(size), size: size, keys: [buildsKey])] : []
     } else {
-        report.rows = paths.map { Row(title: shortPath($0), value: formatSize(sizes[$0] ?? 0), size: sizes[$0] ?? 0, keys: [$0]) }.sorted { $0.size! > $1.size! }
+        report.rows = paths.map { Row(title: shortPath($0), value: formatSize(sizes[$0] ?? 0), size: sizes[$0] ?? 0, keys: [$0], removal: .item($0, .build, size: sizes[$0] ?? 0, title: shortPath($0))) }
     }
-    let hasBuilds = !report.rows.isEmpty
-    let modules = oldModules()
-    report.rows = (report.rows + modules).sorted { $0.size! > $1.size! }
+    report.rows = (report.rows + oldModules()).sorted { $0.size! > $1.size! }
     let total = report.rows.filter { !$0.isExcluded(in: excluded) }.compactMap(\.size).reduce(0, +)
     report.size = total
     report.verdict = total == 0 ? nothing : formatSize(total)
-    let note = (hasBuilds ? "“Clean now” deletes these builds too. Builds with finished programs or running sites are not listed and are kept." : "")
-        + (hasBuilds && !modules.isEmpty ? " " : "") + (modules.isEmpty ? "" : "“Clean now” keeps project dependencies.")
-    report.note = report.rows.isEmpty ? nil : tr(note, note, note)
     report.notice = searchNotice
     return report
-}
-
-/** Returns the bytes that the cleaning deletes from a kind. */
-func cleanableSize(_ kind: Row, excluding excluded: Set<String>) -> Int64 {
-    kind.isExcluded(in: excluded) ? 0 : kind.children.filter { !$0.isExcluded(in: excluded) }.compactMap(\.size).reduce(0, +)
 }
 
 /** File with its size and the date of its last use. */
@@ -403,7 +385,7 @@ func lastUse(_ url: URL) -> Date {
 /**
  * Measures the Downloads folder and the files and folders in it.
  *
- * - shows the largest items and every excluded one
+ * - shows all items, the largest first
  * - counts the excluded items in the size of the folder
  */
 func collectDownloads() -> Report {
@@ -423,9 +405,9 @@ func collectDownloads() -> Report {
     }
     let names = ((try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? []).filter { !$0.hasPrefix(".") }
     let sizes = diskUsage(names.map { folder + "/" + $0 })
-    let items = sizes.sorted { $0.value > $1.value }.map { Row(title: ($0.key as NSString).lastPathComponent, value: formatSize($0.value), size: $0.value, keys: [$0.key]) }
-    let excluded = excludedKeys()
-    report.rows = items.filter { $0.isExcluded(in: excluded) } + items.filter { !$0.isExcluded(in: excluded) }.prefix(rowLimit)
+    report.rows = sizes.sorted { $0.value > $1.value }.map {
+        Row(title: ($0.key as NSString).lastPathComponent, value: formatSize($0.value), size: $0.value, keys: [$0.key], removal: .item($0.key, .file, size: $0.value))
+    }
     report.size = diskUsage(folder)
     report.verdict = report.size.map(formatSize) ?? tr("no data", "няма даных", "нет данных")
     return report
@@ -450,7 +432,7 @@ func collectLargeFiles() -> Report {
     report.rows = files.map {
         Row(
             title: ($0.path as NSString).lastPathComponent,
-            detail: shortPath(($0.path as NSString).deletingLastPathComponent), value: formatSize($0.size), size: $0.size, keys: [$0.path])
+            detail: shortPath(($0.path as NSString).deletingLastPathComponent), value: formatSize($0.size), size: $0.size, keys: [$0.path], removal: .item($0.path, .file, size: $0.size))
     }
     report.size = counted.map(\.size).reduce(0, +)
     return report
@@ -478,12 +460,17 @@ func startDocker(_ docker: String) {
     }
 }
 
+/** Finds the command of Docker. */
+func dockerCommand() -> String? {
+    ["/usr/local/bin/docker", "/opt/homebrew/bin/docker"].first(where: FileManager.default.isExecutableFile)
+}
+
 /** Collects the Docker images that were created long ago. */
 func collectDocker() -> Report {
     var report = Report()
-    let paths = ["/usr/local/bin/docker", "/opt/homebrew/bin/docker"]
-    guard let docker = paths.first(where: { FileManager.default.isExecutableFile(atPath: $0) }) else {
+    guard let docker = dockerCommand() else {
         report.verdict = tr("Docker is not installed", "Docker не ўсталяваны", "Docker не установлен")
+        report.count = 0
         return report
     }
     let list = run(docker, ["image", "ls", "--format", "json"], timeout: 20)
@@ -514,13 +501,16 @@ func collectDocker() -> Report {
             continue
         }
         let name = "\(image["Repository"] ?? ""):\(image["Tag"] ?? "")"
+        // An image that has lost its name to a newer one is known only by its number.
+        let reference = name.contains("<none>") ? image["ID"] as? String ?? name : name
         let inUse = used.contains(name) || used.contains(image["ID"] as? String ?? "")
         images.append(
             (date, Row(
                 title: name, detail: tr("Created \(formatAge(date)) ago, \(inUse ? "in use" : "not in use")", "Створаны \(formatAge(date)) таму, \(inUse ? "выкарыстоўваецца" : "не выкарыстоўваецца")", "Создан \(formatAge(date)) назад, \(inUse ? "используется" : "не используется")"),
-                value: formatImageSize(image["Size"] as? String ?? ""), keys: ["docker:" + name])))
+                value: formatImageSize(image["Size"] as? String ?? ""), keys: ["docker:" + name], removal: Removal(kind: .file(.image(reference)), title: name.contains("<none>") ? reference : name, size: formatImageSize(image["Size"] as? String ?? ""), paths: ["docker:" + reference]))))
     }
     images.sort { $0.0 < $1.0 }
+    report.count = images.count
     report.verdict = images.isEmpty ? nothing : tr(plural(images.count, "image", "images"), count(images.count, "вобраз", "вобразы", "вобразаў"), count(images.count, "образ", "образа", "образов"))
     report.rows = images.map(\.1)
     return report
@@ -636,6 +626,7 @@ func collectProcesses() -> Report {
         .max { $0.value.map(\.load).reduce(0, +) < $1.value.map(\.load).reduce(0, +) }
     let frozen = frozenApps()
     report.rows = processCards(all, frozen: frozen)
+    report.count = all.count
     let small = orphaned + dead
     if !small.isEmpty {
         let names = Set(orphaned.map(\.name)).sorted().prefix(3).joined(separator: ", ")
@@ -649,7 +640,6 @@ func collectProcesses() -> Report {
     }
     guard let first = loudest?.key ?? apps.first?.key else {
         report.verdict = busy.isEmpty ? tr("Nothing", "Нічога", "Ничего") : tr("macOS itself is busy", "Занятая сама macOS", "Занята сама macOS")
-        report.note = busy.isEmpty ? nil : passingNote
         report.state = busy.isEmpty ? .empty : .informing
         return report
     }

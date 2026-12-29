@@ -174,6 +174,7 @@ func collectThreats() -> Report {
     let processes = readProcesses()
     let found = findThreats(items: items, processes: processes)
     report.isBad = !found.isEmpty
+    report.count = found.count
     report.verdict = found.isEmpty ? tr("None found", "Не знайшлі", "Не нашли") : tr("Likely found", "Падобна, ёсць", "Похоже, есть")
     report.note = found.isEmpty
         ? tr("Checked against the \(appName) list.", "Праверылі па спісе \(appName).", "Проверили по списку \(appName).")

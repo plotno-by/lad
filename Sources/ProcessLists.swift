@@ -79,8 +79,7 @@ func processCards(_ processes: [ProcessEntry], frozen: [FrozenApp]?) -> [Row] {
     if let frozen {
         let title = "Not responding"
         let count = plural(frozen.count, "app", "apps")
-        let state = "not responding"
-        cards.append(Row(title: tr(title, title, title), value: frozen.isEmpty ? nothing : tr(count, count, count), children: frozen.map { Row(title: $0.name, detail: tr(state, state, state), app: $0.path, isProcess: true) }, isCard: true))
+        cards.append(Row(title: tr(title, title, title), value: frozen.isEmpty ? nothing : tr(count, count, count), children: frozen.map { Row(title: $0.name, app: $0.path, isProcess: true) }, isCard: true))
     }
     let limit = "top \(processLimit)"
     let busy = processes.sorted { $0.load > $1.load }.prefix(processLimit).map { process in

@@ -9,11 +9,6 @@ import Foundation
 /** Processor load, in percent of one core, from which a system service counts as busy. */
 let busyLoad = 15.0
 
-/** Text for a load that macOS itself creates. */
-var passingNote: String {
-    tr("It usually passes by itself.", "Звычайна гэта праходзіць само.", "Обычно это проходит само.")
-}
-
 /** Reads an integer kernel parameter. */
 func kernelValue(_ name: String) -> Int32 {
     var value: Int32 = 0
@@ -100,9 +95,9 @@ func collectBackground() -> Report {
             title: tr("Time Machine backup", "Рэзервовая копія Time Machine", "Резервная копия Time Machine"),
             value: isRunning ? tr("In progress", "Ствараецца", "Создаётся") : hasDisk ? tr("Set up", "Наладжана", "Настроена") : tr("Not set up", "Не наладжана", "Не настроена"), warning: isRunning))
     let isBusy = report.rows.contains(where: \.warning)
+    report.count = report.rows.count
     report.state = isBusy ? .limited : nil
     report.verdict = isBusy ? tr("May slow the Mac down", "Можа запавольваць Mac", "Может замедлять Mac") : tr("No heavy load", "Не нагружае", "Не нагружает")
-    report.note = isBusy ? passingNote : nil
     return report
 }
 

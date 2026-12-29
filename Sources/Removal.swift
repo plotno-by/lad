@@ -28,16 +28,25 @@ struct Removal {
         /** Extension that the user removes in the browser, in each of its profiles. */
         case chromium([ChromiumExtension])
         case leftover
+        /** File, folder or another item of a section about the disk. */
+        case file(FileOrigin)
     }
 
     let kind: Kind
     let title: String
     let size: String
     let paths: [String]
+    /** App that has to quit before its files can go. */
+    var app: String?
+
+    /** App that the removal quits first: the removed app itself or the owner of the files. */
+    var closedApp: String? {
+        kind == .app || kind == .safari ? paths.first : app
+    }
 }
 
 /** Reason why an item stays in its place. */
-enum RemovalFailure {
+enum RemovalFailure: Equatable {
     /** The user has cancelled the request of Finder. */
     case cancelled
     /** The app may not control Finder or the browser. */
@@ -47,6 +56,12 @@ enum RemovalFailure {
     /** The app of the files is on the Mac. */
     case installed
     case running
+    /** A program uses the files. Its name is empty when it is unknown. */
+    case used(by: String)
+    /** The copies are no longer equal. */
+    case changed
+    /** A container uses the Docker image. */
+    case container
     case unknown
 }
 
@@ -98,7 +113,7 @@ func quitApp(_ path: String) -> Bool {
 }
 
 /** Moves files and folders of the user to the Trash and tells whether all of them are moved. */
-private func moveToTrash(_ paths: [String]) -> Bool {
+func moveToTrash(_ paths: [String]) -> Bool {
     var isMoved = true
     for path in paths {
         isMoved = isDeletable(path) && (try? FileManager.default.trashItem(at: URL(fileURLWithPath: path), resultingItemURL: nil)) != nil && isMoved
@@ -133,6 +148,8 @@ func remove(_ removal: Removal, data: [String] = []) -> RemovalFailure? {
             return .installed
         }
         return moveToTrash(removal.paths) ? nil : .unknown
+    case .file(let origin):
+        return removeFiles(removal, origin)
     }
 }
 
@@ -148,7 +165,7 @@ extension Model {
             return
         }
         guard removal.kind == .app || removal.kind == .safari else {
-            question = .removal(removal, isRunning: false, data: nil)
+            question = .removal(removal, isRunning: removal.app.map(isAppRunning) ?? false, data: nil)
             return
         }
         removing = Set(removal.paths)
@@ -180,7 +197,7 @@ extension Model {
         }
         removing = Set(removal.paths)
         DispatchQueue.global(qos: .userInitiated).async {
-            let isOpen = quits && !removal.paths.allSatisfy(quitApp)
+            let isOpen = quits && removal.closedApp.map(quitApp) == false
             let failure = isOpen ? .running : remove(removal, data: data)
             DispatchQueue.main.async {
                 self.removing = []
@@ -190,6 +207,8 @@ extension Model {
                     }
                     self.reload(index)
                 }
+                // What has left another section appears in the Trash.
+                sections.firstIndex { $0.name.en == trashPhrase.en }.map(self.reload)
                 if let failure, failure != .cancelled {
                     self.question = .failure(removal, failure)
                 }

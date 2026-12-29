@@ -7,13 +7,12 @@ import Foundation
 /** Folder of the user with the deleted files. */
 private let trash = home + "/.Trash"
 
-/** Number of the largest items of the Trash that the section shows. */
-private let shownTrashItems = 12
-
 /** Files that are deleted forever after a question. */
 struct Erasure {
     enum Kind: Equatable {
         case trash
+        /** One item of the Trash. */
+        case trashItem(name: String)
         case cargoSources
         /** Installed packages of a project. */
         case dependencies(project: String)
@@ -28,7 +27,7 @@ struct Erasure {
 /** Tells whether an item may be deleted: it lies right in the Trash or it is a real folder that nobody uses. */
 private func isErasable(_ path: String, _ kind: Erasure.Kind) -> Bool {
     switch kind {
-    case .trash: return (path as NSString).deletingLastPathComponent == trash && ![".", ".."].contains((path as NSString).lastPathComponent)
+    case .trash, .trashItem: return (path as NSString).deletingLastPathComponent == trash && ![".", ".."].contains((path as NSString).lastPathComponent)
     case .cargoSources: return isDeletable(path) && !Activity.read().runs(["cargo", "rustc", "rust-analyzer"])
     case .dependencies: return (path as NSString).lastPathComponent == "node_modules" && isDeletable(path) && !isProjectInUse((path as NSString).deletingLastPathComponent)
     }
@@ -46,7 +45,7 @@ func erase(_ erasure: Erasure) -> Bool {
  * Collects the items of the Trash.
  *
  * - counts the Trash of the home folder, not of the other disks
- * - shows the largest items and tells how many there are
+ * - shows all items, the largest first
  */
 func collectTrash() -> Report {
     var report = Report()
@@ -54,6 +53,7 @@ func collectTrash() -> Report {
         let isMissing = folderState(trash) == .missing
         report.state = isMissing ? nil : .closed
         report.verdict = isMissing ? nothing : noAccess
+        report.size = isMissing ? 0 : nil
         return report
     }
     let paths = names.filter { $0 != ".DS_Store" }.map { trash + "/" + $0 }
@@ -65,17 +65,12 @@ func collectTrash() -> Report {
         return report
     }
     report.erasure = Erasure(kind: .trash, size: total, paths: paths)
-    report.rows = paths.map { Row(title: ($0 as NSString).lastPathComponent, value: formatSize(sizes[$0] ?? 0), size: sizes[$0] ?? 0) }.sorted { $0.size! > $1.size! }
-    if paths.count > shownTrashItems {
-        report.rows = Array(report.rows.prefix(shownTrashItems))
-        let text = "The \(shownTrashItems) largest of \(paths.count) items"
-        report.note = tr(text, text, text)
-    }
+    report.rows = paths.map { Row(title: ($0 as NSString).lastPathComponent, value: formatSize(sizes[$0] ?? 0), size: sizes[$0] ?? 0, erasure: Erasure(kind: .trashItem(name: ($0 as NSString).lastPathComponent), size: sizes[$0] ?? 0, paths: [$0])) }.sorted { $0.size! > $1.size! }
     return report
 }
 
 extension Erasure {
-    /** Name of the button. */
+    /** Name of the button that deletes the files. */
     var label: String {
         let text = kind == .trash ? "Empty Trash" : "Delete"
         return tr(text, text, text)
@@ -86,6 +81,7 @@ extension Erasure {
         let text: String
         switch kind {
         case .trash: text = "Empty the Trash?"
+        case .trashItem(let name): text = "Delete \(name) forever?"
         case .cargoSources: text = "Delete Cargo sources?"
         case .dependencies: text = "Delete project dependencies?"
         }
@@ -97,6 +93,7 @@ extension Erasure {
         let text: String
         switch kind {
         case .trash: text = "\(paths.count == 1 ? "1 item" : "\(paths.count) items"), \(formatSize(size)), will be deleted forever."
+        case .trashItem: text = "This frees \(formatSize(size)). It cannot be undone."
         case .cargoSources: text = "This frees \(formatSize(size)). Your Rust projects may not build without internet until Cargo downloads the sources again."
         case .dependencies(let project): text = "This frees \(formatSize(size)) in \(project). The project will not run until you install its dependencies again. Your code stays."
         }
@@ -109,6 +106,7 @@ extension Erasure {
         let message: String
         switch kind {
         case .trash: (title, message) = ("The Trash was not fully emptied", "Some items are locked or in use. Try to empty the Trash in Finder.")
+        case .trashItem(let name): (title, message) = ("\(name) was not deleted", "It is locked or in use. Try to delete it in Finder.")
         case .cargoSources: (title, message) = ("Cargo sources were not fully deleted", "Cargo may be running. Try again when it ends.")
         case .dependencies(let project): (title, message) = ("Project dependencies were not fully deleted", "Something may be running in \(project). Stop it and try again.")
         }
@@ -129,14 +127,14 @@ extension Model {
             return
         }
         isCleaning = true
-        heavyQueue.async {
+        queue.addOperation {
             let isDone = erase(erasure)
             DispatchQueue.main.async {
                 self.isCleaning = false
                 if !isDone {
                     self.question = .erasureFailure(erasure)
                 }
-                for index in sections.indices where index == 0 || self.reports[index]?.erasure?.kind == erasure.kind || self.reports[index]?.rows.contains(where: { $0.erasure?.kind == erasure.kind }) == true {
+                for index in sections.indices where index == 0 || sections[index].name.en == trashPhrase.en && [self.reports[index]?.erasure?.kind].contains(.trash) || self.reports[index]?.erasure?.kind == erasure.kind || self.reports[index]?.rows.contains(where: { $0.erasure?.kind == erasure.kind }) == true {
                     self.reload(index)
                 }
             }

@@ -1,13 +1,13 @@
 ---
 title: Завершение процессов
-version: 0.2.0
+version: 0.2.1
 status: in-progress
 updated: 2026-12-29
 ---
 
 # Завершение процессов
 
-Код: `Sources/ProcessControl.swift`, `Sources/ProcessLists.swift`, `Sources/RowCard.swift`, `Sources/Questions.swift`. Пока только в Lad New, не выпущено.
+Код: `Sources/ProcessControl.swift`, `Sources/ProcessLists.swift`, `Sources/RowView.swift`, `Sources/Questions.swift`. Пока только в Lad New, не выпущено.
 
 ## Решение
 
@@ -49,6 +49,10 @@ updated: 2026-12-29
 Справки: [обычный выход](https://developer.apple.com/documentation/appkit/nsrunningapplication/terminate()), [выход силой](https://developer.apple.com/documentation/appkit/nsrunningapplication/forceterminate()).
 
 ## Changelog
+
+### 0.2.1 - 2026-12-29
+
+- Изменено: строки «macOS itself is busy» и «It usually passes by itself» убраны.
 
 ### 0.2.0 - 2026-12-29
 

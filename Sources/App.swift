@@ -6,6 +6,8 @@
  * @see https://developer.apple.com/documentation/foundation/timer/tolerance
  * @see https://developer.apple.com/documentation/servicemanagement/smappservice
  * @see https://developer.apple.com/documentation/appkit/nsapplicationdelegate/applicationshouldterminateafterlastwindowclosed(_:)
+ * @see https://developer.apple.com/documentation/foundation/operationqueue/maxconcurrentoperationcount
+ * @see https://github.com/SDWebImage/SDWebImage/blob/HEAD/SDWebImage/Core/SDWebImageDownloader.m
  * @see https://tailwindcss.com/docs/colors
  */
 import CoreLocation
@@ -29,9 +31,9 @@ struct SectionKind {
     let collect: () -> Report
     /** Sets the section and the ones after it apart from the sections before it. */
     var startsGroup = false
-    /** Reads many files, so it runs after the other heavy sections. */
+    /** Reads many files, so it runs after the quick sections. */
     var isHeavy = false
-    /** Measures the load, so it waits until the other automatic checks end. */
+    /** Measures the load, so it runs after all other sections. */
     var isLast = false
     /** Label of the button that starts the section, when it does not start by itself. */
     var buttonPhrase: Phrase?
@@ -39,6 +41,8 @@ struct SectionKind {
     var settings: String?
     /** Draws the values of the rows with digits of equal width. The sections about the disk do it anyway. */
     var hasEqualDigits = false
+    /** Tells that the sidebar shows a size or a number of items. The overview and the sections about the network have none. */
+    var hasNumber = true
     /** Name of the file with the icon. */
     var icon: String {
         name.en.lowercased().replacingOccurrences(of: " ", with: "-").replacingOccurrences(of: "_", with: "-")
@@ -79,6 +83,9 @@ private let cleanablePhrase = Phrase("Junk files", "Junk files", "Junk files")
 /** Title of the section with the caches, which the cleaning deletes too. */
 let cachesPhrase = Phrase("Caches", "Caches", "Caches")
 
+/** Title of the section with the deleted files. */
+let trashPhrase = Phrase("Trash", "Trash", "Trash")
+
 /** Title of the section with the builds, which the cleaning deletes too. */
 let buildsPhrase = Phrase("Project builds", "Project builds", "Project builds")
 
@@ -92,13 +99,13 @@ let pictureHeight = 16000.0
 
 /** Sections in the order of display. */
 let sections = [
-    SectionKind(name: Phrase("Overview", "Агляд", "Обзор"), purpose: .health, collect: collectMac),
-    SectionKind(name: Phrase("Network configuration", "Канфігурацыя сеткі", "Конфигурация сети"), purpose: .advice, collect: collectNetwork, startsGroup: true),
-    SectionKind(name: Phrase("Wi-Fi", "Wi-Fi", "Wi-Fi"), purpose: .health, collect: collectWifi),
-    SectionKind(name: Phrase("VPN", "VPN", "VPN"), purpose: .advice, collect: collectVpn, settings: "x-apple.systempreferences:com.apple.NetworkExtensionSettingsUI.NESettingsUIExtension"),
+    SectionKind(name: Phrase("Overview", "Агляд", "Обзор"), purpose: .health, collect: collectMac, hasNumber: false),
+    SectionKind(name: Phrase("Network configuration", "Канфігурацыя сеткі", "Конфигурация сети"), purpose: .advice, collect: collectNetwork, startsGroup: true, hasNumber: false),
+    SectionKind(name: Phrase("Wi-Fi", "Wi-Fi", "Wi-Fi"), purpose: .health, collect: collectWifi, hasNumber: false),
+    SectionKind(name: Phrase("VPN", "VPN", "VPN"), purpose: .advice, collect: collectVpn, settings: "x-apple.systempreferences:com.apple.NetworkExtensionSettingsUI.NESettingsUIExtension", hasNumber: false),
     SectionKind(name: Phrase("Large files", "Вялікія файлы", "Большие файлы"), purpose: .space, collect: collectLargeFiles, startsGroup: true),
     SectionKind(name: Phrase("Downloads", "Папка «Загрузкі»", "Папка «Загрузки»"), purpose: .space, collect: collectDownloads),
-    SectionKind(name: Phrase("Trash", "Trash", "Trash"), purpose: .space, collect: collectTrash),
+    SectionKind(name: trashPhrase, purpose: .space, collect: collectTrash),
     SectionKind(name: Phrase("Apps", "Apps", "Apps"), purpose: .space, collect: collectApplications, isHeavy: true),
     SectionKind(name: Phrase("Leftovers", "Leftovers", "Leftovers"), purpose: .space, collect: collectLeftovers, isHeavy: true),
     SectionKind(name: cachesPhrase, purpose: .space, collect: collectCaches, isHeavy: true),
@@ -174,8 +181,6 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
     private var followed = Set<Int>()
     /** Keys of the items that the cleaning skips. */
     @Published private(set) var excluded = excludedKeys()
-    /** Keys of the rows that show their items. */
-    @Published var openedRows = Set<String>()
     /** Rule of the automatic cleaning. */
     @Published private(set) var schedule = Schedule(rawValue: UserDefaults.standard.string(forKey: "schedule") ?? "") ?? .never
     @Published var question: Question?
@@ -242,11 +247,18 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
     /** Turns true after the user opens the settings, because the permission may need a restart. */
     @Published var needsRestart = false
     private let location = CLLocationManager()
-    /** Runs the heavy sections one by one. */
-    let heavyQueue = DispatchQueue(label: "by.plotno.lad.heavy", qos: .utility)
+    /** Runs the checks and the cleaning one by one, so the app never loads the Mac with several of them at once. */
+    let queue: OperationQueue = {
+        let queue = OperationQueue()
+        queue.maxConcurrentOperationCount = 1
+        queue.qualityOfService = .utility
+        return queue
+    }()
 
     override init() {
         super.init()
+        // The load is counted from here, so the first measurement is ready together with the window.
+        _ = SystemLoad.shared
         if !needsAgreement {
             if UserDefaults.standard.object(forKey: "accessWizard") == nil {
                 Access.asked = [Access.downloads.rawValue, Access.startup.rawValue]
@@ -525,7 +537,7 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
     }
 
     /**
-     * Deletes the cleanable files on the queue of the heavy sections and measures the disk again.
+     * Deletes the cleanable files on the queue of the checks and measures the disk again.
      *
      * - does nothing while an update is being installed
      * - checks the load of the Mac once more before an automatic cleaning
@@ -537,7 +549,7 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
         }
         let needsIdle = isAutomatic && schedule == .idle
         isCleaning = true
-        heavyQueue.async {
+        queue.addOperation {
             if isAutomatic {
                 let meter = LoadMeter()
                 Thread.sleep(forTimeInterval: 2)
@@ -622,14 +634,15 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
         UserDefaults.standard.set(rule.rawValue, forKey: "schedule")
     }
 
-    /** Tells that an automatic check runs, except the one that waits for the others. */
-    private var isChecking: Bool {
-        running.contains { !sections[$0].isManual && !sections[$0].isLast }
+    /** Returns the place of a check in the queue: the open section, then the quick ones, then those that read many files. */
+    private func priority(of index: Int) -> Operation.QueuePriority {
+        index == selected ? .veryHigh : sections[index].isLast ? .veryLow : sections[index].isHeavy ? .low : .normal
     }
 
     /**
      * Collects one section on a background queue and publishes its report.
      *
+     * - waits for the other checks, except when a button starts another app
      * - carries out the button of the report if it is pressed
      * - shows the progress unless the check is silent
      */
@@ -640,12 +653,8 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
         if !isSilent {
             loading.insert(index)
         }
-        let queue = sections[index].isHeavy ? heavyQueue : DispatchQueue.global(qos: .utility)
         let language = self.language
-        queue.async {
-            while sections[index].isLast, DispatchQueue.main.sync(execute: { self.isChecking }) {
-                Thread.sleep(forTimeInterval: 0.5)
-            }
+        let check = {
             var report = sections[index].collect()
             let excludable = report.rows.filter { !$0.keys.isEmpty }
             if !excludable.isEmpty, excludable.count == report.rows.count, excludable.allSatisfy({ $0.isExcluded(in: excludedKeys()) }) {
@@ -674,6 +683,16 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
                 self.saveSnapshot()
             }
         }
+        guard !pressing || sections[index].isHeavy else {
+            DispatchQueue.global(qos: .utility).async(execute: check)
+            return
+        }
+        // The measurement of the load mostly waits, so it only takes its turn and does not hold the queue.
+        let operation = BlockOperation {
+            sections[index].isLast ? DispatchQueue.global(qos: .utility).async(execute: check) : check()
+        }
+        operation.queuePriority = priority(of: index)
+        queue.addOperation(operation)
     }
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {

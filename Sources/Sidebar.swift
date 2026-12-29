@@ -74,7 +74,7 @@ struct Sidebar: View {
                     SidebarRow(isSelected: model.selected == index, height: SidebarStyle.rowHeight) { model.show(index) } content: { isSelected in
                         SectionIcon(section: sections[index])
                         Text(sections[index].title).typography(14).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                        SectionBadge(report: model.reports[index], isSelected: isSelected)
+                        SectionBadge(section: sections[index], report: model.reports[index], isLoading: model.loading.contains(index), isSelected: isSelected)
                     }
                     .padding(.top, sections[index].startsGroup ? SidebarStyle.groupGap : 0)
                 }
@@ -164,19 +164,44 @@ private struct SectionIcon: View {
     }
 }
 
-/** Warning of a section, or its size on the disk when there is nothing to warn about. */
+/** Warning of a section and its number: the size on the disk or the number of the items. */
 private struct SectionBadge: View {
+    let section: SectionKind
     let report: Report?
+    let isLoading: Bool
     let isSelected: Bool
 
     var body: some View {
-        if report?.isBad == true {
-            mark(.problem)
-        } else if report?.state == .advising || report?.state == .limited {
-            mark(.advice)
-        } else if let size = report?.size, size > 0 {
-            Text(formatSize(size)).typography(12).monospacedDigit().foregroundStyle(isSelected ? Palette.selectedMuted : Palette.muted).fixedSize()
+        HStack(spacing: 4) {
+            if report?.isBad == true {
+                mark(.problem)
+            } else if report?.state == .advising || report?.state == .limited {
+                mark(.advice)
+            }
+            if section.hasNumber {
+                if isLoading || (report == nil && !section.isManual) {
+                    ProgressView().controlSize(.mini).accessibilityLabel(tr("Checking…", "Правяраю…", "Проверяю…"))
+                } else {
+                    Text(number ?? "–").typography(12).monospacedDigit().foregroundStyle(isSelected ? Palette.selectedMuted : Palette.muted).fixedSize()
+                        .accessibilityLabel(number ?? unknown)
+                        .help(number == nil ? unknown : "")
+                }
+            }
         }
+    }
+
+    /** Size or number of the items, nil when it is unknown. */
+    private var number: String? {
+        guard let report, report.state != .closed, report.state != .unchecked else {
+            return nil
+        }
+        return report.size.map(formatSize) ?? report.count.map { String($0) }
+    }
+
+    /** Reason why there is no number. */
+    private var unknown: String {
+        let text = "Not checked yet"
+        return report?.verdict ?? tr(text, text, text)
     }
 
     private func mark(_ mark: Mark) -> some View {
@@ -234,9 +259,6 @@ extension Model {
         explained = nil
         selected = section
         found = row?.title
-        if let row, let parent = reports[section]?.rows.first(where: { !$0.isCard && $0.children.contains { $0.id == row.id } }), let key = parent.keys.first {
-            openedRows.insert(key)
-        }
     }
 
     /**
@@ -253,7 +275,7 @@ extension Model {
         let titles = sections.indices.filter { matches(sections[$0].title) }.map { SearchResult(section: $0) }
         let rows = sections.indices.flatMap { index -> [SearchResult] in
             var known = Set<String>()
-            return (reports[index]?.rows ?? []).flatMap { $0.isCard ? $0.children : [$0] + $0.children }
+            return (reports[index]?.rows ?? []).flatMap { $0.isCard ? $0.children : [$0] }
                 .filter { matches($0.title) && known.insert($0.title).inserted }.map { SearchResult(section: index, row: $0) }
         }
         return titles + rows

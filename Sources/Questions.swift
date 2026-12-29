@@ -80,7 +80,7 @@ struct QuestionView: View {
                 }
                 .buttonStyle(ControlStyle()).keyboardShortcut(.defaultAction)
             } else {
-                let text = isRunning ? "Quit and Remove" : "Remove"
+                let text = isForever(removal) ? "Delete" : isRunning ? "Quit and Remove" : "Remove"
                 Button(tr(text, text, text)) {
                     model.question = nil
                     model.startRemoval(removal, quits: isRunning, data: removesData.wrappedValue ? data?.paths ?? [] : [])
@@ -117,6 +117,10 @@ struct QuestionView: View {
     private var title: String {
         switch question {
         case .removal(let removal, let isRunning, _):
+            if case .file(let origin) = removal.kind {
+                let text = fileTitle(removal, origin, isRunning: isRunning)
+                return tr(text, text, text)
+            }
             var text = isRunning ? "Quit \(removal.title) and move it to the Trash?" : "Move \(removal.title) to the Trash?"
             if case .chromium(let copies) = removal.kind, let item = copies.first {
                 text = "Remove \(removal.title) in \(item.browser.name)"
@@ -127,7 +131,7 @@ struct QuestionView: View {
                 let text = failure == .closed ? "Allow access to \(item.browser.name)" : "The page of \(removal.title) did not open"
                 return tr(text, text, text)
             }
-            let text = failure == .data ? "Data of \(removal.title) was not removed" : failure == .running ? "\(removal.title) is still open" : failure == .closed ? "Allow access to Finder" : "\(removal.title) was not removed"
+            let text = failure == .data ? "Data of \(removal.title) was not removed" : failure == .running ? "\(removal.app.map { FileManager.default.displayName(atPath: $0).replacingOccurrences(of: ".app", with: "") } ?? removal.title) is still open" : failure == .closed ? "Allow access to Finder" : "\(sentence(removal.title)) was not removed"
             return tr(text, text, text)
         case .erasure(let erasure): return erasure.title
         case .erasureFailure(let erasure): return erasure.failure.title
@@ -145,8 +149,39 @@ struct QuestionView: View {
             return tr(text, text, text)
         case .reset: return ResetText.title
         case .background: return tr("Allow \(appName) to work in the background?", "Дазволіць \(appName) працаваць у фоне?", "Разрешить \(appName) работать в фоне?")
+        case .clean where model.isCountingCleanable:
+            let text = "Clean now?"
+            return tr(text, text, text)
         case .clean: return tr("Clean \(formatSize(model.cleanable))?", "Ачысціць \(formatSize(model.cleanable))?", "Очистить \(formatSize(model.cleanable))?")
         }
+    }
+
+    /** Begins a sentence with a name. The names of files stay as they are. */
+    private func sentence(_ name: String) -> String {
+        name.hasPrefix("the ") || name == "other apps" ? name.prefix(1).uppercased() + name.dropFirst() : name
+    }
+
+    /** Tells that the item cannot go to the Trash. */
+    private func isForever(_ removal: Removal) -> Bool {
+        if case .file(let origin) = removal.kind {
+            return origin.isForever
+        }
+        return false
+    }
+
+    /** Question before the removal of a file. */
+    private func fileTitle(_ removal: Removal, _ origin: FileOrigin, isRunning: Bool) -> String {
+        if origin.isForever {
+            return "Delete \(removal.title) forever?"
+        }
+        let name: String
+        switch origin {
+        case .copies: name = removal.paths.count == 1 ? "a copy of \(removal.title)" : "\(removal.paths.count) copies of \(removal.title)"
+        case .cache: name = "the cache of \(removal.title)"
+        default: name = removal.title
+        }
+        let app = removal.app.map { FileManager.default.displayName(atPath: $0).replacingOccurrences(of: ".app", with: "") } ?? ""
+        return isRunning ? "Quit \(app) and move \(origin == .cache ? "its cache" : name) to the Trash?" : "Move \(name) to the Trash?"
     }
 
     /** Tells which data of an app stays on the Mac and why, empty when all of it can go. */
@@ -180,6 +215,8 @@ struct QuestionView: View {
                     ? "It is in \(copies.count) profiles of \(item.browser.name). Its page will open in each of them. Click Remove there."
                     : "Its page will open in \(item.browser.name). Click Remove there.")
                     + " If sync is on, the extension will also be removed from your other computers."
+            } else if case .file(let origin) = removal.kind {
+                text = removal.consequence(origin)
             } else if removal.kind == .safari {
                 text = "This extension is part of the \(removal.title) app, so the whole app will go to the Trash. To keep the app, turn off the extension in Safari settings." + dataNote(data)
             } else if case .safari = webApp {
@@ -205,6 +242,10 @@ struct QuestionView: View {
             case .closed: text = "Turn on Finder for \(appName) in the settings: \(SettingsPage.automation.path)."
             case .data: text = "The app is in the Trash, but its data stays on the Mac."
             case .installed: text = "Its app may still be on this Mac."
+            case .used(let program): text = program.isEmpty ? "Something is using it now. Try again later." : "\(program) is using it. Quit it, then click Remove again."
+            case .changed: text = "The copies are no longer the same."
+            case .container: text = "A container uses this image. Delete the container in Docker first."
+            case .unknown where isForever(removal): text = "Try again later."
             case .cancelled, .unknown: text = "Try to do it in Finder."
             }
             return tr(text, text, text)
@@ -281,11 +322,18 @@ extension Model {
         }
         return indices.flatMap { index -> [(name: String, size: Int64)] in
             let rows = reports[index]?.rows ?? []
-            if [cachesPhrase.en, buildsPhrase.en].contains(sections[index].name.en) {
-                return [(lowercased(sections[index].title), rows.filter { !$0.isKept && !$0.isExcluded(in: excluded) }.compactMap(\.size).reduce(0, +))]
-            }
-            return rows.map { (lowercased($0.title), cleanableSize($0, excluding: excluded)) }
+            return [(lowercased(sections[index].title), rows.filter { !$0.isKept && !$0.isExcluded(in: excluded) }.compactMap(\.size).reduce(0, +))]
         }.filter { $0.size > 0 }
+    }
+
+    /** Tells that the cleaning may have something to delete, which is so until every section with it is checked. */
+    var canClean: Bool {
+        cleanable > 0 || isCountingCleanable
+    }
+
+    /** Tells that the size of the files that the cleaning deletes is not known yet. */
+    var isCountingCleanable: Bool {
+        sections.indices.contains { sections[$0].isCleanable && reports[$0] == nil }
     }
 
     /** Bytes that the cleaning deletes, zero until they are known. */
@@ -293,8 +341,10 @@ extension Model {
         cleanableSizes.map(\.size).reduce(0, +)
     }
 
-    /** Names and sizes of the files that the cleaning deletes. */
+    /** Names of the files that the cleaning deletes, with their sizes when these are known. */
     var cleanableNames: String {
-        cleanableSizes.map { "\($0.name) \(formatSize($0.size))" }.joined(separator: ", ")
+        isCountingCleanable
+            ? sections.filter(\.isCleanable).map { $0.title.prefix(1).lowercased() + $0.title.dropFirst() }.joined(separator: ", ")
+            : cleanableSizes.map { "\($0.name) \(formatSize($0.size))" }.joined(separator: ", ")
     }
 }

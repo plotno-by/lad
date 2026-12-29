@@ -160,6 +160,7 @@ func collectExtensions() -> Report {
         return Row(title: title, source: "Safari", removal: isProtected(url) || isOwnApp(url) ? nil : Removal(kind: .safari, title: title, size: "", paths: [path]))
     }
     let total = report.rows.count
+    report.count = total == 0 && report.notice != nil ? nil : total
     if total > 0 {
         report.verdict = tr(plural(total, "extension", "extensions"), count(total, "пашырэнне", "пашырэнні", "пашырэнняў"), count(total, "расширение", "расширения", "расширений"))
     } else {

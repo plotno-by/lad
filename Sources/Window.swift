@@ -1,13 +1,24 @@
 /**
  * @see https://developer.apple.com/documentation/swiftui/scrollviewreader
+ * @see https://developer.apple.com/documentation/swiftui/view/ongeometrychange(for:of:action:)
  */
 import SwiftUI
+
+/** Width of the open section under which the size bars leave their place to the names. */
+private let narrowSection = 640.0
 
 /** Sidebar with the sections and the open section beside it. */
 struct Content: View {
     @ObservedObject var model: Model
     /** Draws the window for a picture: with the personal text hidden and without the views that a picture cannot hold. */
     var isPicture = false
+    /** Tells that the open section is too narrow for the size bars. */
+    private var isNarrow = State(initialValue: false)
+
+    init(model: Model, isPicture: Bool = false) {
+        self.model = model
+        self.isPicture = isPicture
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -24,6 +35,7 @@ struct Content: View {
         }
         .foregroundStyle(Palette.text)
         .background(Palette.background)
+        .task { await SystemLoad.shared.watch() }
         .overlay {
             if model.isMenuOpen {
                 ZStack(alignment: .bottomLeading) {
@@ -63,28 +75,32 @@ struct Content: View {
                 .id(model.selected)
             }
         }
+        .onGeometryChange(for: Bool.self) { $0.size.width < narrowSection } action: { isNarrow.wrappedValue = $0 }
         .background(Palette.selected)
         .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 
-    private var page: some View {
-        Group {
-            if model.selected == 0 {
-                Summary(report: model.reports[0], found: model.found)
-            } else {
-                section(model.selected)
+    @ViewBuilder private var page: some View {
+        if model.selected == 0 {
+            Summary(report: model.reports[0], caches: cachesIndex.flatMap { model.reports[$0]?.size } ?? 0, found: model.found) {
+                cachesIndex.map { model.show($0) }
             }
+        } else {
+            section(model.selected)
+                .padding(.horizontal, SectionStyle.inset)
+                .padding(.vertical, SectionStyle.verticalInset)
+                .frame(maxWidth: .infinity, alignment: .topLeading)
         }
-        .padding(.horizontal, SectionStyle.inset)
-        // The first line of the overview is a text without a button, so it needs the space that a button has around its text.
-        .padding(.vertical, SectionStyle.verticalInset + (model.selected == 0 ? SectionStyle.textPadding : 0))
-        .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+
+    private var cachesIndex: Int? {
+        sections.firstIndex { $0.name.en == cachesPhrase.en }
     }
 
     /** Scrolls to the row that the search has found, after the page is drawn. */
     private func reveal(_ reader: ScrollViewProxy) {
         guard let found = model.found, let rows = model.reports[model.selected]?.rows,
-            let row = rows.flatMap({ $0.isCard ? $0.children : [$0] + $0.children }).first(where: { $0.title == found })
+            let row = rows.flatMap({ $0.isCard ? $0.children : [$0] }).first(where: { $0.title == found })
         else {
             return
         }
@@ -110,12 +126,19 @@ struct Content: View {
 
     private func section(_ index: Int) -> some View {
         SectionView(
-            kind: sections[index], report: model.reports[index], isLoading: model.loading.contains(index), isActing: model.acting.contains(index),
-            hidesPersonal: isPicture, found: model.found,
-            excluded: model.excluded, openedRows: model.openedRows, press: { model.load(index, pressing: true) },
-            toggleExclusion: { model.toggleExclusion($0, in: index) }, toggleRow: { model.openedRows.formSymmetricDifference([$0]) },
-            isRemoving: !model.removing.isEmpty, remove: model.askRemoval, erase: { model.question = .erasure($0) },
-            allow: { model.openSteps([$0]) }, openSettings: { model.openSettings(for: index) }, explained: model.explained, explain: { model.explained = model.explained == $0 ? nil : $0 },
-            actions: LineActions(ending: model.ending, closing: model.closing, quit: { model.startEnding($0, isForced: false) }, close: model.startClosing, changing: model.changing, changeStartup: model.askStartup))
+            kind: sections[index], report: model.reports[index], isWaiting: model.isWaiting(index), isActing: model.acting.contains(index), context: context(index))
+    }
+
+    private func context(_ index: Int) -> RowContext {
+        let kind = sections[index]
+        return RowContext(
+            hidesPersonal: isPicture, isNarrow: isNarrow.wrappedValue, hasEqualDigits: kind.purpose == .space || kind.hasEqualDigits,
+            barColor: kind.isCleanable ? Palette.cleanable : Palette.bar,
+            warningColor: model.reports[index]?.isBad == true ? Palette.warning : [.advising, .limited].contains(model.reports[index]?.state) ? Palette.advice : Palette.text,
+            found: model.found, excluded: model.excluded, explained: model.explained, isRemoving: !model.removing.isEmpty || model.isCleaning,
+            ending: model.ending, closing: model.closing, changing: model.changing,
+            explain: { model.explained = model.explained == $0 ? nil : $0 }, allow: { model.openSteps([$0]) },
+            toggleExclusion: { model.toggleExclusion($0, in: index) }, remove: model.askRemoval, erase: { model.question = .erasure($0) },
+            quit: { model.startEnding($0, isForced: false) }, close: model.startClosing, changeStartup: model.askStartup)
     }
 }

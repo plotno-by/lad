@@ -164,7 +164,7 @@ func collectCaches() -> Report {
     var small: [(paths: [String], size: Int64)] = []
     for item in cacheItems(activity) {
         let size = diskUsage(item.paths).values.reduce(0, +)
-        let row = Row(title: item.title, detail: item.hint, value: formatSize(size), size: size, keys: item.paths, app: item.app, isProcess: item.app == nil, isKept: item.user != nil)
+        let row = Row(title: item.title, detail: item.hint, value: formatSize(size), size: size, keys: item.paths, app: item.app, isProcess: item.app == nil, removal: Removal(kind: .file(.cache), title: item.title, size: formatSize(size), paths: item.paths, app: item.app), isKept: item.user != nil)
         if size >= smallCacheSize || row.isExcluded(in: excluded) {
             report.rows.append(row)
         } else if item.user == nil, size > 0 {
@@ -175,14 +175,14 @@ func collectCaches() -> Report {
         let isUsed = activity.runs(["cargo", "rustc", "rust-analyzer"])
         let text = isUsed ? "In use by Cargo" : "Not deleted by “Clean now”"
         let title = "Cargo sources"
-        let erasure = isUsed ? nil : Erasure(kind: .cargoSources, size: size, paths: [cargoSources])
+        let erasure = Erasure(kind: .cargoSources, size: size, paths: [cargoSources])
         report.rows.append(Row(title: tr(title, title, title), detail: tr(text, text, text), value: formatSize(size), size: size, isProcess: true, isKept: true, erasure: erasure))
     }
     report.rows.sort { $0.size! > $1.size! }
     if !small.isEmpty {
         let size = small.map(\.size).reduce(0, +)
         let text = "Other apps"
-        report.rows.append(Row(title: tr(text, text, text), value: formatSize(size), size: size, keys: small.flatMap(\.paths), isProcess: true))
+        report.rows.append(Row(title: tr(text, text, text), value: formatSize(size), size: size, keys: small.flatMap(\.paths), isProcess: true, removal: Removal(kind: .file(.cache), title: "other apps", size: formatSize(size), paths: small.flatMap(\.paths))))
     }
     let total = report.rows.filter { !$0.isExcluded(in: excluded) }.compactMap(\.size).reduce(0, +)
     report.size = total

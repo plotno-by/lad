@@ -250,6 +250,8 @@ func collectTabs() -> Report {
     } else {
         report.verdict = tabsPhrase(total)
     }
+    // The tabs of a browser without the permission are unknown, so nothing is counted instead of a false zero.
+    report.count = total == 0 && (isHidden || report.access != nil) ? nil : total
     if isHidden {
         notices.append(tr("To see these tabs, allow access in the settings: \(SettingsPage.automation.path).", "Дазвольце ў наладах: \(SettingsPage.automation.path).", "Разрешите в настройках: \(SettingsPage.automation.path)."))
     }

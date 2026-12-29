@@ -51,6 +51,18 @@ struct WorkbenchHeader: View {
     @ObservedObject var model: Model
 
     var body: some View {
+        // A narrow window has no room for the whole name of the rule beside the button of the section.
+        ViewThatFits(in: .horizontal) {
+            line(rule: model.schedule.label)
+            line(rule: model.schedule.label.components(separatedBy: ":")[0])
+        }
+        .padding(.leading, SectionStyle.inset)
+        // Puts the right edge of the last button on one line with the buttons of the open section.
+        .padding(.trailing, SectionStyle.inset)
+        .frame(height: 36)
+    }
+
+    private func line(rule: String) -> some View {
         HStack(spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(sections[model.selected].title).typography(18, .semibold).lineLimit(1).fixedSize().accessibilityAddTraits(.isHeader)
@@ -62,11 +74,12 @@ struct WorkbenchHeader: View {
                     CheckTime(date: model.checked[model.selected]).fixedSize()
                     Color.clear.frame(width: 0, height: 0)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .leading)
             }
+            ForEach(model.sectionButtons.indices, id: \.self) { model.sectionButtons[$0] }
             Button { model.isChoosingRule.toggle() } label: {
                 HStack(spacing: 8) {
-                    Text(model.schedule.label)
+                    Text(rule)
                     Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.muted)
                 }
             }
@@ -74,11 +87,37 @@ struct WorkbenchHeader: View {
             .anchorPreference(key: MenuAnchor.self, value: .bounds) { $0 }
             Button(model.isCleaning ? tr("Cleaning…", "Ачышчаю…", "Очищаю…") : tr("Clean now", "Ачысціць зараз", "Очистить сейчас")) { model.question = .clean }
                 .buttonStyle(ControlStyle())
-                .disabled(model.isCleaning || model.cleanable == 0)
-                .opacity(model.isCleaning || model.cleanable == 0 ? 0.5 : 1)
+                .disabled(model.isCleaning || !model.canClean)
+                .opacity(model.isCleaning || !model.canClean ? 0.5 : 1)
         }
-        .padding(.leading, SectionStyle.inset)
-        .frame(height: 36)
+    }
+}
+
+extension Model {
+    /** Tells that a section shows nothing but the progress. */
+    func isWaiting(_ index: Int) -> Bool {
+        loading.contains(index) && (reports[index] == nil || sections[index].isManual || acting.contains(index))
+    }
+
+    /** Buttons of the open section, which stand in one place in all sections. */
+    var sectionButtons: [SectionButton] {
+        let index = selected
+        let kind = sections[index]
+        let report = reports[index]
+        var buttons: [SectionButton] = []
+        guard !isWaiting(index) else {
+            return buttons
+        }
+        if let label = report?.action?.label ?? kind.buttonPhrase?.text {
+            buttons.append(SectionButton(label: label) { self.load(index, pressing: true) })
+        }
+        if let erasure = report?.erasure {
+            buttons.append(SectionButton(label: erasure.label) { self.question = .erasure(erasure) })
+        }
+        if kind.settings != nil, report?.rows.isEmpty == false || report?.notice != nil {
+            buttons.append(SectionButton(label: tr("Open settings", "Адкрыць налады", "Открыть настройки")) { self.openSettings(for: index) })
+        }
+        return buttons
     }
 }
 

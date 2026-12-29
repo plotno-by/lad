@@ -1,13 +1,13 @@
 ---
 title: Вкладки браузеров
-version: 0.4.0
+version: 0.4.1
 status: in-progress
 updated: 2026-12-29
 ---
 
 # Вкладки браузеров
 
-Код: `Sources/Tabs.swift`, `Sources/TabControl.swift`, `Sources/TabDates.swift`, `Sources/IncognitoMark.swift`, `Sources/BrowserMemory.swift`, `Sources/RowCard.swift`. Пока только в Lad New, не выпущено.
+Код: `Sources/Tabs.swift`, `Sources/TabControl.swift`, `Sources/TabDates.swift`, `Sources/IncognitoMark.swift`, `Sources/BrowserMemory.swift`, `Sources/RowView.swift`. Пока только в Lad New, не выпущено.
 
 ## Фичи
 
@@ -81,6 +81,10 @@ Close:
 - Срок просмотра: [Chrome записывает его при переходе на вкладку](https://github.com/chromium/chromium/blob/8691c496ee18d5aae48236d204a1656b42cd8a12/chrome/browser/ui/sessions/session_service_browser_helper.cc#L193-L205) и [сам показывает его рядом с сайтом в поиске по вкладкам](https://github.com/chromium/chromium/blob/02af6a3893b4f8487dc62ed1b1be034c0a050629/chrome/browser/resources/tab_search/tab_search_item.html.ts#L34-L37), [abrignoni/DLEAPP](https://github.com/abrignoni/DLEAPP/blob/19bbd05496f1dc3aeb9fa282d62946b9dee64651/scripts/artifacts/safaribrowsing.py#L414-L482) читает его из базы Safari.
 
 ## Changelog
+
+### 0.4.1 - 2026-12-29
+
+- Изменено: строка «8 tabs» над списком убрана.
 
 ### 0.4.0 - 2026-12-29
 
