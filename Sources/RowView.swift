@@ -4,7 +4,7 @@
  */
 import SwiftUI
 
-/** Row of a section: its name with a detail at the left edge, and its size and value at the right edge. */
+/** Row of a section: its name with a detail at the left edge, its size and value at the right edge, and its button after them. */
 struct RowView: View {
     let row: Row
     /** Tells that the cleaning skips the row. */
@@ -17,37 +17,37 @@ struct RowView: View {
     let isShowingChildren: Bool
     let isExplained: Bool
     let valueColor: Color
-    /** Draws the value with digits of equal width when it has no measurement. */
+    /** Draws the value with digits of equal width. */
     let hasEqualDigits: Bool
     let barColor: Color
     /** Largest size among the rows, which fills the whole bar. */
     let largestSize: Int64
-    /** Values of all rows, which set the width of the column beside a measurement. */
-    let values: [String]
     let explain: () -> Void
     let toggleExclusion: () -> Void
+    /** Tells that something is being moved to the Trash, so the buttons for that wait. */
+    let isRemoving: Bool
+    let remove: () -> Void
+    /** Keeps the place of the button that the other rows have, so the values stay in one column. */
+    let isKeepingPlace: Bool
     let toggleChildren: () -> Void
     /** Width of the size bar. */
     private let barWidth = 64.0
     /** Smallest width of the column with the values. */
     private let valueWidth = 80.0
+    /** Smallest width of the text in a button, which keeps the buttons of a section equal. */
+    private let buttonWidth = 56.0
     /** Radius that makes a personal text unreadable. */
     private let blurRadius = 4.0
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: SectionStyle.columnGap) {
+        HStack(alignment: hasButton ? .center : .firstTextBaseline, spacing: SectionStyle.columnGap) {
             VStack(alignment: .leading, spacing: 0) {
                 name
-                if isExcluded {
-                    Note(text: tr("Excluded", "У выключэннях", "В исключениях"), size: 12, weight: .medium)
-                } else if !row.detail.isEmpty {
+                if !row.detail.isEmpty {
                     Note(text: row.detail, size: 12, lineLimit: 2)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            if !row.keys.isEmpty, !isInherited {
-                exclusionButton
-            }
             if let size = row.size {
                 bar(size)
             }
@@ -55,6 +55,18 @@ struct RowView: View {
                 addresses
             }
             value
+            if hasButton {
+                HStack(spacing: SectionStyle.buttonGap) {
+                    if row.removal != nil, !isExcluded {
+                        removalButton
+                    }
+                    if !row.keys.isEmpty {
+                        exclusionButton
+                    }
+                }
+            } else if isKeepingPlace {
+                removalButton.hidden()
+            }
         }
     }
 
@@ -63,7 +75,7 @@ struct RowView: View {
             Text(row.title).typography(14).foregroundStyle(isExcluded ? Palette.muted : Palette.text)
                 .lineLimit(1).truncationMode(.middle)
                 .fixedSize(horizontal: !row.addresses.isEmpty, vertical: false)
-                .blur(radius: isHidden && !row.detail.isEmpty ? blurRadius : 0)
+                .blur(radius: isHidden && (!row.detail.isEmpty || row.value.isEmpty && row.addresses.isEmpty) ? blurRadius : 0)
                 .help(row.title)
             if let process = row.process {
                 ExplanationButton(title: row.title, process: process, isOpen: isExplained, toggle: explain)
@@ -82,16 +94,29 @@ struct RowView: View {
         }
     }
 
-    /** Button that excludes the row from the cleaning or returns it. */
+    /** Tells that the row has its own button. */
+    private var hasButton: Bool {
+        (!row.keys.isEmpty || row.removal != nil) && !isInherited
+    }
+
+    /** Button that asks to move the item of the row to the Trash. */
+    private var removalButton: some View {
+        Button(action: remove) {
+            Text(tr("Remove", "Remove", "Remove")).frame(minWidth: buttonWidth)
+        }
+        .buttonStyle(ControlStyle())
+        .disabled(isRemoving)
+        .opacity(isRemoving ? 0.5 : 1)
+        .accessibilityLabel(tr("Remove: ", "Remove: ", "Remove: ") + row.title)
+    }
+
+    /** Button that excludes the row or returns it to the list. */
     private var exclusionButton: some View {
         Button(action: toggleExclusion) {
-            Image(systemName: isExcluded ? "arrow.uturn.backward" : "minus.circle").font(.system(size: 14)).foregroundStyle(Palette.muted)
-                .frame(width: 24, height: 18, alignment: .trailing).contentShape(Rectangle())
+            Text(isExcluded ? tr("Include", "Вярнуць", "Вернуть") : tr("Exclude", "Не ачышчаць", "Не очищать")).frame(minWidth: buttonWidth)
         }
-        .buttonStyle(.plain)
-        .help(isExcluded ? tr("Remove from exclusions", "Вярнуць з выключэнняў", "Вернуть из исключений") : tr("Exclude from cleaning", "Не ачышчаць", "Не очищать"))
-        .accessibilityLabel((isExcluded ? tr("Remove from exclusions: ", "Вярнуць з выключэнняў: ", "Вернуть из исключений: ") : tr("Exclude: ", "Дадаць у выключэнні: ", "Добавить в исключения: ")) + row.title)
-        .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
+        .buttonStyle(ControlStyle())
+        .accessibilityLabel((isExcluded ? tr("Include: ", "Вярнуць з выключэнняў: ", "Вернуть из исключений: ") : tr("Exclude: ", "Дадаць у выключэнні: ", "Добавить в исключения: ")) + row.title)
     }
 
     /** Draws a size as a part of the largest one. */
@@ -112,16 +137,10 @@ struct RowView: View {
         .layoutPriority(1)
     }
 
-    /** Value of the row, after its measurement when it has one. */
+    /** Value of the row. */
     @ViewBuilder
     private var value: some View {
-        if let measurement = row.measurement {
-            ValueText(text: measurement, color: Palette.muted, hasEqualDigits: true).fixedSize()
-            ZStack(alignment: .trailing) {
-                ForEach(Array(values.enumerated()), id: \.offset) { ValueText(text: $0.element).fixedSize().hidden() }
-                ValueText(text: row.value, color: valueColor).fixedSize()
-            }
-        } else if !row.value.isEmpty {
+        if !row.value.isEmpty {
             ValueText(text: row.value, color: isExcluded ? Palette.muted : valueColor, hasEqualDigits: hasEqualDigits).multilineTextAlignment(.trailing).fixedSize()
                 .blur(radius: isHidden && row.detail.isEmpty ? blurRadius : 0)
                 .frame(minWidth: valueWidth, alignment: .trailing)

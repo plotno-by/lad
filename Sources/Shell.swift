@@ -52,7 +52,7 @@ enum Commands {
 /**
  * Runs a command and returns its output.
  *
- * - starts the executable with the arguments
+ * - starts the executable with the arguments, and with UTF-8 so that it does not replace the letters of file names
  * - stops it when the timeout passes
  * - reads both output streams until they close
  */
@@ -62,6 +62,7 @@ func run(_ path: String, _ arguments: [String], timeout: Double = 60) -> ShellRe
     let error = Pipe()
     process.executableURL = URL(fileURLWithPath: path)
     process.arguments = arguments
+    process.environment = ProcessInfo.processInfo.environment.merging(["LC_CTYPE": "UTF-8"]) { $1 }
     process.standardOutput = output
     process.standardError = error
     process.standardInput = FileHandle.nullDevice

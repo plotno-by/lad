@@ -1,6 +1,5 @@
 NSLocationWhenInUseUsageDescription = "Needed to show the name of the Wi-Fi network.";
-NSLocalNetworkUsageDescription = "Lad measures how fast the router answers.";
-NSDownloadsFolderUsageDescription = "Lad shows files that have been in Downloads for a long time.";
-NSAppleEventsUsageDescription = "Lad shows open tabs and the apps that start with the Mac.";
+NSDownloadsFolderUsageDescription = "Lad will periodically analyze how much disk space the Downloads folder takes up.";
+NSAppleEventsUsageDescription = "Lad shows open tabs and the apps that start with the Mac, and moves the apps you remove to the Trash.";
 "NSDesktopFolderUsageDescription" = "Lad looks for duplicate files.";
 "NSDocumentsFolderUsageDescription" = "Lad looks for duplicate files.";

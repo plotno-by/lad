@@ -15,17 +15,29 @@ struct Content: View {
             }
             GroupHeading(title: sections[0].title, time: CheckTime(date: model.checkTime(isDisk: false), cleaned: model.cleaned))
                 .padding(.top, model.hasAccess ? 8 : 24)
-            Summary(report: model.reports[0], cleanable: sections.firstIndex { $0.isCleanable }.flatMap { model.reports[$0]?.size })
+            VStack(spacing: 0) {
+                Summary(report: model.reports[0])
+                ForEach(1..<(groups.first?.lowerBound ?? 1), id: \.self) { index in
+                    Palette.border.frame(height: 1)
+                    section(index)
+                }
+            }
+            .panel()
             ForEach(groups, id: \.lowerBound) { group in
                 GroupHeading(title: sections[group.lowerBound].headingPhrase?.text ?? "", time: sections[group.lowerBound].purpose == .space ? CheckTime(date: model.checkTime(isDisk: true)) : nil)
                     .padding(.top, 32)
                 VStack(spacing: 0) {
-                    let order = ordered(group)
-                    ForEach(order, id: \.self) { index in
-                        if index != order.first {
-                            Palette.border.frame(height: 1)
+                    ForEach(parts(group), id: \.lowerBound) { part in
+                        if let divider = sections[part.lowerBound].dividerPhrase {
+                            PanelDivider(title: divider.text)
                         }
-                        section(index)
+                        let order = ordered(part)
+                        ForEach(order, id: \.self) { index in
+                            if index != order.first {
+                                Palette.border.frame(height: 1)
+                            }
+                            section(index)
+                        }
                     }
                 }
                 .panel()
@@ -45,8 +57,14 @@ struct Content: View {
         return zip(starts, starts.dropFirst() + [sections.count]).map { $0..<$1 }
     }
 
+    /** Splits a group at the sections that carry a divider. */
+    private func parts(_ group: Range<Int>) -> [Range<Int>] {
+        let starts = group.filter { $0 == group.lowerBound || sections[$0].dividerPhrase != nil }
+        return zip(starts, starts.dropFirst() + [group.upperBound]).map { $0..<$1 }
+    }
+
     /**
-     * Orders the sections of a panel.
+     * Orders the sections of a part of a panel.
      *
      * - keeps the order of display when the sections are always open
      * - otherwise puts problems first, then advice, then the rest in the order of display
@@ -85,6 +103,7 @@ struct Content: View {
             isOpen: model.opened.contains(index), hidesPersonal: hidesPersonal,
             excluded: model.excluded, openedRows: model.openedRows, toggle: { model.opened.formSymmetricDifference([index]) }, press: { model.load(index, pressing: true) },
             toggleExclusion: { model.toggleExclusion($0, in: index) }, toggleRow: { model.openedRows.formSymmetricDifference([$0]) },
+            isRemoving: !model.removing.isEmpty, remove: model.askRemoval,
             allow: { model.openSteps([$0]) }, openSettings: { model.openSettings(for: index) }, explained: model.explained, explain: { model.explained = model.explained == $0 ? nil : $0 })
     }
 }

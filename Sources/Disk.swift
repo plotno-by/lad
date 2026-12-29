@@ -151,12 +151,12 @@ func describeLaunch(_ date: Date, isExact: Bool) -> String {
  * - finds the applications in the shared folder and in the folder of the user
  * - drops the applications that macOS protects
  * - takes the launch date from Spotlight, or estimates it from the traces of the application
- * - puts the longest unused applications first, then the running ones, then those without a date
+ * - sorts them by name in the order of Finder, without regard to the case
+ * - gives the rows no keys, because the cleaning never deletes applications and has nothing to exclude
  */
 func collectApplications() -> Report {
     var report = Report()
     let running = Set(NSWorkspace.shared.runningApplications.compactMap { $0.bundleURL?.resolvingSymlinksInPath().path })
-    let excluded = excludedKeys()
     var found: [(date: Date, size: Int64, isOld: Bool, row: Row)] = []
     for url in ["/Applications", home + "/Applications"].flatMap({ applications(in: URL(fileURLWithPath: $0)) }) where !isProtected(url) {
         let item = NSMetadataItem(url: url)
@@ -173,16 +173,19 @@ func collectApplications() -> Report {
             date = launched
             detail = describeLaunch(launched, isExact: opened != nil)
         }
-        let isSite = Bundle(url: url)?.bundleIdentifier?.hasPrefix("com.google.Chrome.app.") ?? false
-        if isSite {
-            detail = tr("Chrome site, ", "сайт з Chrome, ", "сайт из Chrome, ") + detail
+        var isSite = false
+        if let webApp = WebApp.read(url.path), case .chromium = webApp, let browser = webApp.browser {
+            isSite = true
+            detail = tr("\(browser) site, ", "сайт з \(browser), ", "сайт из \(browser), ") + detail
         }
         let size = diskUsage(url.path) ?? 0
-        let isOld = Date().timeIntervalSince(date) > abandonedAge && protectingKeys(url.path, in: excluded).isEmpty
-        let row = Row(title: url.deletingPathExtension().lastPathComponent, detail: detail.prefix(1).uppercased() + detail.dropFirst(), value: formatSize(size), warning: isOld, personal: isSite, size: size, keys: [url.path])
+        let isOld = Date().timeIntervalSince(date) > abandonedAge
+        let title = url.deletingPathExtension().lastPathComponent
+        let removal = isOwnApp(url) ? nil : Removal(kind: .app, title: title, size: formatSize(size), paths: [url.path])
+        let row = Row(title: title, detail: detail.prefix(1).uppercased() + detail.dropFirst(), value: formatSize(size), warning: isOld, personal: isSite, size: size, removal: removal)
         found.append((date, size, isOld, row))
     }
-    found.sort { $0.date < $1.date }
+    found.sort { $0.row.title.localizedStandardCompare($1.row.title) == .orderedAscending }
     let old = found.filter(\.isOld)
     let days = Int(abandonedAge / 86400)
     report.verdict = old.isEmpty ? tr("No forgotten ones", "Забытых няма", "Забытых нет") : formatSize(old.map(\.size).reduce(0, +))
@@ -200,48 +203,95 @@ func developer(_ identifier: String) -> String {
     identifier.lowercased().split(separator: ".").prefix(2).joined(separator: ".")
 }
 
+/** Folders in the home folder that tools for the terminal fill with their commands, apart from the hidden folders with a bin folder. */
+private let commandFolders = ["bin", "go/bin", "Library/pnpm", "Library/pnpm/bin", ".asdf/shims", ".local/share/mise/shims", ".nix-profile/bin", ".volta/bin"]
+
+/** Programs that are on the Mac. */
+struct InstalledPrograms {
+    /** Developers of the applications. */
+    let developers: Set<String>
+    /** Names of the commands for the terminal. */
+    let commands: Set<String>
+
+    /**
+     * Finds the programs, or returns nil when Spotlight does not answer.
+     *
+     * - reads the identifiers of all applications that Spotlight knows
+     * - reads the commands of Homebrew, MacPorts and the package managers in the home folder
+     */
+    static func read() -> InstalledPrograms? {
+        let list = run("/usr/bin/mdfind", ["-attr", "kMDItemCFBundleIdentifier", "kMDItemContentType == 'com.apple.application-bundle'"])
+        let marker = "kMDItemCFBundleIdentifier = "
+        let developers = Set(
+            list.output.split(separator: "\n").compactMap { line in
+                line.range(of: marker).map { developer(String(line[$0.upperBound...]).trimmingCharacters(in: .whitespaces)) }
+            })
+        guard !developers.isEmpty else {
+            return nil
+        }
+        func names(_ folder: String) -> [String] {
+            (try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? []
+        }
+        let versions = home + "/.nvm/versions/node/"
+        let folders = ["/opt/homebrew/bin", "/opt/homebrew/sbin", "/usr/local/bin", "/usr/local/sbin", "/opt/local/bin"]
+            + commandFolders.map { home + "/" + $0 }
+            + names(home).filter { $0.hasPrefix(".") && $0 != ".Trash" }.map { home + "/" + $0 + "/bin" }
+            + names(versions).map { versions + $0 + "/bin" }
+        return InstalledPrograms(developers: developers, commands: Set(folders.flatMap(names).map { $0.lowercased() }))
+    }
+}
+
+/**
+ * Tells whether a folder named after an identifier probably belongs to a removed program.
+ *
+ * - keeps the folders of Apple and of developers with an installed application
+ * - keeps the folders whose identifier contains the name of a command, because a wrong match only hides a folder
+ * - keeps the folders with recent changes
+ */
+func isLeftover(_ path: String, installed: InstalledPrograms) -> Bool {
+    let name = (path as NSString).lastPathComponent
+    let parts = name.lowercased().split(separator: ".").map(String.init)
+    let domains: Set<String> = ["com", "org", "net", "io", "dev", "app", "ai", "co", "me", "ru", "by", "pro"]
+    return parts.count >= 3 && domains.contains(parts[0]) && !name.lowercased().hasPrefix("com.apple.")
+        && !installed.developers.contains(developer(name)) && installed.commands.isDisjoint(with: parts.dropFirst())
+        && NSWorkspace.shared.urlForApplication(withBundleIdentifier: name) == nil
+        && Date().timeIntervalSince(lastActivity(URL(fileURLWithPath: path))) > leftoverAge
+}
+
 /**
  * Collects the folders that removed applications probably left behind.
  *
- * - reads the identifiers of all applications that Spotlight knows
- * - selects the folders named after an identifier
- * - drops the folders of Apple and of developers with an installed application
- * - drops the folders with recent changes
+ * - finds the installed programs
+ * - selects the folders named after the identifier of another program
+ * - joins the folders of one program
  */
 func collectLeftovers() -> Report {
     var report = Report()
-    let list = run("/usr/bin/mdfind", ["-attr", "kMDItemCFBundleIdentifier", "kMDItemContentType == 'com.apple.application-bundle'"])
-    let marker = "kMDItemCFBundleIdentifier = "
-    let installed = Set(
-        list.output.split(separator: "\n").compactMap { line in
-            line.range(of: marker).map { developer(String(line[$0.upperBound...]).trimmingCharacters(in: .whitespaces)) }
-        })
-    guard !installed.isEmpty else {
+    guard let installed = InstalledPrograms.read() else {
         report.verdict = tr("Could not check", "Праверыць не ўдалося", "Проверить не получилось")
         report.tip = tr("Try again later.", "Паспрабуйце пазней.", "Попробуйте позже.")
         report.state = .unchecked
         return report
     }
-    let domains: Set<String> = ["com", "org", "net", "io", "dev", "app", "ai", "co", "me", "ru", "by", "pro"]
     var sizes: [String: Int64] = [:]
     var paths: [String: [String]] = [:]
     for folder in ["Application Support", "Caches", "Logs", "HTTPStorages", "WebKit"] {
         let root = home + "/Library/" + folder
         for name in (try? FileManager.default.contentsOfDirectory(atPath: root)) ?? [] {
-            let parts = name.split(separator: ".")
-            guard parts.count >= 3, domains.contains(parts[0].lowercased()), !name.lowercased().hasPrefix("com.apple."),
-                !installed.contains(developer(name)), NSWorkspace.shared.urlForApplication(withBundleIdentifier: name) == nil,
-                Date().timeIntervalSince(lastActivity(URL(fileURLWithPath: root + "/" + name))) > leftoverAge
-            else {
+            guard isLeftover(root + "/" + name, installed: installed) else {
                 continue
             }
+            let parts = name.split(separator: ".")
             let title = parts.last == "ShipIt" ? parts.dropLast().joined(separator: ".") : name
             sizes[title, default: 0] += diskUsage(root + "/" + name) ?? 0
             paths[title, default: []].append(root + "/" + name)
         }
     }
     let excluded = excludedKeys()
-    report.rows = sizes.sorted { $0.value > $1.value }.map { Row(title: $0.key, value: formatSize($0.value), size: $0.value, keys: paths[$0.key] ?? []) }
+    report.rows = sizes.sorted { $0.value > $1.value }.map { title, size in
+        let folders = paths[title] ?? []
+        return Row(title: title, value: formatSize(size), size: size, keys: folders, removal: Removal(kind: .leftover, title: title, size: formatSize(size), paths: folders))
+    }
     let counted = report.rows.filter { !$0.isExcluded(in: excluded) }
     let leftoverTotal = counted.compactMap(\.size).reduce(0, +)
     report.verdict = counted.isEmpty ? nothing : formatSize(leftoverTotal)
@@ -315,24 +365,31 @@ func lastActivity(_ project: URL) -> Date {
     return checked.compactMap { try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate }.max() ?? .distantPast
 }
 
+/** Returns the folder of the repository that contains a path, or the path itself outside a repository. */
+func projectRoot(_ path: String) -> String {
+    var folder = path
+    while folder.hasPrefix(home + "/") {
+        if FileManager.default.fileExists(atPath: folder + "/.git") {
+            return folder
+        }
+        folder = (folder as NSString).deletingLastPathComponent
+    }
+    return path
+}
+
 /** Collects the installed packages of projects without recent changes. */
 func collectModules() -> Report {
     var report = Report()
-    let root = home + "/Projects/"
-    let list = run("/usr/bin/find", [root, "-maxdepth", "4", "-type", "d", "-name", "node_modules", "-print", "-prune"])
-    let folders = list.output.split(separator: "\n").map(String.init)
-    let projects = Dictionary(grouping: folders) { path in
-        String(path.dropFirst(root.count).drop { $0 == "/" }.split(separator: "/").first ?? "")
-    }
+    let projects = Dictionary(grouping: projectFolders(["node_modules"])) { projectRoot(($0 as NSString).deletingLastPathComponent) }
     var found: [(Int64, Row)] = []
-    for (name, paths) in projects {
-        let date = ([root + name] + paths.map { ($0 as NSString).deletingLastPathComponent })
+    for (root, paths) in projects {
+        let date = ([root] + paths.map { ($0 as NSString).deletingLastPathComponent })
             .map { lastActivity(URL(fileURLWithPath: $0)) }.max() ?? .distantPast
         guard Date().timeIntervalSince(date) > abandonedAge else {
             continue
         }
         let size = paths.compactMap(diskUsage).reduce(0, +)
-        found.append((size, Row(title: name, detail: tr("Not changed for \(formatAge(date))", "Не змянялі \(formatAge(date))", "Не меняли \(formatAge(date))"), value: formatSize(size), size: size, keys: paths)))
+        found.append((size, Row(title: shortPath(root), detail: tr("Not changed for \(formatAge(date))", "Не змянялі \(formatAge(date))", "Не меняли \(formatAge(date))"), value: formatSize(size), size: size, keys: paths)))
     }
     let excluded = excludedKeys()
     let total = found.filter { !$0.1.isExcluded(in: excluded) }.map(\.0).reduce(0, +)
@@ -340,6 +397,7 @@ func collectModules() -> Report {
     report.verdict = total == 0 ? nothing : formatSize(total)
     report.tip = found.isEmpty ? nil : tr("Packages can be installed again, the project cannot. Delete only the node_modules folder.", "Пакеты можна ўсталяваць зноў, праект не. Выдаляйце толькі папку node_modules.", "Пакеты можно установить заново, проект нет. Удаляйте только папку node_modules.")
     report.rows = found.map(\.1)
+    report.notice = searchNotice
     report.size = total
     return report
 }

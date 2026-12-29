@@ -1,7 +1,6 @@
 /**
  * @see https://developer.apple.com/documentation/applicationservices/3025784-aedeterminepermissiontoautomatet
  * @see https://developer.apple.com/documentation/corelocation/cllocationmanager/requestwheninuseauthorization()
- * @see https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy
  * @see https://developer.apple.com/documentation/appkit/nswindow/preventsapplicationterminationwhenmodal
  */
 import AppKit
@@ -14,13 +13,9 @@ let answerTimeout = 600.0
 /** Longest wait for the answer about the location in seconds. */
 let locationTimeout = 60.0
 
-/** Longest wait for the router in seconds, because macOS does not report the answer about the local network. */
-let routerTimeout = 60.0
-
 /** Permission of macOS that a section needs, in the order of the steps. */
 enum Access: String, CaseIterable, Identifiable {
     case downloads
-    case localNetwork
     case location
     case startup
     case chrome
@@ -51,19 +46,19 @@ enum Access: String, CaseIterable, Identifiable {
         }
     }
 
-    /** Tells whether the request makes sense: the browser is running, the router exists. */
+    /** Tells whether the request makes sense: the browser is running. */
     var isAvailable: Bool {
         if let browser {
             return !NSRunningApplication.runningApplications(withBundleIdentifier: browser).isEmpty
         }
-        return self != .localNetwork || routerAddress() != nil
+        return true
     }
 
     /** Tells whether the user has already answered, so that the section causes no request of macOS. */
     var isDecided: Bool {
         switch self {
         case .downloads: return hasFullAccess() || Access.asked.contains(rawValue)
-        case .localNetwork, .startup: return Access.asked.contains(rawValue)
+        case .startup: return Access.asked.contains(rawValue)
         case .location: return CLLocationManager().authorizationStatus != .notDetermined
         case .chrome, .safari: return browser.map(isAutomationDecided) ?? true
         case .disk: return hasFullAccess()
@@ -73,8 +68,7 @@ enum Access: String, CaseIterable, Identifiable {
     /** English title of the section that uses the permission. */
     var section: String? {
         switch self {
-        case .downloads: return "Old files in Downloads"
-        case .localNetwork: return "Response time (ping)"
+        case .downloads: return "Downloads folder"
         case .location: return "Wi-Fi"
         case .startup: return "Starts with the Mac"
         case .chrome, .safari: return "Browser tabs"
@@ -85,7 +79,6 @@ enum Access: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .downloads: return tr("Access to Downloads", "Доступ да «Загрузак»", "Доступ к «Загрузкам»")
-        case .localNetwork: return tr("Access to the local network", "Доступ да лакальнай сеткі", "Доступ к локальной сети")
         case .location: return tr("Wi-Fi network name", "Імя сеткі Wi-Fi", "Имя сети Wi-Fi")
         case .startup: return tr("Apps that start with the Mac", "Праграмы, якія запускаюцца разам з Mac", "Программы, которые запускаются вместе с Mac")
         case .chrome: return tr("Chrome tabs", "Укладкі Chrome", "Вкладки Chrome")
@@ -97,26 +90,28 @@ enum Access: String, CaseIterable, Identifiable {
     /** Explains what the permission gives to the user. */
     var reason: String {
         switch self {
-        case .downloads: return tr("\(appName) will show files you have not opened for a long time.", "\(appName) пакажа файлы, якія вы даўно не адкрывалі.", "\(appName) покажет файлы, которые вы давно не открывали.")
-        case .localNetwork: return tr("\(appName) will tell whether the Wi-Fi or the provider is slow.", "\(appName) падкажа, што тармозіць: Wi-Fi ці правайдар.", "\(appName) подскажет, что тормозит: Wi-Fi или провайдер.")
+        case .downloads: return tr("\(appName) will periodically analyze how much disk space the Downloads folder takes up.", "\(appName) будзе перыядычна аналізаваць, колькі месца на дыску займае папка «Загрузкі».", "\(appName) будет периодически анализировать, сколько места на диске занимает папка «Загрузки».")
         case .location: return tr("macOS shows it only with access to your location.", "macOS паказвае яго толькі з доступам да геалакацыі.", "macOS показывает его только с доступом к геолокации.")
-        case .startup: return tr("\(appName) will show what opens at login.", "\(appName) пакажа, што адкрываецца пры ўваходзе.", "\(appName) покажет, что открывается при входе.")
+        case .startup: return tr("\(appName) will check what opens when the Mac starts. Unnecessary startup apps slow down the computer.", "\(appName) будзе правяраць, што запускаецца пры загрузцы Mac. Лішнія праграмы пры старце запавольваюць камп’ютар.", "\(appName) будет проверять, что запускается при загрузке Mac. Лишние программы при старте замедляют компьютер.")
         case .chrome, .safari:
             let name = self == .chrome ? "Chrome" : "Safari"
-            return tr("\(appName) will show how many tabs are open in \(name).", "\(appName) пакажа, колькі ўкладак адкрыта ў \(name).", "\(appName) покажет, сколько вкладок открыто в \(name).")
-        case .disk: return tr("Needed for a full check. Turn on \(appName) in the list, then come back here.", "Патрэбны для поўнай праверкі. Уключыце \(appName) у спісе і вярніцеся сюды.", "Нужен для полной проверки. Включите \(appName) в списке и вернитесь сюда.")
+            return tr("\(appName) will show how many tabs are open in \(name). A large number of browser tabs can significantly slow down the computer.", "\(appName) пакажа, колькі ўкладак адкрыта ў \(name). Вялікая колькасць укладак у браўзерах можа істотна запавольваць камп’ютар.", "\(appName) покажет, сколько вкладок открыто в \(name). Большое количество вкладок в браузерах может существенно замедлять компьютер.")
+        case .disk:
+            return tr(
+                "Full disk access is needed to find Messages and Mail attachments, iPhone and iPad backups, Chrome extensions and Chrome tabs you have not opened for a long time. Turn on \(appName) in the list, then come back here.",
+                "Поўны доступ да дыска патрэбны, каб знайсці ўкладанні «Паведамленняў» і «Пошты», рэзервовыя копіі iPhone і iPad, пашырэнні Chrome і ўкладкі Chrome, якія вы даўно не адкрывалі. Уключыце \(appName) у спісе і вярніцеся сюды.",
+                "Полный доступ к диску нужен, чтобы найти вложения «Сообщений» и «Почты», резервные копии iPhone и iPad, расширения Chrome и вкладки Chrome, которые вы давно не открывали. Включите \(appName) в списке и вернитесь сюда.")
         }
     }
 
     /** Tells in the section what is missing without the permission. */
     var gap: String {
         switch self {
-        case .downloads: return tr("Allow access to see old files.", "Дазвольце доступ, каб убачыць старыя файлы.", "Разрешите доступ, чтобы увидеть старые файлы.")
-        case .localNetwork: return tr("The router is not checked.", "Роўтар не правераны.", "Роутер не проверен.")
+        case .downloads: return tr("Allow access to see its size.", "Дазвольце доступ, каб убачыць старыя файлы.", "Разрешите доступ, чтобы увидеть старые файлы.")
         case .location: return tr("The network name is hidden.", "Імя сеткі схавана.", "Имя сети скрыто.")
         case .startup: return tr("Apps that open at login are not shown.", "Праграмы, якія адкрываюцца пры ўваходзе, не паказаны.", "Программы, которые открываются при входе, не показаны.")
-        case .chrome: return tr("Chrome tabs are not counted.", "Укладкі Chrome не палічаны.", "Вкладки Chrome не посчитаны.")
-        case .safari: return tr("Safari tabs are not counted.", "Укладкі Safari не палічаны.", "Вкладки Safari не посчитаны.")
+        case .chrome: return tr("Allow access to see Chrome tabs.", "Укладкі Chrome не палічаны.", "Вкладки Chrome не посчитаны.")
+        case .safari: return tr("Allow access to see Safari tabs.", "Укладкі Safari не палічаны.", "Вкладки Safari не посчитаны.")
         case .disk: return ""
         }
     }
@@ -124,7 +119,7 @@ enum Access: String, CaseIterable, Identifiable {
     /**
      * Shows the request of macOS and waits for the answer. It runs outside the main thread.
      *
-     * - does nothing when the browser or the router is gone
+     * - does nothing when the browser is gone
      * - reads what the permission protects, which makes macOS ask
      * - remembers the request when macOS does not report its answer
      */
@@ -134,43 +129,12 @@ enum Access: String, CaseIterable, Identifiable {
         }
         switch self {
         case .downloads: _ = folderState(home + "/Downloads")
-        case .localNetwork:
-            guard waitForRouter() else {
-                return
-            }
         case .startup: _ = run("/usr/bin/osascript", ["-e", startupScript], timeout: answerTimeout)
-        case .chrome: _ = countTabs("Google Chrome", timeout: answerTimeout)
-        case .safari: _ = countTabs("Safari", timeout: answerTimeout)
+        case .chrome: _ = openTabs("Google Chrome", timeout: answerTimeout)
+        case .safari: _ = openTabs("Safari", timeout: answerTimeout)
         case .location, .disk: return
         }
         Access.asked.insert(rawValue)
-    }
-
-    /**
-     * Waits until the user answers about the local network.
-     *
-     * - pings the router until it answers
-     * - stops when the window becomes active again after the request
-     * - returns false when there is no router
-     */
-    private func waitForRouter() -> Bool {
-        guard let address = routerAddress() else {
-            return false
-        }
-        let end = Date().addingTimeInterval(routerTimeout)
-        var wasInactive = false
-        while Date() < end {
-            if run("/sbin/ping", ["-n", "-c", "1", "-t", "1", address], timeout: 3).status == 0 {
-                return true
-            }
-            let isActive = DispatchQueue.main.sync { NSApp.isActive }
-            if wasInactive, isActive {
-                return true
-            }
-            wasInactive = wasInactive || !isActive
-            Thread.sleep(forTimeInterval: 0.5)
-        }
-        return true
     }
 }
 

@@ -48,6 +48,22 @@ struct GroupHeading: View {
     }
 }
 
+/** Strip across a panel with the name of the sections under it. */
+struct PanelDivider: View {
+    let title: String
+
+    var body: some View {
+        Text(title).typography(16, .semibold).accessibilityAddTraits(.isHeader)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, SectionStyle.inset)
+            .padding(.top, 24)
+            .padding(.bottom, 12)
+            .background(Palette.background)
+            .overlay(alignment: .top) { Palette.border.frame(height: 1) }
+            .overlay(alignment: .bottom) { Palette.border.frame(height: 1) }
+    }
+}
+
 /** Title of a row with its state at the right edge. */
 struct TitleLine<Accessory: View>: View {
     let title: String

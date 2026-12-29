@@ -14,8 +14,6 @@ struct Row: Identifiable {
     var title: String
     var detail: String = ""
     var value: String = ""
-    /** Measurement shown before the value in its own column, empty when there is none, nil when the row has no such column. */
-    var measurement: String?
     /** Addresses shown one under another instead of the value. */
     var addresses: [String] = []
     /** Marks a value that needs attention. */
@@ -30,6 +28,18 @@ struct Row: Identifiable {
     var children: [Row] = []
     /** Description of the process of macOS that the row shows. */
     var process: SystemProcess?
+    /** Draws the row as the head of a card and its items as the lines of the card. */
+    var isCard = false
+    /** Path of the app whose icon stands before the title. */
+    var app: String?
+    /** Draws the icon of a process without an app. */
+    var isProcess = false
+    /** Muted text before the value: the site of a tab or the app of a process. */
+    var source = ""
+    /** Permission without which the row is empty. */
+    var access: Access?
+    /** Item that the row can move to the Trash. */
+    var removal: Removal?
 }
 
 /** State of a section that its kind and its verdict do not tell. */
@@ -88,8 +98,6 @@ struct ReportAction {
 
 /** Age after which Docker images count as old. */
 let oldImageAge: TimeInterval = 30 * 86400
-/** Age after which unopened items of the Downloads folder count as old. */
-let oldDownloadAge: TimeInterval = 14 * 86400
 /** Age after which an open tab counts as idle. */
 let idleTabAge: TimeInterval = 7 * 86400
 /** Size from which a file counts as large. */
@@ -112,7 +120,7 @@ func shortPath(_ path: String) -> String {
     path.hasPrefix(home) ? "~" + path.dropFirst(home.count) : path
 }
 
-/** Collects the model, system, memory, disk and battery of the Mac. */
+/** Collects the model, system, memory, disk, battery, low power mode and temperature of the Mac. */
 func collectMac() -> Report {
     var report = Report()
     let profile = run("/usr/sbin/system_profiler", ["SPHardwareDataType", "SPPowerDataType", "-json"])
@@ -130,10 +138,6 @@ func collectMac() -> Report {
         let total = disk.volumeTotalCapacity, let free = disk.volumeAvailableCapacityForImportantUsage
     {
         report.disk = (free, Int64(total))
-        report.isBad = free * 10 < Int64(total)
-        report.verdict = report.isBad
-            ? tr("Low", "Мала", "Мало") : tr("Enough", "Дастаткова", "Достаточно")
-        report.tip = report.isBad ? tr("Free some space, or the Mac may slow down.", "Вызваліце месца, інакш Mac можа тармазіць.", "Освободите место, иначе Mac может тормозить.") : nil
     }
     var started = timeval()
     var size = MemoryLayout<timeval>.size
@@ -152,6 +156,11 @@ func collectMac() -> Report {
                     value: percent.map { "\(state), \(formatPercent($0))" } ?? tr("no data", "няма даных", "нет данных"), warning: isWorn))
         }
     }
+    let saving = ProcessInfo.processInfo.isLowPowerModeEnabled
+    report.rows.append(
+        Row(title: tr("Low Power Mode", "Рэжым энергазберажэння", "Режим энергосбережения"), value: saving ? tr("On", "Уключаны", "Включён") : tr("Off", "Выключаны", "Выключен"), warning: saving))
+    let heat = heat()
+    report.rows.append(Row(title: tr("Mac temperature", "Нагрэў", "Нагрев"), value: heat.state, warning: heat.isBad))
     return report
 }
 
@@ -292,14 +301,28 @@ func collectWifi() -> Report {
     return report
 }
 
-/** Finds build folders of projects in the Projects folder. */
-func buildFolders() -> [String] {
+/** Personal folders that macOS opens only with a permission. */
+private let guardedFolders = ["Desktop", "Documents", "Downloads", "Movies", "Music", "Pictures"].map { home + "/" + $0 }
+
+/** Text for a search that skips the personal folders, nil with full disk access. */
+var searchNotice: String? {
+    let text = "Desktop, Documents, Downloads and other personal folders are not searched without full disk access."
+    return hasFullAccess() ? nil : tr(text, text, text)
+}
+
+/**
+ * Finds folders of projects by name anywhere in the home folder.
+ *
+ * - skips the Library folder, hidden folders, installed packages, applications and photo libraries
+ * - skips the personal folders without full disk access, so that macOS shows no requests
+ * - stays on the disk of the home folder and does not follow links
+ */
+func projectFolders(_ names: [String]) -> [String] {
+    let names = names.flatMap { ["-o", "-name", $0] }.dropFirst()
+    let closed = [home + "/Library"] + (hasFullAccess() ? [] : guardedFolders)
+    let skipped = closed.flatMap { ["-path", $0, "-o"] } + ["-name", "*.app", "-o", "-name", "*.photoslibrary", "-o", "-name", ".*", "-o", "-name", "node_modules"]
     let result = run(
-        "/usr/bin/find",
-        [
-            home + "/Projects", "-maxdepth", "4", "-type", "d", "(", "-name", "node_modules", "-prune", "-o", "(",
-            "-name", "target", "-o", "-name", ".next", ")", "-print", "-prune", ")",
-        ])
+        "/usr/bin/find", ["-x", home, "-mindepth", "1", "-type", "d", "("] + names + [")", "-print", "-prune", "-o", "-type", "d", "("] + skipped + [")", "-prune"], timeout: 120)
     return result.output.split(separator: "\n").map(String.init)
 }
 
@@ -307,7 +330,7 @@ func buildFolders() -> [String] {
 func collectCleanable() -> Report {
     var report = Report()
     let excluded = excludedKeys()
-    report.rows = cleanableKinds().compactMap { kind in
+    report.rows = usable(commonKinds()).compactMap { kind in
         let sizes = diskUsage(kind.paths)
         let children = kind.paths.map { path in
             Row(title: path.hasPrefix(home + "/Library/") ? (path as NSString).lastPathComponent : shortPath(path), value: formatSize(sizes[path] ?? 0), size: sizes[path] ?? 0, keys: [path])
@@ -318,6 +341,27 @@ func collectCleanable() -> Report {
     let total = report.rows.map { cleanableSize($0, excluding: excluded) }.reduce(0, +)
     report.size = total
     report.verdict = total == 0 ? tr("Nothing", "Нічога", "Ничего") : formatSize(total)
+    return report
+}
+
+/** Collects the old builds of projects, which the cleaning deletes too. */
+func collectBuilds() -> Report {
+    var report = Report()
+    let excluded = excludedKeys()
+    let paths = usable([buildsKind()]).flatMap(\.paths)
+    let sizes = diskUsage(paths)
+    if excluded.contains(buildsKey) {
+        let size = sizes.values.reduce(0, +)
+        report.rows = size > 0 ? [Row(title: tr("All builds", "Усе зборкі", "Все сборки"), value: formatSize(size), size: size, keys: [buildsKey])] : []
+    } else {
+        report.rows = paths.map { Row(title: shortPath($0), value: formatSize(sizes[$0] ?? 0), size: sizes[$0] ?? 0, keys: [$0]) }.sorted { $0.size! > $1.size! }
+    }
+    let total = report.rows.filter { !$0.isExcluded(in: excluded) }.compactMap(\.size).reduce(0, +)
+    report.size = total
+    report.verdict = total == 0 ? nothing : formatSize(total)
+    let tip = "“Clean now” deletes these builds too. Builds with finished programs or running sites are not listed and are kept."
+    report.tip = report.rows.isEmpty ? nil : tr(tip, tip, tip)
+    report.notice = searchNotice
     return report
 }
 
@@ -340,7 +384,12 @@ func lastUse(_ url: URL) -> Date {
     return [opened, added?.addedToDirectoryDate ?? added?.contentModificationDate].compactMap { $0 }.max() ?? Date()
 }
 
-/** Collects the items of the Downloads folder that nobody opened for a long time. */
+/**
+ * Measures the Downloads folder and the files and folders in it.
+ *
+ * - shows the largest items and every excluded one
+ * - counts the excluded items in the size of the folder
+ */
 func collectDownloads() -> Report {
     var report = Report()
     guard Access.downloads.isDecided else {
@@ -349,33 +398,20 @@ func collectDownloads() -> Report {
         report.access = .downloads
         return report
     }
-    let folder = URL(fileURLWithPath: home + "/Downloads")
-    guard let items = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil, options: .skipsHiddenFiles) else {
+    let folder = home + "/Downloads"
+    guard folderState(folder) == .open else {
         report.verdict = noAccess
         report.tip = tr("Turn on \(appName) in the settings: \(SettingsPage.files.path).", "Уключыце \(appName) у наладах: \(SettingsPage.files.path).", "Включите \(appName) в настройках: \(SettingsPage.files.path).")
         report.state = .closed
         return report
     }
-    let old = items.compactMap { url -> FoundFile? in
-        let used = lastUse(url)
-        guard Date().timeIntervalSince(used) > oldDownloadAge else {
-            return nil
-        }
-        return FoundFile(path: url.path, size: diskUsage(url.path) ?? 0, used: used)
-    }.sorted { $0.size > $1.size }
+    let names = ((try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? []).filter { !$0.hasPrefix(".") }
+    let sizes = diskUsage(names.map { folder + "/" + $0 })
+    let items = sizes.sorted { $0.value > $1.value }.map { Row(title: ($0.key as NSString).lastPathComponent, value: formatSize($0.value), size: $0.value, keys: [$0.key]) }
     let excluded = excludedKeys()
-    let counted = old.filter { protectingKeys($0.path, in: excluded).isEmpty }
-    let days = Int(oldDownloadAge / 86400)
-    report.verdict = counted.isEmpty ? nothing : formatSize(counted.map(\.size).reduce(0, +))
-    report.note = counted.isEmpty
-        ? nil
-        : tr("You have not opened \(plural(counted.count, "file", "files")) for over \(days) days.", "\(count(counted.count, "файл", "файлы", "файлаў")) вы не адкрывалі больш за \(days) дзён.", "\(count(counted.count, "файл", "файла", "файлов")) вы не открывали больше \(days) дней.")
-    report.rows = old.map {
-        Row(
-            title: ($0.path as NSString).lastPathComponent, detail: tr("Not opened for \(formatAge($0.used))", "Не адкрывалі \(formatAge($0.used))", "Не открывали \(formatAge($0.used))"),
-            value: formatSize($0.size), personal: true, size: $0.size, keys: [$0.path])
-    }
-    report.size = counted.map(\.size).reduce(0, +)
+    report.rows = items.filter { $0.isExcluded(in: excluded) } + items.filter { !$0.isExcluded(in: excluded) }.prefix(rowLimit)
+    report.size = diskUsage(folder)
+    report.verdict = report.size.map(formatSize) ?? tr("no data", "няма даных", "нет данных")
     return report
 }
 
@@ -484,8 +520,8 @@ struct ProcessEntry {
     let parent: Int
     let user: Int
     let state: String
-    let load: Double
-    let memory: Int64
+    var load: Double
+    var memory: Int64
     let elapsed: String
     let path: String
 
@@ -507,19 +543,62 @@ func readProcesses() -> [ProcessEntry] {
     }
 }
 
+/** Seconds over which the current load of the processes is measured, long enough to pass over short bursts. */
+let loadPeriod = 10.0
+
+/** Turns a size of the top command, such as 811M+, into bytes. */
+private func topBytes(_ text: Substring) -> Int64 {
+    let size = text.trimmingCharacters(in: CharacterSet(charactersIn: "+-"))
+    let units: [Character: Double] = ["B": 1, "K": 1024, "M": 1_048_576, "G": 1_073_741_824]
+    guard let unit = size.last, let factor = units[unit], let number = Double(size.dropLast().replacingOccurrences(of: ",", with: ".")) else {
+        return 0
+    }
+    return Int64(number * factor)
+}
+
 /**
- * Collects dead, greedy and orphaned processes.
+ * Reads the process table with the load at this moment and the memory as Activity Monitor counts it.
+ *
+ * - measures with the top command, which also sees the processes of macOS and of other users
+ * - reads the exact memory of the processes of the user from the kernel
+ * - adds the kernel, which the process table leaves out
+ */
+private func readCurrentLoad() -> [ProcessEntry] {
+    let output = run("/usr/bin/top", ["-l", "2", "-s", String(Int(loadPeriod)), "-stats", "pid,cpu,mem"]).output
+    let sample = output.components(separatedBy: "\nPID ").last ?? ""
+    var measured: [Int: (load: Double, memory: Int64)] = [:]
+    for line in sample.split(separator: "\n").dropFirst() {
+        let parts = line.split(separator: " ")
+        if parts.count >= 3, let pid = Int(parts[0]), let load = Double(parts[1].replacingOccurrences(of: ",", with: ".")) {
+            measured[pid] = (load, topBytes(parts[2]))
+        }
+    }
+    var processes = readProcesses().filter { $0.pid != 0 }.map { process in
+        var process = process
+        if let new = measured[process.pid] {
+            process.load = new.load
+            process.memory = memoryFootprint(pid_t(process.pid)) ?? new.memory
+        }
+        return process
+    }
+    if let kernel = measured[0] {
+        processes.append(ProcessEntry(pid: 0, parent: 0, user: 0, state: "", load: kernel.load, memory: kernel.memory, elapsed: "", path: "kernel_task"))
+    }
+    return processes
+}
+
+/**
+ * Collects the frozen apps, the processes with the greatest load and memory, and the dead and orphaned processes.
  *
  * - selects zombies by the process state
  * - selects greedy processes by processor load and memory
  * - selects processes of the user that lost their parent and do not belong to launchd
  * - joins orphaned processes with the same name
- * - finds the descriptions of the processes of macOS
- * - puts the app with the greatest load first and the processes of macOS last
+ * - names in the verdict the app with the greatest load, or a frozen app
  */
 func collectProcesses() -> Report {
     var report = Report()
-    let all = readProcesses()
+    let all = readCurrentLoad()
     let dead = all.filter { $0.state.hasPrefix("Z") }
     let greedy = all.filter { $0.load >= greedyLoad || $0.memory >= greedyMemory }.sorted { $0.memory > $1.memory }
     let system = ["/System/", "/usr/libexec/", "/usr/sbin/", "/usr/bin/", "/sbin/", "/Library/", "/Applications/"]
@@ -543,13 +622,18 @@ func collectProcesses() -> Report {
     let apps = busy.filter { described[$0.key] == nil }
     let loudest = apps.filter { $0.value.contains { $0.load >= greedyLoad } }
         .max { $0.value.map(\.load).reduce(0, +) < $1.value.map(\.load).reduce(0, +) }
-    report.rows = (apps.filter { $0.key == loudest?.key } + apps.filter { $0.key != loudest?.key } + busy.filter { described[$0.key] != nil }).prefix(rowLimit).map { name, processes in
-        Row(title: name, value: load(processes), warning: name == loudest?.key, process: described[name])
-    }
+    let frozen = frozenApps()
+    report.rows = processCards(all, frozen: frozen)
     let small = orphaned + dead
     if !small.isEmpty {
         let names = Set(orphaned.map(\.name)).sorted().prefix(3).joined(separator: ", ")
         report.rows.append(Row(title: tr("Processes of closed apps: \(small.count)", "Працэсы закрытых праграм: \(small.count)", "Процессы закрытых программ: \(small.count)"), detail: (names.isEmpty ? "" : names + ", ") + (names.isEmpty ? tr("Can be left alone", "Можна не чапаць", "Можно не трогать") : tr("can be left alone", "можна не чапаць", "можно не трогать")), value: load(small)))
+    }
+    if let first = frozen?.first {
+        let text = frozen!.count == 1 ? "\(first.name) is not responding" : "\(frozen!.count) apps are not responding"
+        report.verdict = tr(text, text, text)
+        report.state = .advising
+        return report
     }
     guard let first = loudest?.key ?? apps.first?.key else {
         report.verdict = busy.isEmpty ? tr("Nothing", "Нічога", "Ничего") : tr("macOS itself is busy", "Занятая сама macOS", "Занята сама macOS")

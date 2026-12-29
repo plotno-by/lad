@@ -133,19 +133,110 @@ struct Activity {
     }
 }
 
+/** Lists the paths of the running commands of other programs and the folders from which servers work. */
+private struct Sites {
+    /** Full commands, with their arguments. */
+    let commands: [String]
+    /** Files and folders that the arguments name relative to the working folder. */
+    let arguments: Set<String>
+    /** Working folders of the servers and the folders of the files in their arguments. */
+    let servers: Set<String>
+
+    /** Reads the working folder of a process, or returns nil for a process of another user. */
+    private static func workingFolder(_ pid: Int) -> String? {
+        var info = proc_vnodepathinfo()
+        let size = Int32(MemoryLayout<proc_vnodepathinfo>.size)
+        guard proc_pidinfo(Int32(pid), PROC_PIDVNODEPATHINFO, 0, &info, size) == size else {
+            return nil
+        }
+        return withUnsafeBytes(of: &info.pvi_cdir.vip_path) { String(cString: $0.bindMemory(to: CChar.self).baseAddress!) }
+    }
+
+    /**
+     * Reads the running commands, or returns nil when the list cannot be read.
+     *
+     * - leaves out the commands of this app
+     * - counts a process that waits for connections as a server
+     */
+    static func read() -> Sites? {
+        let list = run("/bin/ps", ["-axwwo", "pid=,ppid=,args="])
+        let sockets = run("/usr/sbin/lsof", ["-nP", "-iTCP", "-sTCP:LISTEN", "-Fp"])
+        guard list.status == 0, sockets.status == 0 || sockets.status == 1 else {
+            return nil
+        }
+        let listening = Set(sockets.output.split(separator: "\n").compactMap { $0.hasPrefix("p") ? Int($0.dropFirst()) : nil })
+        let own = Int(getpid())
+        var commands: [String] = []
+        var arguments = Set<String>()
+        var servers = Set<String>()
+        for line in list.output.split(separator: "\n") {
+            let parts = line.split(separator: " ", maxSplits: 2)
+            guard parts.count == 3, let pid = Int(parts[0]), let parent = Int(parts[1]), pid != own, parent != own else {
+                continue
+            }
+            commands.append(String(parts[2]))
+            let folder = workingFolder(pid)
+            let named = parts[2].split(separator: " ").filter { !$0.hasPrefix("-") }.compactMap { argument -> String? in
+                if argument.hasPrefix("/") {
+                    return URL(fileURLWithPath: String(argument)).standardizedFileURL.path
+                }
+                return folder.map { URL(fileURLWithPath: $0 + "/" + argument).standardizedFileURL.path }
+            }
+            arguments.formUnion(named)
+            if listening.contains(pid) {
+                servers.formUnion(([folder].compactMap { $0 } + named.map { ($0 as NSString).deletingLastPathComponent }).filter { $0.hasPrefix(home + "/") })
+            }
+        }
+        return Sites(commands: commands, arguments: arguments, servers: servers)
+    }
+
+    /** Tells whether a command names the project or a server works from a folder around it. */
+    func use(_ project: String) -> Bool {
+        commands.contains { $0.contains(project) } || arguments.contains { $0 == project || $0.hasPrefix(project + "/") }
+            || servers.contains { project == $0 || project.hasPrefix($0 + "/") }
+    }
+}
+
 /**
- * Tells whether a folder is a finished build that nobody uses now.
+ * Tells whether a build holds a program that somebody can run or give away.
+ *
+ * - looks for the server that Next.js puts together for a deployment
+ * - looks for programs and installers in the folders of the profiles, also under the name of a platform
+ * - looks for files that the build tool does not put next to its marks
+ */
+private func hasProgram(_ path: String) -> Bool {
+    let files = FileManager.default
+    if path.hasSuffix("/.next") {
+        return !items(path + "/standalone").isEmpty
+    }
+    func isFolder(_ path: String) -> Bool {
+        var isFolder: ObjCBool = false
+        return files.fileExists(atPath: path, isDirectory: &isFolder) && isFolder.boolValue
+    }
+    let children = items(path)
+    let isForeign = children.contains { !isFolder($0) && !($0 as NSString).lastPathComponent.hasPrefix(".") && !$0.hasSuffix("/CACHEDIR.TAG") }
+    let folders = children.filter(isFolder)
+    let profiles = folders.flatMap { folder in
+        files.fileExists(atPath: folder + "/deps") ? [folder] : [folder] + items(folder).filter(isFolder)
+    }
+    return isForeign || !items(path + "/distrib").isEmpty || profiles.contains { folder in
+        !items(folder + "/bundle").isEmpty || items(folder).contains { !isFolder($0) && files.isExecutableFile(atPath: $0) }
+    }
+}
+
+/**
+ * Tells whether a folder is an old build that nobody uses now.
  *
  * - checks the marks of the build tool
- * - checks that no process works in the project
- * - checks that the folder has no recent changes
+ * - checks that the folder has no recent changes and no finished programs
+ * - checks that no process works in the project and no site runs from it
  */
 private func isUnusedBuild(_ path: String, _ activity: Activity) -> Bool {
     let project = (path as NSString).deletingLastPathComponent
     let isBuild = path.hasSuffix("/.next")
         ? FileManager.default.fileExists(atPath: project + "/package.json")
         : FileManager.default.fileExists(atPath: path + "/CACHEDIR.TAG") && FileManager.default.fileExists(atPath: path + "/.rustc_info.json")
-    return isBuild && !activity.uses(project) && isSettled(path)
+    return isBuild && !activity.uses(project) && isSettled(path) && !hasProgram(path) && Sites.read()?.use(project) == false
 }
 
 /**
@@ -164,17 +255,13 @@ private func isUnusedCache(_ path: String, _ activity: Activity) -> Bool {
         && !activity.words.contains(where: name.contains) && !activity.uses(path)
 }
 
-/** Lists everything that the cleaning deletes, by kind. */
-func cleanableKinds() -> [CleanableKind] {
-    let activity = Activity.read()
-    return [
+/** Lists the caches, the temporary files and the logs, by kind. */
+func commonKinds() -> [CleanableKind] {
+    [
         CleanableKind(
             key: "kind:caches", title: tr("App caches", "Кэш праграм", "Кэш программ"),
             paths: knownCaches.map { home + "/Library/Caches/" + $0.folder } + items(home + "/Library/Caches").filter { path in !knownCaches.contains { path.hasSuffix("/Caches/" + $0.folder) } },
             isUnused: isUnusedCache),
-        CleanableKind(
-            key: "kind:builds", title: tr("Builds of your projects", "Зборкі вашых праектаў", "Сборки ваших проектов"),
-            paths: buildFolders(), isUnused: isUnusedBuild),
         CleanableKind(
             key: "kind:packages", title: tr("Package caches", "Кэш пакетаў", "Кэш пакетов"),
             paths: ["/.npm/_cacache", "/.bun/install/cache", "/.cargo/registry"].map { home + $0 },
@@ -186,7 +273,21 @@ func cleanableKinds() -> [CleanableKind] {
         CleanableKind(
             key: "kind:logs", title: tr("App logs", "Журналы праграм (логі)", "Журналы программ (логи)"),
             paths: items(home + "/Library/Logs"), isUnused: { path, _ in isSettled(path) }),
-    ].map { kind in
+    ]
+}
+
+/** Name under which all builds are excluded. */
+let buildsKey = "kind:builds"
+
+/** Lists the builds of projects. */
+func buildsKind() -> CleanableKind {
+    CleanableKind(key: buildsKey, title: buildsPhrase.text, paths: projectFolders(["target", ".next"]), isUnused: isUnusedBuild)
+}
+
+/** Leaves in the kinds only the items that can be deleted now. */
+func usable(_ kinds: [CleanableKind]) -> [CleanableKind] {
+    let activity = Activity.read()
+    return kinds.map { kind in
         var kind = kind
         kind.paths = kind.paths.filter { isDeletable($0) && kind.isUnused($0, activity) }
         return kind
@@ -194,7 +295,7 @@ func cleanableKinds() -> [CleanableKind] {
 }
 
 /** Tells whether a path is a real item inside the home folder, not reached through a link. */
-private func isDeletable(_ path: String) -> Bool {
+func isDeletable(_ path: String) -> Bool {
     guard path.hasPrefix(home + "/"), FileManager.default.fileExists(atPath: path) else {
         return false
     }
@@ -212,7 +313,7 @@ private func isDeletable(_ path: String) -> Bool {
  */
 func clean(while isAllowed: () -> Bool = { true }) -> Int64 {
     var freed: Int64 = 0
-    for kind in cleanableKinds() {
+    for kind in usable(commonKinds() + [buildsKind()]) {
         let sizes = diskUsage(kind.paths)
         for path in kind.paths {
             guard isAllowed() else {
@@ -252,13 +353,17 @@ final class LoadMeter {
         return (used, used + Double(idle))
     }
 
-    /** Tells whether the Mac was busy since the previous call or is too hot. */
-    func isBusy() -> Bool {
+    /** Returns the used share of the processor time since the previous call. */
+    func share() -> Double {
         let current = LoadMeter.ticks()
         defer { previous = current }
         let total = current.total - previous.total
-        let share = total > 0 ? (current.used - previous.used) / total : 0
-        return share >= busyShare || ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
+        return total > 0 ? (current.used - previous.used) / total : 0
+    }
+
+    /** Tells whether the Mac was busy since the previous call or is too hot. */
+    func isBusy() -> Bool {
+        share() >= busyShare || ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
     }
 }
 

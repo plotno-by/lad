@@ -18,6 +18,8 @@ struct SectionView: View {
     let press: () -> Void
     let toggleExclusion: (Row) -> Void
     let toggleRow: (String) -> Void
+    let isRemoving: Bool
+    let remove: (Removal) -> Void
     let allow: (Access) -> Void
     let openSettings: () -> Void
     /** Title of the row whose process is explained. */
@@ -38,13 +40,8 @@ struct SectionView: View {
         isLoading && (report == nil || kind.buttonPhrase?.text != nil || isActing)
     }
 
-    /** Tells that the details give way to the progress. A section that is always open keeps them and its height. */
-    private var isHidingDetails: Bool {
-        isWaiting && !kind.isFixed
-    }
-
     private var rows: [Row] {
-        isHidingDetails ? [] : report?.rows ?? []
+        isWaiting ? [] : report?.rows ?? []
     }
 
     private var isBad: Bool {
@@ -57,12 +54,12 @@ struct SectionView: View {
 
     /** Tells whether the section has more to show than its state. */
     private var hasDetails: Bool {
-        !isHidingDetails && (note != nil || !rows.isEmpty || report?.tip != nil || report?.notice != nil)
+        !isWaiting && (note != nil || !rows.isEmpty || report?.tip != nil || report?.notice != nil)
     }
 
-    /** Text above the rows, or the introduction until the first check starts. */
+    /** Text above the rows. */
     private var note: String? {
-        report == nil && !isHidingDetails ? kind.introPhrase?.text : report?.note
+        report?.note
     }
 
     /** Extra space between the rows and the text next to them. */
@@ -82,7 +79,7 @@ struct SectionView: View {
 
     /** Tells that there is nothing to look at. */
     private var isQuiet: Bool {
-        isWaiting || report?.state == .unchecked || report?.state == .closed || report?.state == .empty || (kind.purpose == .space && rows.isEmpty)
+        isWaiting || report?.state == .unchecked || report?.state == .closed || report?.state == .empty || (kind.purpose == .space && rows.isEmpty && (report?.size ?? 0) == 0)
     }
 
     /** Tells that the open section shows its state in the rows, or in the value of its only row. */
@@ -152,10 +149,25 @@ struct SectionView: View {
             if let note {
                 Note(text: note).padding(.bottom, textGap)
             }
-            ForEach(rows) { row in
-                line(row)
-                if let key = row.keys.first, openedRows.contains(key) {
-                    ForEach(row.children) { line($0, parent: row).padding(.leading, SectionStyle.inset) }
+            if !excludedRows.isEmpty {
+                VStack(alignment: .leading, spacing: SectionStyle.lineGap) {
+                    listHeading(tr("Excluded", "У выключэннях", "В исключениях"))
+                    ForEach(excludedRows) { lines($0) }
+                }
+                .padding(SectionStyle.boxPadding)
+                .background(Palette.background, in: RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Palette.border))
+                .padding(.horizontal, -SectionStyle.boxPadding)
+                if !includedRows.isEmpty {
+                    listHeading(tr("Included", "У спісе", "В списке")).padding(.top, SectionStyle.listGap - SectionStyle.lineGap)
+                }
+            }
+            ForEach(includedRows) { row in
+                if row.isCard {
+                    RowCard(row: row, excluded: excluded, hidesPersonal: hidesPersonal, toggleExclusion: toggleExclusion, allow: allow, explained: explained, explain: explain)
+                        .padding(.top, row.id == includedRows.first?.id ? 0 : SectionStyle.cardGap - SectionStyle.lineGap)
+                } else {
+                    lines(row)
                 }
             }
             if !rows.isEmpty, let access = report?.access {
@@ -175,6 +187,48 @@ struct SectionView: View {
         .padding(.bottom, bottomPadding)
     }
 
+    /** Heading of the excluded or of the other rows. */
+    private func listHeading(_ title: String) -> some View {
+        Text(title).typography(14, .semibold).accessibilityAddTraits(.isHeader)
+    }
+
+    /** Excluded rows, with the excluded items of the other rows under the names of these rows. */
+    private var excludedRows: [Row] {
+        rows.flatMap { row in
+            row.isCard ? [] : row.isExcluded(in: excluded) ? [row] : row.children.filter { $0.isExcluded(in: excluded) }.map { child in
+                var child = child
+                child.detail = row.title
+                return child
+            }
+        }
+    }
+
+    /** Rows without the excluded ones, with the items that are left and their size. */
+    private var includedRows: [Row] {
+        rows.filter { !$0.isExcluded(in: excluded) }.map { row in
+            var row = row
+            guard !row.isCard else {
+                return row
+            }
+            let children = row.children.filter { !$0.isExcluded(in: excluded) }
+            if children.count < row.children.count {
+                row.children = children
+                row.size = children.compactMap(\.size).reduce(0, +)
+                row.value = formatSize(row.size ?? 0)
+            }
+            return row
+        }
+    }
+
+    /** Draws a row and, when it is open, its items. */
+    @ViewBuilder
+    private func lines(_ row: Row) -> some View {
+        line(row)
+        if let key = row.keys.first, openedRows.contains(key) {
+            ForEach(row.children) { line($0, parent: row).padding(.leading, SectionStyle.inset) }
+        }
+    }
+
     /** Draws a row, with the exclusion of its parent when it has one. */
     private func line(_ row: Row, parent: Row? = nil) -> some View {
         let isInherited = parent?.isExcluded(in: excluded) ?? false
@@ -183,17 +237,14 @@ struct SectionView: View {
             row: row, isExcluded: isInherited || row.isExcluded(in: excluded), isInherited: isInherited, isHidden: hidesPersonal && row.personal,
             isShowingChildren: openedRows.contains(key), isExplained: explained == row.title,
             valueColor: valueColor(row), hasEqualDigits: kind.purpose == .space || kind.hasEqualDigits, barColor: kind.isCleanable ? Palette.cleanable : Palette.bar,
-            largestSize: largestSize, values: rows.map(\.value),
-            explain: { explain(row.title) }, toggleExclusion: { toggleExclusion(row) }, toggleChildren: { toggleRow(key) })
+            largestSize: largestSize,
+            explain: { explain(row.title) }, toggleExclusion: { toggleExclusion(row) }, isRemoving: isRemoving, remove: { row.removal.map(remove) }, isKeepingPlace: row.keys.isEmpty && rows.contains { $0.removal != nil }, toggleChildren: { toggleRow(key) })
     }
 
-    /** Color of a value: a problem, an advice or plain text. A row with a measurement takes the color of the section state. */
+    /** Color of a value: a problem, an advice or plain text. */
     private func valueColor(_ row: Row) -> Color {
         guard row.warning else {
             return Palette.text
-        }
-        if row.measurement != nil {
-            return isBad ? Palette.warning : Palette.advice
         }
         return isBad ? Palette.warning : isAdvising ? Palette.advice : Palette.text
     }

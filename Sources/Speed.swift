@@ -2,7 +2,6 @@
  * @see https://developer.apple.com/documentation/kernel/1502863-host_statistics64
  * @see https://developer.apple.com/documentation/foundation/processinfo/thermalstate-swift.enum
  * @see https://developer.apple.com/documentation/foundation/processinfo/islowpowermodeenabled
- * @see https://developer.chrome.com/docs/extensions/reference/manifest
  */
 import AppKit
 import Foundation
@@ -23,9 +22,22 @@ func kernelValue(_ name: String) -> Int32 {
     return value
 }
 
-/** Collects the used memory, the swap and the memory pressure. */
-func collectMemory() -> Report {
-    var report = Report()
+/** Amounts of memory in bytes. */
+struct MemoryUsage {
+    /** Memory that the apps can get, with the cached files that macOS gives back on demand. */
+    let free: Int64
+    let total: Int64
+    /** Size of the swap file. */
+    let swap: Int64
+}
+
+/**
+ * Reads the use of the memory.
+ *
+ * - counts the memory of the apps, of the system and of the compressor as used, as Activity Monitor does
+ * - counts the rest as free
+ */
+func readMemory() -> MemoryUsage? {
     var stats = vm_statistics64()
     var count = mach_msg_type_number_t(MemoryLayout<vm_statistics64>.size / MemoryLayout<integer_t>.size)
     let status = withUnsafeMutablePointer(to: &stats) { pointer in
@@ -33,37 +45,15 @@ func collectMemory() -> Report {
             host_statistics64(mach_host_self(), HOST_VM_INFO64, $0, &count)
         }
     }
-    let total = Int64(ProcessInfo.processInfo.physicalMemory)
-    if status == KERN_SUCCESS {
-        let programs = Int64(stats.internal_page_count) - Int64(stats.purgeable_count)
-        let pages = programs + Int64(stats.wire_count) + Int64(stats.compressor_page_count)
-        let used = pages * Int64(getpagesize())
-        report.rows.append(
-            Row(title: tr("Used", "Занята", "Занято"), detail: tr("\(formatMemory(used)) of \(formatMemory(total))", "\(formatMemory(used)) з \(formatMemory(total))", "\(formatMemory(used)) из \(formatMemory(total))"), value: formatPercent(Int(used * 100 / total))))
+    guard status == KERN_SUCCESS else {
+        return nil
     }
+    let pages = Int64(stats.internal_page_count) - Int64(stats.purgeable_count) + Int64(stats.wire_count) + Int64(stats.compressor_page_count)
+    let total = Int64(ProcessInfo.processInfo.physicalMemory)
     var swap = xsw_usage()
     var size = MemoryLayout<xsw_usage>.size
     sysctlbyname("vm.swapusage", &swap, &size, nil, 0)
-    report.rows.append(
-        Row(
-            title: tr("Swap file", "Файл падпампоўкі", "Файл подкачки"),
-            value: formatMemory(Int64(swap.xsu_used)), warning: Int64(swap.xsu_used) > total / 4))
-    let pressure = kernelValue("kern.memorystatus_vm_pressure_level")
-    report.isBad = pressure >= 2
-    if pressure >= 4 {
-        report.verdict = tr("Not enough", "Не хапае", "Не хватает")
-        report.tip = tr("This slows the Mac down. Close the apps and tabs you do not need.", "Праз гэта Mac тармозіць. Закрыйце непатрэбныя праграмы і ўкладкі.", "Из-за этого Mac тормозит. Закройте ненужные программы и вкладки.")
-    } else if report.isBad {
-        report.verdict = tr("Almost full", "Амаль скончылася", "Почти закончилась")
-        report.tip = tr("Close what you do not need.", "Закрыйце лішняе.", "Закройте лишнее.")
-    } else if Int64(swap.xsu_used) > total / 4 {
-        report.verdict = tr("Enough for now", "Пакуль хапае", "Пока хватает")
-        report.note = tr("Some apps may open slower.", "Частка праграм можа адкрывацца павольней.", "Часть программ может открываться медленнее.")
-        report.state = .limited
-    } else {
-        report.verdict = tr("Enough", "Хапае", "Хватает")
-    }
-    return report
+    return MemoryUsage(free: max(0, total - pages * Int64(getpagesize())), total: total, swap: Int64(swap.xsu_used))
 }
 
 /** Formats a number of bytes of memory for display. */
@@ -71,34 +61,15 @@ func formatMemory(_ bytes: Int64) -> String {
     formatBytes(bytes, .memory)
 }
 
-/** Collects the thermal state and the low power mode. */
-func collectHeat() -> Report {
-    var report = Report()
-    let heat: (String, Bool)
+/** Returns how macOS rates the temperature of the whole Mac, because it gives no degrees, and tells whether it is too high. */
+func heat() -> (state: String, isBad: Bool) {
     switch ProcessInfo.processInfo.thermalState {
-    case .nominal: heat = (tr("Normal", "Звычайны", "Обычный"), false)
-    case .fair: heat = (tr("Slightly above normal", "Крыху вышэйшы за звычайны", "Чуть выше обычного"), false)
-    case .serious: heat = (tr("High", "Моцны", "Сильный"), true)
-    case .critical: heat = (tr("Too high", "Занадта моцны", "Слишком сильный"), true)
-    @unknown default: heat = (tr("Unknown", "Невядома", "Неизвестно"), false)
+    case .nominal: (tr("Normal", "Звычайны", "Обычный"), false)
+    case .fair: (tr("Slightly above normal", "Крыху вышэйшы за звычайны", "Чуть выше обычного"), false)
+    case .serious: (tr("High", "Моцны", "Сильный"), true)
+    case .critical: (tr("Too high", "Занадта моцны", "Слишком сильный"), true)
+    @unknown default: (tr("Unknown", "Невядома", "Неизвестно"), false)
     }
-    let saving = ProcessInfo.processInfo.isLowPowerModeEnabled
-    report.rows = [
-        Row(title: tr("Heat", "Нагрэў", "Нагрев"), value: heat.0, warning: heat.1),
-        Row(title: tr("Low Power Mode", "Рэжым энергазберажэння", "Режим энергосбережения"), value: saving ? tr("On", "Уключаны", "Включён") : tr("Off", "Выключаны", "Выключен"), warning: saving),
-    ]
-    report.isBad = heat.1
-    if heat.1 {
-        report.verdict = tr("Very hot", "Моцна нагрэўся", "Сильно нагрелся")
-        report.tip = tr("The Mac may slow down. Take it out of the sun and close heavy apps.", "Mac можа тармазіць. Прыбярыце яго з сонца, закрыйце цяжкія праграмы.", "Mac может тормозить. Уберите его с солнца, закройте тяжёлые программы.")
-    } else if saving {
-        report.verdict = tr("Works slower to save power", "Беражэ зарад, працуе павольней", "Бережёт заряд, работает медленнее")
-        report.tip = tr("You can turn this off in the settings: \(SettingsPage.battery.path).", "Гэта можна выключыць у наладах: \(SettingsPage.battery.path).", "Это можно выключить в настройках: \(SettingsPage.battery.path).")
-        report.state = .advising
-    } else {
-        report.verdict = tr("Normal", "У норме", "В норме")
-    }
-    return report
 }
 
 /**
@@ -180,64 +151,5 @@ func collectStartup() -> Report {
         report.tip = tr("Some apps may not work without their services. Turn off only what you know.", "Без некаторых служб праграмы могуць не працаваць. Адключайце толькі тое, што ведаеце.", "Без некоторых служб программы могут не работать. Отключайте только то, что знаете.")
     }
     report.notice = (report.notice ?? "") + tr("See the full list and turn items off in the settings.", "Паглядзець увесь спіс і адключыць лішняе можна ў наладах.", "Посмотреть весь список и отключить лишнее можно в настройках.")
-    return report
-}
-
-/** Reads the display name of an extension from its folder. */
-func extensionName(_ folder: URL) -> String? {
-    guard let data = try? Data(contentsOf: folder.appendingPathComponent("manifest.json")),
-        let manifest = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], let name = manifest["name"] as? String
-    else {
-        return nil
-    }
-    guard name.hasPrefix("__MSG_"), let locale = manifest["default_locale"] as? String else {
-        return name
-    }
-    let key = name.dropFirst(6).dropLast(2).lowercased()
-    let path = folder.appendingPathComponent("_locales/\(locale)/messages.json")
-    let messages = (try? Data(contentsOf: path)).flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
-    let entry = messages?.first { $0.key.lowercased() == key }?.value as? [String: Any]
-    return entry?["message"] as? String ?? name
-}
-
-/** Collects the installed extensions of Chrome and Safari. */
-func collectExtensions() -> Report {
-    var report = Report()
-    let files = FileManager.default
-    let root = URL(fileURLWithPath: home + "/Library/Application Support/Google/Chrome")
-    var total = 0
-    if files.fileExists(atPath: root.path) {
-        if let profiles = try? files.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) {
-            var names = Set<String>()
-            for profile in profiles {
-                let folder = profile.appendingPathComponent("Extensions")
-                for item in (try? files.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [] {
-                    let versions = try? files.contentsOfDirectory(at: item, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)
-                    if let name = versions?.compactMap(extensionName).first {
-                        names.insert(name)
-                    }
-                }
-            }
-            total += names.count
-            report.rows += names.sorted().map { Row(title: $0, value: "Chrome") }
-        } else {
-            report.notice = tr("To see Chrome extensions, full disk access is needed.", "Каб убачыць пашырэнні Chrome, патрэбны поўны доступ да дыска.", "Чтобы увидеть расширения Chrome, нужен полный доступ к диску.")
-        }
-    }
-    var safari = Set<String>()
-    for kind in ["com.apple.Safari.web-extension", "com.apple.Safari.extension"] {
-        for line in run("/usr/bin/pluginkit", ["-mAv", "-p", kind], timeout: 15).output.split(separator: "\n") {
-            if let path = line.split(separator: "\t").last, let name = applicationName(String(path)) {
-                safari.insert(name)
-            }
-        }
-    }
-    total += safari.count
-    report.rows += safari.sorted().map { Row(title: $0, value: "Safari") }
-    if total > 0 {
-        report.verdict = tr(plural(total, "extension", "extensions"), count(total, "пашырэнне", "пашырэнні", "пашырэнняў"), count(total, "расширение", "расширения", "расширений"))
-    } else {
-        report.verdict = report.notice == nil ? nothing : tr("None in Safari", "У Safari няма", "В Safari нет")
-    }
     return report
 }

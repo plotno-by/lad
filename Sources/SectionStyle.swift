@@ -17,6 +17,12 @@ enum SectionStyle {
     static let buttonBottom = 12.0
     /** Extra space between the rows and the text next to them. */
     static let textGap = 4.0
+    /** Space inside the box with the excluded rows, which reaches as far out of the lines of the section to keep the buttons in one column. */
+    static let boxPadding = 12.0
+    /** Space between two cards. */
+    static let cardGap = 16.0
+    /** Space between the box with the excluded rows and the other rows. */
+    static let listGap = 24.0
     /** Space above and below the text beside a button. */
     static let buttonTextPadding = 8.0
 }

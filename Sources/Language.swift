@@ -63,7 +63,6 @@ struct Phrase: Decodable {
 /** Page of the macOS settings that a text mentions. */
 enum SettingsPage {
     case location
-    case localNetwork
     case automation
     case files
     case battery
@@ -79,7 +78,6 @@ enum SettingsPage {
         let names: [String]
         switch self {
         case .location: names = isRussian ? ["Конфиденциальность и безопасность", "Службы геолокации"] : ["Privacy & Security", "Location Services"]
-        case .localNetwork: names = isRussian ? ["Конфиденциальность и безопасность", "Локальная сеть"] : ["Privacy & Security", "Local Network"]
         case .automation: names = isRussian ? ["Конфиденциальность и безопасность", "Автоматизация"] : ["Privacy & Security", "Automation"]
         case .files: names = isRussian ? ["Конфиденциальность и безопасность", "Файлы и папки"] : ["Privacy & Security", "Files & Folders"]
         case .battery: names = isRussian ? ["Аккумулятор"] : ["Battery"]

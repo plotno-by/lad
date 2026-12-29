@@ -18,8 +18,10 @@ struct QuestionView: View {
             .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
                 Spacer(minLength: 0)
-                Button(tr("Cancel", "Скасаваць", "Отмена")) { model.question = nil }
-                    .buttonStyle(ControlStyle(isQuiet: true)).keyboardShortcut(.cancelAction)
+                if !isOnlyMessage {
+                    Button(tr("Cancel", "Скасаваць", "Отмена")) { model.question = nil }
+                        .buttonStyle(ControlStyle(isQuiet: true)).keyboardShortcut(.cancelAction)
+                }
                 confirmation
             }
         }
@@ -27,6 +29,14 @@ struct QuestionView: View {
         .frame(width: 448, alignment: .leading)
         .foregroundStyle(Palette.text)
         .background(Palette.card)
+    }
+
+    /** Tells that the window has nothing to cancel. */
+    private var isOnlyMessage: Bool {
+        if case .failure = question {
+            return true
+        }
+        return false
     }
 
     @ViewBuilder
@@ -55,11 +65,42 @@ struct QuestionView: View {
             .buttonStyle(ControlStyle(isDanger: true))
             .disabled(model.isCleaning)
             .opacity(model.isCleaning ? 0.5 : 1)
+        case .removal(let removal, let isRunning):
+            if case .chromium(let copies) = removal.kind, let item = copies.first {
+                let text = "Open \(item.browser.name)"
+                Button(tr(text, text, text)) {
+                    model.question = nil
+                    model.openExtension(removal, copies)
+                }
+                .buttonStyle(ControlStyle()).keyboardShortcut(.defaultAction)
+            } else {
+                let text = isRunning ? "Quit and Remove" : "Remove"
+                Button(tr(text, text, text)) {
+                    model.question = nil
+                    model.startRemoval(removal, quits: isRunning)
+                }
+                .buttonStyle(ControlStyle(isDanger: true))
+            }
+        case .failure:
+            Button("OK") { model.question = nil }.buttonStyle(ControlStyle()).keyboardShortcut(.defaultAction)
         }
     }
 
     private var title: String {
         switch question {
+        case .removal(let removal, let isRunning):
+            var text = isRunning ? "Quit \(removal.title) and move it to the Trash?" : "Move \(removal.title) to the Trash?"
+            if case .chromium(let copies) = removal.kind, let item = copies.first {
+                text = "Remove \(removal.title) in \(item.browser.name)"
+            }
+            return tr(text, text, text)
+        case .failure(let removal, let failure):
+            if case .chromium(let copies) = removal.kind, let item = copies.first {
+                let text = failure == .closed ? "Allow access to \(item.browser.name)" : "The page of \(removal.title) did not open"
+                return tr(text, text, text)
+            }
+            let text = failure == .data ? "Data of \(removal.title) was not removed" : failure == .running ? "\(removal.title) is still open" : failure == .closed ? "Allow access to Finder" : "\(removal.title) was not removed"
+            return tr(text, text, text)
         case .reset: return ResetText.title
         case .background: return tr("Allow \(appName) to work in the background?", "Дазволіць \(appName) працаваць у фоне?", "Разрешить \(appName) работать в фоне?")
         case .clean: return tr("Clean \(formatSize(model.cleanable))?", "Ачысціць \(formatSize(model.cleanable))?", "Очистить \(formatSize(model.cleanable))?")
@@ -68,11 +109,50 @@ struct QuestionView: View {
 
     private var message: String {
         switch question {
+        case .removal(let removal, _):
+            let paths = removal.paths.map { $0.replacingOccurrences(of: home + "/", with: "~/") }.joined(separator: "\n")
+            let webApp = removal.kind == .app ? removal.paths.first.flatMap(WebApp.read) : nil
+            let text: String
+            if case .chromium(let copies) = removal.kind, let item = copies.first {
+                text = (copies.count > 1
+                    ? "It is in \(copies.count) profiles of \(item.browser.name). Its page will open in each of them. Click Remove there."
+                    : "Its page will open in \(item.browser.name). Click Remove there.")
+                    + " If sync is on, the extension will also be removed from your other computers."
+            } else if removal.kind == .safari {
+                text = "This extension is part of the \(removal.title) app, so the whole app will go to the Trash. To keep the app, turn off the extension in Safari settings."
+            } else if case .safari = webApp {
+                text = "This app was installed from Safari. " + (hasFullAccess()
+                    ? "Its data will go to the Trash too, and you will be signed out of the site in it."
+                    : "Its data stays on the Mac. To remove it too, first give \(appName) full access to the disk.")
+            } else if let webApp, let browser = webApp.browser {
+                text = "This app was installed from \(browser). Its data stays there, and \(browser) can bring the app back. To remove it completely, open \(webApp.page)."
+            } else if removal.kind == .app {
+                text = "To free \(removal.size), empty the Trash afterwards. Data of the app stays on the Mac."
+            } else {
+                text = "\(removal.size). Settings and files of this app will go too:\n\(paths)"
+            }
+            return tr(text, text, text)
+        case .failure(let removal, let failure):
+            let text: String
+            if case .chromium(let copies) = removal.kind, let item = copies.first {
+                text = failure == .closed
+                    ? "Turn on \(item.browser.fullName) for \(appName) in the settings: \(SettingsPage.automation.path)."
+                    : "Open \(item.browser.scheme)://extensions in \(item.browser.name) and remove it there."
+                return tr(text, text, text)
+            }
+            switch failure {
+            case .running: text = "It may be waiting for your answer. Nothing was removed. Quit it, then click Remove again."
+            case .closed: text = "Turn on Finder for \(appName) in the settings: \(SettingsPage.automation.path)."
+            case .data: text = "The app is in the Trash, but its data stays on the Mac."
+            case .installed: text = "Its app may still be on this Mac."
+            case .cancelled, .unknown: text = "Try to do it in Finder."
+            }
+            return tr(text, text, text)
         case .reset: return ResetText.message
         case .clean:
             return tr("Deleted forever: \(model.cleanableNames). Your own files stay.", "Выдаліцца назаўсёды: \(model.cleanableNames). Вашы файлы застануцца.", "Удалится навсегда: \(model.cleanableNames). Ваши файлы останутся.")
         case .background:
-            return tr("\(appName) will start with the Mac and permanently delete everything in “\(cleanableTitle)” without asking. Your own files stay.", "\(appName) будзе запускацца разам з Mac і без пытанняў выдаляць назаўсёды ўсё з раздзела «\(cleanableTitle)». Вашы файлы застануцца.", "\(appName) будет запускаться вместе с Mac и без вопросов удалять навсегда всё из раздела «\(cleanableTitle)». Ваши файлы останутся.")
+            return tr("\(appName) will start with the Mac and permanently delete everything in “\(cleanableTitle)” and “\(buildsPhrase.text)” without asking. Your own files stay.", "\(appName) будзе запускацца разам з Mac і без пытанняў выдаляць назаўсёды ўсё з раздзелаў «\(cleanableTitle)» і «\(buildsPhrase.text)». Вашы файлы застануцца.", "\(appName) будет запускаться вместе с Mac и без вопросов удалять навсегда всё из разделов «\(cleanableTitle)» и «\(buildsPhrase.text)». Ваши файлы останутся.")
         }
     }
 }
@@ -115,15 +195,22 @@ struct Questions: ViewModifier {
 }
 
 extension Model {
-    /** Report of the section with the cleanable files. */
-    private var cleanableReport: Report? {
-        sections.firstIndex { $0.isCleanable }.flatMap { reports[$0] }
-    }
-
-    /** Names of the kinds with the bytes that the cleaning deletes from them. */
+    /** Names of the kinds with the bytes that the cleaning deletes from them, empty until every section with them is checked. */
     private var cleanableSizes: [(name: String, size: Int64)] {
-        (cleanableReport?.rows ?? []).map { ($0.title.prefix(1).lowercased() + $0.title.dropFirst(), cleanableSize($0, excluding: excluded)) }
-            .filter { $0.size > 0 }
+        let indices = sections.indices.filter { sections[$0].isCleanable }
+        guard indices.allSatisfy({ reports[$0] != nil }) else {
+            return []
+        }
+        func lowercased(_ title: String) -> String {
+            title.prefix(1).lowercased() + title.dropFirst()
+        }
+        return indices.flatMap { index -> [(name: String, size: Int64)] in
+            let rows = reports[index]?.rows ?? []
+            if sections[index].name.en == buildsPhrase.en {
+                return [(lowercased(buildsPhrase.text), rows.filter { !$0.isExcluded(in: excluded) }.compactMap(\.size).reduce(0, +))]
+            }
+            return rows.map { (lowercased($0.title), cleanableSize($0, excluding: excluded)) }
+        }.filter { $0.size > 0 }
     }
 
     /** Bytes that the cleaning deletes, zero until they are known. */

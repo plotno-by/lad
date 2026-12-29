@@ -29,12 +29,14 @@ struct SectionKind {
     let collect: () -> Report
     /** Heading that opens a group of sections. */
     var headingPhrase: Phrase?
+    /** Label that sets the sections from this one to the end of the group apart, inside the same panel. */
+    var dividerPhrase: Phrase?
     /** Reads many files, so it runs after the other heavy sections. */
     var isHeavy = false
+    /** Measures the load, so it waits until the other automatic checks end. */
+    var isLast = false
     /** Label of the button that starts the section, when it does not start by itself. */
     var buttonPhrase: Phrase?
-    /** Text shown before the first start. */
-    var introPhrase: Phrase?
     /** Shows every row at all times and keeps its place in the panel. */
     var isFixed = false
     /** Address of the page of the macOS settings where the user changes what the rows show. */
@@ -51,7 +53,7 @@ struct SectionKind {
     }
     /** Tells that the section holds the files that the cleaning deletes. */
     var isCleanable: Bool {
-        name.en == cleanablePhrase.en
+        [cleanablePhrase.en, buildsPhrase.en].contains(name.en)
     }
     /** Seconds between two automatic checks. */
     var interval: Double {
@@ -68,10 +70,16 @@ let diskInterval = 3600.0
 /** Seconds between the searches for sections whose check is due. */
 let timerInterval = 30.0
 
+/** Seconds that a browser gets to open its windows or to quit. */
+private let browserDelay = 3.0
+
 /** Title of the section whose size is marked on the disk bar. */
 private let cleanablePhrase = Phrase("What can be cleaned", "Што можна ачысціць", "Что можно почистить")
 
-/** Title of that section in the current language. */
+/** Title of the section with the builds, which the cleaning deletes too. */
+let buildsPhrase = Phrase("Builds of your projects", "Зборкі вашых праектаў", "Сборки ваших проектов")
+
+/** Title of the first of these sections in the current language. */
 var cleanableTitle: String {
     cleanablePhrase.text
 }
@@ -81,31 +89,28 @@ let pictureHeight = 16000.0
 
 /** Sections in the order of display. */
 let sections = [
-    SectionKind(name: Phrase("My Mac", "Мой Mac", "Мой Mac"), purpose: .health, collect: collectMac),
-    SectionKind(name: Phrase("VPN", "VPN", "VPN"), purpose: .advice, collect: collectVpn, headingPhrase: Phrase("Network", "Сетка", "Сеть"), isFixed: true, settings: "x-apple.systempreferences:com.apple.NetworkExtensionSettingsUI.NESettingsUIExtension"),
+    SectionKind(name: Phrase("Overview", "Агляд", "Обзор"), purpose: .health, collect: collectMac),
     SectionKind(name: Phrase("Network configuration", "Канфігурацыя сеткі", "Конфигурация сети"), purpose: .advice, collect: collectNetwork, isFixed: true),
     SectionKind(name: Phrase("Wi-Fi", "Wi-Fi", "Wi-Fi"), purpose: .health, collect: collectWifi, isFixed: true),
-    SectionKind(name: Phrase("Response time (ping)", "Час водгуку (пінг)", "Время отклика (пинг)"), purpose: .health, collect: collectResponse, isFixed: true),
-    SectionKind(name: Phrase("Internet speed", "Хуткасць інтэрнэту", "Скорость интернета"), purpose: .health, collect: collectSpeed, buttonPhrase: Phrase("Check", "Праверыць", "Проверить"), introPhrase: Phrase("The check may use several hundred megabytes.", "На праверку можа пайсці некалькі сотняў мегабайтаў.", "На проверку может уйти несколько сотен мегабайт."), isFixed: true),
-    SectionKind(name: cleanablePhrase, purpose: .space, collect: collectCleanable, headingPhrase: Phrase("What fills the disk", "Што займае дыск", "Что забивает диск"), isHeavy: true),
-    SectionKind(name: Phrase("Old files in Downloads", "Даўно ляжыць у «Загрузках»", "Давно лежит в «Загрузках»"), purpose: .space, collect: collectDownloads),
-    SectionKind(name: Phrase("Large files", "Вялікія файлы", "Большие файлы"), purpose: .space, collect: collectLargeFiles),
-    SectionKind(name: Phrase("Old Docker images", "Старыя вобразы Docker", "Старые образы Docker"), purpose: .space, collect: collectDocker),
-    SectionKind(name: Phrase("Apps you can remove", "Праграмы, якія можна выдаліць", "Программы, которые можно удалить"), purpose: .space, collect: collectApplications, isHeavy: true),
+    SectionKind(name: Phrase("VPN", "VPN", "VPN"), purpose: .advice, collect: collectVpn, isFixed: true, settings: "x-apple.systempreferences:com.apple.NetworkExtensionSettingsUI.NESettingsUIExtension"),
+    SectionKind(name: Phrase("Large files", "Вялікія файлы", "Большие файлы"), purpose: .space, collect: collectLargeFiles, headingPhrase: Phrase("Disk", "Што займае дыск", "Что забивает диск")),
+    SectionKind(name: Phrase("Downloads folder", "Папка «Загрузкі»", "Папка «Загрузки»"), purpose: .space, collect: collectDownloads),
+    SectionKind(name: Phrase("Apps", "Apps", "Apps"), purpose: .space, collect: collectApplications, isHeavy: true),
     SectionKind(name: Phrase("Leftovers of removed apps", "Рэшткі выдаленых праграм", "Остатки удалённых программ"), purpose: .space, collect: collectLeftovers, isHeavy: true),
-    SectionKind(name: Phrase("node_modules in old projects", "node_modules у старых праектах", "node_modules в старых проектах"), purpose: .space, collect: collectModules, isHeavy: true),
-    SectionKind(name: Phrase("Xcode files", "Файлы Xcode", "Файлы Xcode"), purpose: .space, collect: collectXcode, isHeavy: true),
+    SectionKind(name: cleanablePhrase, purpose: .space, collect: collectCleanable, isHeavy: true),
     SectionKind(name: Phrase("iPhone and iPad backups", "Рэзервовыя копіі iPhone і iPad", "Резервные копии iPhone и iPad"), purpose: .space, collect: collectBackups, isHeavy: true),
     SectionKind(name: Phrase("Messages and Mail attachments", "Укладанні «Паведамленняў» і «Пошты»", "Вложения «Сообщений» и «Почты»"), purpose: .space, collect: collectAttachments, isHeavy: true),
     SectionKind(name: Phrase("Local disk snapshots", "Лакальныя здымкі дыска", "Локальные снимки диска"), purpose: .space, collect: collectSnapshots),
     SectionKind(name: Phrase("Duplicate files", "Аднолькавыя файлы", "Одинаковые файлы"), purpose: .space, collect: collectDuplicates, isHeavy: true, buttonPhrase: Phrase("Find", "Знайсці", "Найти")),
-    SectionKind(name: Phrase("Memory", "Аператыўная памяць", "Оперативная память"), purpose: .health, collect: collectMemory, headingPhrase: Phrase("What slows the Mac down", "Што тармозіць", "Что тормозит")),
-    SectionKind(name: Phrase("What loads the Mac now", "Што нагружае Mac зараз", "Что нагружает Mac сейчас"), purpose: .advice, collect: collectProcesses, hasEqualDigits: true),
+    SectionKind(name: buildsPhrase, purpose: .space, collect: collectBuilds, dividerPhrase: Phrase("Development", "Распрацоўка", "Разработка"), isHeavy: true),
+    SectionKind(name: Phrase("Old Docker images", "Старыя вобразы Docker", "Старые образы Docker"), purpose: .space, collect: collectDocker),
+    SectionKind(name: Phrase("node_modules in old projects", "node_modules у старых праектах", "node_modules в старых проектах"), purpose: .space, collect: collectModules, isHeavy: true),
+    SectionKind(name: Phrase("Xcode files", "Файлы Xcode", "Файлы Xcode"), purpose: .space, collect: collectXcode, isHeavy: true),
+    SectionKind(name: Phrase("What loads the Mac now", "Што нагружае Mac зараз", "Что нагружает Mac сейчас"), purpose: .advice, collect: collectProcesses, headingPhrase: Phrase("What slows the Mac down", "Што тармозіць", "Что тормозит"), isLast: true, hasEqualDigits: true),
     SectionKind(name: Phrase("Browser tabs", "Укладкі браўзера", "Вкладки браузера"), purpose: .advice, collect: collectTabs),
     SectionKind(name: Phrase("Browser extensions", "Пашырэнні браўзераў", "Расширения браузеров"), purpose: .advice, collect: collectExtensions),
     SectionKind(name: Phrase("Starts with the Mac", "Запускаецца разам з Mac", "Запускается вместе с Mac"), purpose: .advice, collect: collectStartup, settings: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension"),
     SectionKind(name: Phrase("What macOS is doing", "Чым занятая macOS", "Чем занята macOS"), purpose: .health, collect: collectBackground),
-    SectionKind(name: Phrase("Heat and power saving", "Перагрэў і эканомія зараду", "Перегрев и экономия заряда"), purpose: .health, collect: collectHeat),
     SectionKind(name: Phrase("Malware", "Шкодныя праграмы", "Вредоносные программы"), purpose: .health, collect: collectThreats, headingPhrase: Phrase("Security", "Бяспека", "Безопасность")),
 ]
 
@@ -116,12 +121,18 @@ enum Question: Identifiable {
     case background(Schedule)
     /** Return to the state before the first launch. */
     case reset
+    /** Removal of an item, and whether its app is running and has to quit first. */
+    case removal(Removal, isRunning: Bool)
+    /** Reason why an item was not removed. */
+    case failure(Removal, RemovalFailure)
 
     var id: String {
         switch self {
         case .clean: return "clean"
         case .background: return "background"
         case .reset: return "reset"
+        case .removal: return "removal"
+        case .failure: return "failure"
         }
     }
 }
@@ -161,6 +172,10 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
             Model.isCleaningNow = isCleaning
         }
     }
+    /** Paths that are being moved to the Trash. */
+    @Published var removing = Set<String>()
+    /** Sections to collect again when the user returns from the browser. */
+    var awaited = Set<Int>()
     /** Tells the delegate of the app that files are being deleted. */
     private(set) static var isCleaningNow = false
     /** Tells that the window was closed during the cleaning and nothing else keeps the app running. */
@@ -198,7 +213,7 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
         super.init()
         if !needsAgreement {
             if UserDefaults.standard.object(forKey: "accessWizard") == nil {
-                Access.asked = [Access.downloads.rawValue, Access.localNetwork.rawValue, Access.startup.rawValue]
+                Access.asked = [Access.downloads.rawValue, Access.startup.rawValue]
                 UserDefaults.standard.set(true, forKey: "accessWizard")
             }
             start()
@@ -274,10 +289,10 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
         }
     }
 
-    /** Collects the section of an answered permission and goes to the next step. */
+    /** Collects the sections of an answered permission and goes to the next step. */
     private func finishRequest(_ access: Access) {
         isRequesting = false
-        if let index = sections.firstIndex(where: { $0.name.en == access.section }) {
+        for index in sections.indices where sections[index].name.en == access.section || reports[index]?.access == access {
             reload(index)
         }
         if steps.first == access {
@@ -299,6 +314,9 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
             self, selector: #selector(checkAccess), name: NSApplication.didBecomeActiveNotification, object: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(refreshDue), name: NSApplication.didChangeOcclusionStateNotification, object: nil)
+        for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
+            NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(followBrowser), name: name, object: nil)
+        }
         let timer = Timer(timeInterval: timerInterval, target: self, selector: #selector(runDue), userInfo: nil, repeats: true)
         timer.tolerance = timerInterval / 3
         RunLoop.main.add(timer, forMode: .common)
@@ -320,10 +338,22 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
         }
     }
 
+    /** Collects the browser tabs again when a browser has opened or closed, once it has had time to do so. */
+    @objc private func followBrowser(_ notification: Notification) {
+        let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+        guard ["com.google.Chrome", "com.apple.Safari"].contains(app?.bundleIdentifier) else {
+            return
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + browserDelay) {
+            sections.indices.filter { sections[$0].name.en == Access.safari.section }.forEach(self.reload)
+        }
+    }
+
     /**
      * Checks the permissions again when the user returns to the window.
      *
-     * - collects the incomplete sections and the followed sections again
+     * - collects the incomplete sections, the followed sections and the processes again
+     * - collects the extensions again after their page was opened in the browser
      * - collects every section when the full disk access appears
      */
     @objc private func checkAccess() {
@@ -332,6 +362,9 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
             load(index)
         }
         followed.forEach(reload)
+        awaited.forEach(reload)
+        awaited = []
+        sections.indices.filter { sections[$0].isLast && reports[$0] != nil }.forEach(reload)
         guard !hasAccess, hasFullAccess() else {
             return
         }
@@ -510,7 +543,7 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
     }
 
     /** Collects a section without a sign in the window, once more if its check is already running. */
-    private func reload(_ index: Int) {
+    func reload(_ index: Int) {
         if running.contains(index) {
             stale.insert(index)
         } else {
@@ -557,6 +590,11 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
         return dates.count == indices.count ? dates.min() : nil
     }
 
+    /** Tells that an automatic check runs, except the one that waits for the others. */
+    private var isChecking: Bool {
+        running.contains { !sections[$0].isManual && !sections[$0].isLast }
+    }
+
     /**
      * Collects one section on a background queue and publishes its report.
      *
@@ -573,6 +611,9 @@ final class Model: NSObject, ObservableObject, CLLocationManagerDelegate {
         let queue = sections[index].isHeavy ? heavyQueue : DispatchQueue.global(qos: .utility)
         let language = self.language
         queue.async {
+            while sections[index].isLast, DispatchQueue.main.sync(execute: { self.isChecking }) {
+                Thread.sleep(forTimeInterval: 0.5)
+            }
             var report = sections[index].collect()
             let excludable = report.rows.filter { !$0.keys.isEmpty }
             if !excludable.isEmpty, excludable.count == report.rows.count, excludable.allSatisfy({ $0.isExcluded(in: excludedKeys()) }) {
@@ -661,13 +702,11 @@ struct LadApp: App {
 
     var body: some Scene {
         Window("\(appName)", id: "main") {
-            VStack(spacing: 0) {
-                WindowHeader(model: model)
-                ScrollView {
-                    VStack(spacing: 0) {
-                        Content(model: model)
-                        WindowFooter(model: model)
-                    }
+            Group {
+                if model.needsAgreement {
+                    AgreementView(model: model)
+                } else {
+                    main
                 }
             }
             .ignoresSafeArea(.container, edges: .top)
@@ -675,11 +714,6 @@ struct LadApp: App {
             .background(WindowButtons())
             .preferredColorScheme(.dark)
             .frame(minWidth: 560, minHeight: 480)
-            .overlay(alignment: .bottomTrailing) { UpdateMessage(language: model.language, isMain: model.hasAccess) }
-            .modifier(Questions(model: model))
-            .sheet(isPresented: .constant(model.needsAgreement)) {
-                AgreementView(model: model).frame(width: 448, height: 624).background(QuitPermission()).preferredColorScheme(.dark).interactiveDismissDisabled()
-            }
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 720, height: 860)
@@ -696,5 +730,20 @@ struct LadApp: App {
                 .keyboardShortcut("r", modifiers: isDevelopment ? [.command, .control] : .command)
             }
         }
+    }
+
+    /** Contents of the window after the acceptance of the agreement. */
+    private var main: some View {
+        VStack(spacing: 0) {
+            WindowHeader(model: model)
+            ScrollView {
+                VStack(spacing: 0) {
+                    Content(model: model)
+                    WindowFooter(model: model)
+                }
+            }
+        }
+        .overlay(alignment: .bottomTrailing) { UpdateMessage(language: model.language, isMain: model.hasAccess) }
+        .modifier(Questions(model: model))
     }
 }

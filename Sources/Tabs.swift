@@ -8,9 +8,11 @@ import AppKit
 /** Tab from a session file of Chrome. */
 struct SessionTab {
     var title = ""
+    var address = ""
     var active: Date?
     var selected = -1
     var titles: [Int: String] = [:]
+    var addresses: [Int: String] = [:]
 }
 
 /** Little-endian reader of a session file. */
@@ -78,6 +80,7 @@ func parseSession(_ data: Data) -> [SessionTab]? {
             let units = stride(from: 0, to: title.count - 1, by: 2).map { UInt16(title[$0]) | UInt16(title[$0 + 1]) << 8 }
             let name = text.isEmpty ? String(decoding: url, as: UTF8.self) : String(decoding: units, as: UTF16.self)
             tabs[tab, default: SessionTab()].titles[Int(index)] = name
+            tabs[tab, default: SessionTab()].addresses[Int(index)] = String(decoding: url, as: UTF8.self)
         case 7:
             if let tab = body.read(Int32.self), let index = body.read(Int32.self) {
                 tabs[tab, default: SessionTab()].selected = Int(index)
@@ -105,7 +108,9 @@ func parseSession(_ data: Data) -> [SessionTab]? {
     }
     return tabs.values.filter { !$0.titles.isEmpty }.map { tab in
         var tab = tab
-        tab.title = tab.titles[tab.selected] ?? tab.titles.max { $0.key < $1.key }?.value ?? ""
+        let current = tab.titles[tab.selected] == nil ? tab.titles.keys.max() ?? 0 : tab.selected
+        tab.title = tab.titles[current] ?? ""
+        tab.address = tab.addresses[current] ?? ""
         return tab
     }
 }
@@ -124,34 +129,116 @@ func sessionFiles() -> [URL]? {
     }
 }
 
-/** Counts the open tabs of a running browser, or returns nil without a permission. */
-func countTabs(_ browser: String, timeout: TimeInterval = 60) -> Int? {
-    let script = "tell application \"\(browser)\" to count tabs of every window"
+/** Tab that is open in a browser now. */
+struct OpenTab {
+    let title: String
+    let address: String
+
+    /** Site of the address without the prefix, or the kind of an address without a site. */
+    var site: String {
+        guard let url = URLComponents(string: address), let scheme = url.scheme else {
+            return ""
+        }
+        guard let host = url.host, !host.isEmpty else {
+            return scheme
+        }
+        let name = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+        return name + (url.port.map { ":\($0)" } ?? "")
+    }
+}
+
+/**
+ * Reads the processes of the open tabs of Safari in their order, or returns nil when Safari does not tell them.
+ *
+ * - Safari hides this property from its dictionary, so a separate script asks for it and may fail
+ */
+private func safariProcesses() -> [pid_t?]? {
+    let script = """
+        tell application "Safari" to set found to pid of every tab of every window
+        set AppleScript's text item delimiters to linefeed
+        return found as text
+        """
+    let result = run("/usr/bin/osascript", ["-e", script], timeout: 60)
+    guard result.status == 0 else {
+        return nil
+    }
+    return result.output.trimmingCharacters(in: .newlines).components(separatedBy: "\n").map { pid_t($0).flatMap { $0 > 0 ? $0 : nil } }
+}
+
+/**
+ * Reads the open tabs of a running browser, or returns nil without a permission.
+ *
+ * - Safari calls the title of a tab its name
+ * - names a tab without a title by its address
+ */
+func openTabs(_ browser: String, timeout: TimeInterval = 60) -> [OpenTab]? {
+    let title = browser == "Safari" ? "name" : "title"
+    let script = """
+        tell application "\(browser)" to set found to {URL, \(title)} of every tab of every window
+        set AppleScript's text item delimiters to character id 31
+        return (item 1 of found as text) & character id 30 & (item 2 of found as text)
+        """
     let result = run("/usr/bin/osascript", ["-e", script], timeout: timeout)
     guard result.status == 0 else {
         return nil
     }
-    return result.output.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }.reduce(0, +)
+    let lists = result.output.trimmingCharacters(in: .newlines).components(separatedBy: "\u{1E}").map { $0.components(separatedBy: "\u{1F}") }
+    guard lists.count == 2, lists[0].count == lists[1].count else {
+        return nil
+    }
+    guard lists[0] != [""] || lists[1] != [""] else {
+        return []
+    }
+    return zip(lists[0], lists[1]).map { address, title in
+        let name = title.split(whereSeparator: \.isNewline).joined(separator: " ")
+        return OpenTab(title: name.isEmpty || name == "missing value" ? address : name, address: address)
+    }
 }
 
-/** Collects the browser tabs that nobody opened for a long time. */
+/**
+ * Returns the last use of each open tab, nil when it is unknown.
+ *
+ * - a session file also keeps the tabs of closed profiles and windows, so only the open addresses count
+ * - starts with the tabs used last
+ */
+func lastUses(_ open: [OpenTab], in saved: [SessionTab]) -> [Date?] {
+    var left = Dictionary(grouping: saved, by: \.address).mapValues { $0.map(\.active).sorted { ($0 ?? .distantPast) > ($1 ?? .distantPast) } }
+    return open.map { tab in
+        guard let first = left[tab.address]?.first else {
+            return nil
+        }
+        left[tab.address]?.removeFirst()
+        return first
+    }
+}
+
+/** Returns the phrase with a number of tabs. */
+private func tabsPhrase(_ number: Int) -> String {
+    tr(plural(number, "tab", "tabs"), count(number, "укладка", "укладкі", "укладак"), count(number, "вкладка", "вкладки", "вкладок"))
+}
+
+/** Makes the row of a running browser from its tabs, or the row that asks for access without them. */
+private func browserRow(_ title: String, app: NSRunningApplication, access: Access, tabs: [Row]?) -> Row {
+    let isAllowed = access.isDecided
+    let gap = "No access to tabs"
+    return Row(
+        title: title, detail: tabs.map { tabsPhrase($0.count) } ?? tr(gap, gap, gap), value: browserMemory(app).map(formatMemory) ?? "",
+        children: tabs ?? [], isCard: true, app: app.bundleURL?.path, access: isAllowed ? nil : access)
+}
+
+/** Collects the open tabs of the browsers with their memory and marks those that nobody opened for a long time. */
 func collectTabs() -> Report {
     var report = Report()
     var notices: [String] = []
     var total = 0
     var forgotten = 0
     var isHidden = false
-    let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
-    if running.contains("com.google.Chrome") {
+    let running = NSWorkspace.shared.runningApplications
+    if let app = running.first(where: { $0.bundleIdentifier == "com.google.Chrome" }) {
         let isAllowed = Access.chrome.isDecided
-        let open = isAllowed ? countTabs("Google Chrome") : nil
-        total += open ?? 0
-        if !isAllowed {
-            report.access = .chrome
-        } else {
-            report.rows.append(Row(title: "Chrome", value: open.map { tr(plural($0, "tab", "tabs"), count($0, "укладка", "укладкі", "укладак"), count($0, "вкладка", "вкладки", "вкладок")) } ?? tr("not visible", "не відаць", "не видно")))
-            isHidden = isHidden || open == nil
-        }
+        let open = isAllowed ? openTabs("Google Chrome") : nil
+        total += open?.count ?? 0
+        isHidden = isAllowed && open == nil
         let files = sessionFiles()
         let parsed = files?.map { try? parseSession(Data(contentsOf: $0)) }
         if files == nil || files?.isEmpty == true {
@@ -159,27 +246,34 @@ func collectTabs() -> Report {
         } else if parsed?.contains(where: { $0 == nil }) == true {
             notices.append(tr("Chrome does not show forgotten tabs.", "Забытыя ўкладкі Chrome не паказвае.", "Забытые вкладки Chrome не показывает."))
         }
-        let idle = (parsed ?? []).compactMap { $0 }.flatMap { $0 }
-            .filter { $0.active.map { Date().timeIntervalSince($0) > idleTabAge } ?? false }
-            .sorted { $0.active! < $1.active! }
-        report.rows += idle.map {
-            Row(title: $0.title, detail: tr("Chrome, not opened for \(formatAge($0.active!))", "Chrome, не адкрывалі \(formatAge($0.active!))", "Chrome, не открывали \(formatAge($0.active!))"), personal: true, keys: ["tab:" + $0.title])
+        let excluded = excludedKeys()
+        let tabs = open.map { open in
+            zip(open, lastUses(open, in: (parsed ?? []).compactMap { $0 }.flatMap { $0 })).map { tab, active in
+                guard let active, Date().timeIntervalSince(active) > idleTabAge else {
+                    return Row(title: tab.title, personal: true, source: tab.site)
+                }
+                let key = "tab:" + tab.title
+                forgotten += excluded.contains(key) ? 0 : 1
+                return Row(title: tab.title, detail: tr("not opened for \(formatAge(active))", "не адкрывалі \(formatAge(active))", "не открывали \(formatAge(active))"), personal: true, keys: [key], source: tab.site)
+            }
         }
-        if parsed?.contains(where: { $0 != nil }) == true {
-            let excluded = excludedKeys()
-            forgotten = idle.filter { !excluded.contains("tab:" + $0.title) }.count
-        }
+        report.rows.append(browserRow("Chrome", app: app, access: .chrome, tabs: tabs))
     }
-    if running.contains("com.apple.Safari") {
+    if let app = running.first(where: { $0.bundleIdentifier == "com.apple.Safari" }) {
         let isAllowed = Access.safari.isDecided
-        let open = isAllowed ? countTabs("Safari") : nil
-        total += open ?? 0
-        if isAllowed {
-            isHidden = isHidden || open == nil
-            report.rows.append(Row(title: "Safari", value: open.map { tr(plural($0, "tab", "tabs"), count($0, "укладка", "укладкі", "укладак"), count($0, "вкладка", "вкладки", "вкладок")) } ?? tr("not visible", "не відаць", "не видно")))
-        } else {
-            report.access = report.access ?? .safari
+        let open = isAllowed ? openTabs("Safari") : nil
+        total += open?.count ?? 0
+        isHidden = isHidden || isAllowed && open == nil
+        let tabs = open.map { open in
+            let processes = open.isEmpty ? nil : safariProcesses()
+            let known = processes?.count == open.count ? processes! : open.map { _ in nil }
+            return tabMemories(known).map { Row(title: open[$0.index].title, value: $0.memory?.text ?? "", personal: true, source: open[$0.index].site) }
         }
+        report.rows.append(browserRow("Safari", app: app, access: .safari, tabs: tabs))
+    }
+    if !report.rows.isEmpty, report.rows.allSatisfy({ $0.access != nil }) {
+        report.access = report.rows[0].access
+        report.rows = []
     }
     if report.rows.isEmpty, report.access != nil {
         report.verdict = noAccess
@@ -193,9 +287,11 @@ func collectTabs() -> Report {
     } else if total == 0, isHidden {
         report.verdict = noAccess
         report.state = .unchecked
-        report.tip = tr("Allow it in the settings: \(SettingsPage.automation.path).", "Дазвольце ў наладах: \(SettingsPage.automation.path).", "Разрешите в настройках: \(SettingsPage.automation.path).")
     } else {
-        report.verdict = tr(plural(total, "tab", "tabs"), count(total, "укладка", "укладкі", "укладак"), count(total, "вкладка", "вкладки", "вкладок"))
+        report.verdict = tabsPhrase(total)
+    }
+    if isHidden {
+        notices.append(tr("To see these tabs, allow access in the settings: \(SettingsPage.automation.path).", "Дазвольце ў наладах: \(SettingsPage.automation.path).", "Разрешите в настройках: \(SettingsPage.automation.path)."))
     }
     report.notice = notices.isEmpty ? nil : notices.joined(separator: "\n")
     return report

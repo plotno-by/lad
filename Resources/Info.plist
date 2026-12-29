@@ -15,9 +15,8 @@
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSLocationWhenInUseUsageDescription</key><string>Needed to show the name of the Wi-Fi network.</string>
-<key>NSLocalNetworkUsageDescription</key><string>Lad measures how fast the router answers.</string>
 <key>NSDesktopFolderUsageDescription</key><string>Lad looks for duplicate files.</string>
 <key>NSDocumentsFolderUsageDescription</key><string>Lad looks for duplicate files.</string>
-<key>NSDownloadsFolderUsageDescription</key><string>Lad shows files that have been in Downloads for a long time.</string>
-<key>NSAppleEventsUsageDescription</key><string>Lad shows open tabs and the apps that start with the Mac.</string>
+<key>NSDownloadsFolderUsageDescription</key><string>Lad will periodically analyze how much disk space the Downloads folder takes up.</string>
+<key>NSAppleEventsUsageDescription</key><string>Lad shows open tabs and the apps that start with the Mac, and moves the apps you remove to the Trash.</string>
 </dict></plist>

@@ -29,8 +29,8 @@ func brandFont(_ size: CGFloat, _ weight: Font.Weight = .regular) -> CTFont {
     return CTFontCreateWithFontDescriptor(descriptor, size, nil)
 }
 
-/** Line heights of the Tailwind text sizes. */
-private let lineHeights: [CGFloat: CGFloat] = [12: 16, 14: 20, 18: 28, 20: 28]
+/** Line heights of the Tailwind text sizes, the relaxed one for the long text of size 16. */
+private let lineHeights: [CGFloat: CGFloat] = [12: 16, 14: 20, 16: 26, 18: 28, 20: 28]
 
 extension View {
     /** Sets a text size of Tailwind together with its line height. */
