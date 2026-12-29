@@ -1,77 +1,149 @@
 {
-  "version": 2,
-  "date": "2026-12-27",
+  "version": 3,
+  "date": "2026-12-28",
   "sections": [
     {
       "title": {
-        "en": "The cleaning deletes files forever",
-        "be": "Ачыстка выдаляе файлы назаўсёды",
-        "ru": "Очистка удаляет файлы навсегда"
+        "en": "1. Acceptance of the Agreement",
+        "be": "1. Прыняцце Пагаднення",
+        "ru": "1. Принятие Соглашения"
       },
       "text": {
-        "en": "They do not go to the Trash, and Lad cannot restore them.\nThe cleaning deletes app caches, old builds of projects, package caches, temporary Xcode files and app logs.\n“Clean now” shows what will be deleted and asks you first. The automatic cleaning deletes without asking. It is off until you turn it on.\nExclude everything that you want to keep, and have a backup of important files.",
-        "be": "Яны не трапляюць у Сметніцу, і аднавіць іх Lad не можа.\nВыдаляюцца кэш праграм, старыя зборкі праектаў, кэш пакетаў, часовыя файлы Xcode і журналы праграм.\n«Ачысціць зараз» паказвае, што выдаліцца, і спачатку пытаецца. Аўтаачыстка выдаляе без пытанняў. Яна выключана, пакуль вы яе не ўключыце.\nДадайце ў выключэнні ўсё, што хочаце пакінуць, і майце рэзервовую копію важных файлаў.",
-        "ru": "Они не попадают в Корзину, и восстановить их Lad не может.\nУдаляются кэш программ, старые сборки проектов, кэш пакетов, временные файлы Xcode и журналы программ.\n«Очистить сейчас» показывает, что удалится, и сначала спрашивает. Автоочистка удаляет без вопросов. Она выключена, пока вы её не включите.\nДобавьте в исключения всё, что хотите оставить, и имейте резервную копию важных файлов."
+        "en": "1.1. This User Agreement (the “Agreement”) is entered into between plotno (the “Licensor”) and the person who installs or uses the Lad app for macOS (the “User”).\n1.2. By pressing “I agree”, the User confirms that they have read the Agreement and accept its terms in full. A User who does not accept the terms must not use the app.\n1.3. The Licensor may amend the Agreement. The app presents the new version together with a list of the changes and does not operate until the User accepts it.",
+        "be": "1.1. Гэта Карыстальніцкае пагадненне (далей — Пагадненне) заключаецца паміж plotno (далей — Ліцэнзіяр) і асобай, якая ўсталёўвае або выкарыстоўвае праграму Lad для macOS (далей — Карыстальнік).\n1.2. Націскаючы кнопку «Згодны», Карыстальнік пацвярджае, што азнаёміўся з Пагадненнем і прымае яго ўмовы цалкам. Калі Карыстальнік не прымае ўмовы, ён не мае права выкарыстоўваць праграму.\n1.3. Ліцэнзіяр мае права змяняць Пагадненне. Праграма паказвае новую рэдакцыю разам з пералікам змен і не працуе, пакуль Карыстальнік яе не прыме.",
+        "ru": "1.1. Настоящее Пользовательское соглашение (далее — Соглашение) заключается между plotno (далее — Лицензиар) и лицом, которое устанавливает или использует программу Lad для macOS (далее — Пользователь).\n1.2. Нажимая кнопку «Согласен», Пользователь подтверждает, что ознакомился с Соглашением и принимает его условия полностью. Если Пользователь не принимает условия, он не вправе использовать программу.\n1.3. Лицензиар вправе изменять Соглашение. Программа показывает новую редакцию вместе с перечнем изменений и не работает, пока Пользователь её не примет."
       }
     },
     {
       "title": {
-        "en": "The app",
-        "be": "Праграма",
-        "ru": "Программа"
+        "en": "2. The Software",
+        "be": "2. Праграма",
+        "ru": "2. Программа"
       },
       "text": {
-        "en": "Lad is free and is in beta, so it may contain errors. The source code is open under the PolyForm Strict 1.0.0 license with additional permissions.",
-        "be": "Lad бясплатны і знаходзіцца ў бэта-версіі, таму ў ім могуць быць памылкі. Зыходны код адкрыты паводле ліцэнзіі PolyForm Strict 1.0.0 з дадатковымі дазволамі.",
-        "ru": "Lad бесплатен и находится в бета-версии, поэтому в нём могут быть ошибки. Исходный код открыт по лицензии PolyForm Strict 1.0.0 с дополнительными разрешениями."
+        "en": "2.1. The “Software” means the Lad app, including its updates. The Software shows information about the condition of the Mac and deletes temporary files.\n2.2. The Software is provided free of charge. It is a beta version and may contain errors.",
+        "be": "2.1. Праграма — гэта праграма Lad разам з яе абнаўленнямі. Праграма паказвае звесткі пра стан Mac і выдаляе часовыя файлы.\n2.2. Праграма прадастаўляецца бясплатна. Яна з’яўляецца бэта-версіяй і можа ўтрымліваць памылкі.",
+        "ru": "2.1. Программа — это программа Lad вместе с её обновлениями. Программа показывает сведения о состоянии Mac и удаляет временные файлы.\n2.2. Программа предоставляется безвозмездно. Она является бета-версией и может содержать ошибки."
       }
     },
     {
       "title": {
-        "en": "Work in the background",
-        "be": "Праца ў фоне",
-        "ru": "Работа в фоне"
+        "en": "3. License",
+        "be": "3. Ліцэнзія",
+        "ru": "3. Лицензия"
       },
       "text": {
-        "en": "If you turn on the automatic cleaning, Lad starts with the Mac and works with its window closed. To stop this, choose “Never”.",
-        "be": "Калі вы ўключыце аўтаачыстку, Lad будзе запускацца разам з Mac і працаваць з закрытым акном. Каб спыніць гэта, выберыце «Ніколі».",
-        "ru": "Если вы включите автоочистку, Lad будет запускаться вместе с Mac и работать с закрытым окном. Чтобы прекратить это, выберите «Никогда»."
+        "en": "3.1. The Software is licensed, not sold. The rights of the User and their limits are set out in the PolyForm Strict License 1.0.0 and its Additional Permissions (together, the “License”), published at github.com/plotno-by/lad.\n3.2. All rights that the License does not expressly grant are reserved by the Licensor.",
+        "be": "3.1. Правы на Праграму прадастаўляюцца па ліцэнзіі, а не прадаюцца. Аб’ём правоў Карыстальніка і іх абмежаванні вызначаюцца ліцэнзіяй PolyForm Strict 1.0.0 і дадатковымі дазволамі да яе (далей разам — Ліцэнзія), апублікаванымі на github.com/plotno-by/lad.\n3.2. Усе правы, якія прама не прадастаўлены Ліцэнзіяй, захоўваюцца за Ліцэнзіярам.",
+        "ru": "3.1. Права на Программу предоставляются по лицензии, а не продаются. Объём прав Пользователя и их ограничения определяются лицензией PolyForm Strict 1.0.0 и дополнительными разрешениями к ней (далее вместе — Лицензия), опубликованными на github.com/plotno-by/lad.\n3.2. Все права, прямо не предоставленные Лицензией, сохраняются за Лицензиаром."
       }
     },
     {
       "title": {
-        "en": "Your data",
-        "be": "Вашы даныя",
-        "ru": "Ваши данные"
+        "en": "4. Deletion of Data",
+        "be": "4. Выдаленне даных",
+        "ru": "4. Удаление данных"
       },
       "text": {
-        "en": "Lad reads the lists of files, apps, processes, browser tabs and extensions on this Mac and sends them nowhere. There is no account, no ads and no analytics.\nTo find your external IP address, Lad contacts Cloudflare. To check the response time, it contacts Google, Apple, Wikipedia and Yandex. When you start the speed check, it exchanges test data with the servers of Apple. To check for updates and download them, Lad contacts GitHub. These services see your IP address.",
-        "be": "Lad чытае спісы файлаў, праграм, працэсаў, укладак і пашырэнняў браўзераў на гэтым Mac і нікуды іх не адпраўляе. Акаўнта, рэкламы і аналітыкі няма.\nКаб даведацца знешні IP-адрас, Lad звяртаецца да Cloudflare. Каб праверыць час водгуку, звяртаецца да Google, Apple, Wikipedia і Yandex. Калі вы запускаеце праверку хуткасці, абменьваецца тэставымі данымі з серверамі Apple. Каб праверыць і спампаваць абнаўленне, Lad звяртаецца да GitHub. Гэтыя сэрвісы бачаць ваш IP-адрас.",
-        "ru": "Lad читает списки файлов, программ, процессов, вкладок и расширений браузеров на этом Mac и никуда их не отправляет. Аккаунта, рекламы и аналитики нет.\nЧтобы узнать внешний IP-адрес, Lad обращается к Cloudflare. Чтобы проверить время отклика, обращается к Google, Apple, Wikipedia и Yandex. Когда вы запускаете проверку скорости, обменивается тестовыми данными с серверами Apple. Чтобы проверить и скачать обновление, Lad обращается к GitHub. Эти сервисы видят ваш IP-адрес."
+        "en": "4.1. The cleaning deletes app caches, project builds, package caches, temporary Xcode files and app logs. Deletion is permanent: the files are not moved to the Trash, and the Software cannot restore them.\n4.2. When the User starts the cleaning manually, the Software shows what is to be deleted and requests confirmation. The User is responsible for the deletion that they have confirmed.\n4.3. Automatic cleaning is off by default. By turning it on, the User authorizes the Software to start with the Mac, to run with its window closed and to delete files without separate confirmation. The User may withdraw this authorization at any time by choosing “Never”.\n4.4. Before the cleaning, the User must add the files to be kept to the exclusions and maintain an up-to-date backup of important data.",
+        "be": "4.1. Ачыстка выдаляе кэш праграм, зборкі праектаў, кэш пакетаў, часовыя файлы Xcode і журналы праграм. Выдаленне незваротнае: файлы не перамяшчаюцца ў Сметніцу, і Праграма не можа іх аднавіць.\n4.2. Калі Карыстальнік запускае ачыстку ўручную, Праграма паказвае, што будзе выдалена, і запытвае пацвярджэнне. Карыстальнік нясе адказнасць за выдаленне, якое ён пацвердзіў.\n4.3. Аўтаматычная ачыстка па змаўчанні выключана. Уключаючы яе, Карыстальнік дазваляе Праграме запускацца разам з Mac, працаваць з закрытым акном і выдаляць файлы без асобнага пацвярджэння. Карыстальнік можа адклікаць гэты дазвол у любы момант, выбраўшы «Ніколі».\n4.4. Да ачысткі Карыстальнік абавязаны дадаць у выключэнні файлы, якія трэба захаваць, і мець актуальную рэзервовую копію важных даных.",
+        "ru": "4.1. Очистка удаляет кэш программ, сборки проектов, кэш пакетов, временные файлы Xcode и журналы программ. Удаление необратимо: файлы не перемещаются в Корзину, и Программа не может их восстановить.\n4.2. Когда Пользователь запускает очистку вручную, Программа показывает, что будет удалено, и запрашивает подтверждение. Пользователь несёт ответственность за удаление, которое он подтвердил.\n4.3. Автоматическая очистка по умолчанию выключена. Включая её, Пользователь разрешает Программе запускаться вместе с Mac, работать с закрытым окном и удалять файлы без отдельного подтверждения. Пользователь может отозвать это разрешение в любой момент, выбрав «Никогда».\n4.4. До очистки Пользователь обязан добавить в исключения файлы, которые нужно сохранить, и иметь актуальную резервную копию важных данных."
       }
     },
     {
       "title": {
-        "en": "No warranty",
-        "be": "Без гарантый",
-        "ru": "Без гарантий"
+        "en": "5. Data and Third-Party Services",
+        "be": "5. Даныя і староннія сэрвісы",
+        "ru": "5. Данные и сторонние сервисы"
       },
       "text": {
-        "en": "Lad is provided “as is”. Its advice may be wrong, and it does not replace an antivirus. You decide what to delete. To the extent that the law allows, we are not liable for lost data and other losses from the use of Lad.",
-        "be": "Lad прадастаўляецца «як ёсць». Яго парады могуць быць памылковымі, і антывірус ён не замяняе. Што выдаляць, вырашаеце вы. У межах, дазволеных законам, мы не адказваем за страту даных і іншую шкоду ад выкарыстання Lad.",
-        "ru": "Lad предоставляется «как есть». Его советы могут быть ошибочными, и антивирус он не заменяет. Что удалять, решаете вы. В пределах, разрешённых законом, мы не отвечаем за потерю данных и другие убытки от использования Lad."
+        "en": "5.1. The Software reads information about the files, apps, processes, browser tabs and extensions, network and hardware of the Mac in order to display it to the User. The Software does not transfer this information to the Licensor or to third parties. The Software has no accounts, advertising or analytics.\n5.2. The Software contacts Cloudflare to determine the external IP address, and GitHub to check for and download updates. If the external IP address cannot be determined, the Software contacts Google, Apple, Wikipedia and Yandex to check the internet connection.\n5.3. These services receive the IP address of the User and process it under their own terms. The Licensor does not control these services and is not responsible for their operation.",
+        "be": "5.1. Праграма чытае звесткі пра файлы, праграмы, працэсы, укладкі і пашырэнні браўзераў, сетку і абсталяванне Mac, каб паказаць іх Карыстальніку. Праграма не перадае гэтыя звесткі Ліцэнзіяру або трэцім асобам. У Праграме няма акаўнтаў, рэкламы і аналітыкі.\n5.2. Праграма звяртаецца да Cloudflare, каб вызначыць знешні IP-адрас, і да GitHub, каб праверыць наяўнасць абнаўленняў і спампаваць іх. Калі вызначыць знешні IP-адрас не ўдалося, Праграма звяртаецца да Google, Apple, Wikipedia і Yandex, каб праверыць падключэнне да інтэрнэту.\n5.3. Гэтыя сэрвісы атрымліваюць IP-адрас Карыстальніка і апрацоўваюць яго на ўласных умовах. Ліцэнзіяр не кіруе гэтымі сэрвісамі і не адказвае за іх працу.",
+        "ru": "5.1. Программа читает сведения о файлах, программах, процессах, вкладках и расширениях браузеров, сети и оборудовании Mac, чтобы показать их Пользователю. Программа не передаёт эти сведения Лицензиару или третьим лицам. В Программе нет аккаунтов, рекламы и аналитики.\n5.2. Программа обращается к Cloudflare, чтобы определить внешний IP-адрес, и к GitHub, чтобы проверить наличие обновлений и скачать их. Если определить внешний IP-адрес не удалось, Программа обращается к Google, Apple, Wikipedia и Yandex, чтобы проверить подключение к интернету.\n5.3. Эти сервисы получают IP-адрес Пользователя и обрабатывают его на собственных условиях. Лицензиар не управляет этими сервисами и не отвечает за их работу."
       }
     },
     {
       "title": {
-        "en": "Changes and contacts",
-        "be": "Змены і кантакты",
-        "ru": "Изменения и контакты"
+        "en": "6. Updates",
+        "be": "6. Абнаўленні",
+        "ru": "6. Обновления"
       },
       "text": {
-        "en": "When the agreement changes, Lad shows what has changed and does not work until you agree to the new version. Write to us at github.com/plotno-by/lad/issues. Everyone can see the messages there, so do not include personal data.",
-        "be": "Калі пагадненне зменіцца, Lad пакажа, што змянілася, і не будзе працаваць, пакуль вы не згадзіцеся з новай версіяй. Пішыце нам на github.com/plotno-by/lad/issues. Звароты там бачныя ўсім, таму не ўстаўляйце асабістыя даныя.",
-        "ru": "Когда соглашение изменится, Lad покажет, что поменялось, и не будет работать, пока вы не согласитесь с новой версией. Пишите нам на github.com/plotno-by/lad/issues. Обращения там видны всем, поэтому не вставляйте личные данные."
+        "en": "6.1. The Software checks for updates automatically. An update is downloaded and installed at the command of the User.\n6.2. An update may add, change or remove features of the Software. The Agreement applies to every update.",
+        "be": "6.1. Праграма правярае наяўнасць абнаўленняў аўтаматычна. Абнаўленне спампоўваецца і ўсталёўваецца па камандзе Карыстальніка.\n6.2. Абнаўленне можа дадаваць, змяняць або выдаляць функцыі Праграмы. Пагадненне распаўсюджваецца на кожнае абнаўленне.",
+        "ru": "6.1. Программа проверяет наличие обновлений автоматически. Обновление скачивается и устанавливается по команде Пользователя.\n6.2. Обновление может добавлять, изменять или удалять функции Программы. Соглашение распространяется на каждое обновление."
+      }
+    },
+    {
+      "title": {
+        "en": "7. Termination",
+        "be": "7. Спыненне дзеяння",
+        "ru": "7. Прекращение действия"
+      },
+      "text": {
+        "en": "7.1. The Agreement remains in effect while the User uses the Software. The User may terminate it at any time by ceasing to use the Software and deleting it from the Mac.\n7.2. The consequences of a breach of the License are determined by the License. Sections 8, 9 and 10 survive the termination of the Agreement.",
+        "be": "7.1. Пагадненне дзейнічае, пакуль Карыстальнік выкарыстоўвае Праграму. Карыстальнік можа спыніць яго дзеянне ў любы момант, перастаўшы выкарыстоўваць Праграму і выдаліўшы яе з Mac.\n7.2. Наступствы парушэння Ліцэнзіі вызначаюцца Ліцэнзіяй. Раздзелы 8, 9 і 10 захоўваюць сілу пасля спынення дзеяння Пагаднення.",
+        "ru": "7.1. Соглашение действует, пока Пользователь использует Программу. Пользователь может прекратить его действие в любой момент, перестав использовать Программу и удалив её с Mac.\n7.2. Последствия нарушения Лицензии определяются Лицензией. Разделы 8, 9 и 10 сохраняют силу после прекращения действия Соглашения."
+      }
+    },
+    {
+      "title": {
+        "en": "8. Disclaimer of Warranties",
+        "be": "8. Адмова ад гарантый",
+        "ru": "8. Отказ от гарантий"
+      },
+      "text": {
+        "en": "8.1. To the maximum extent permitted by applicable law, the Software is provided “as is”, without warranties of any kind, express or implied, including warranties of merchantability, fitness for a particular purpose and uninterrupted or error-free operation.\n8.2. The information and recommendations of the Software are for reference only and may be inaccurate. The Software is not an antivirus and does not replace one.",
+        "be": "8.1. У максімальнай ступені, дазволенай прымяняльным правам, Праграма прадастаўляецца «як ёсць», без якіх-небудзь гарантый, прамых або ўскосных, у тым ліку гарантый таварнай прыдатнасці, адпаведнасці пэўнай мэце, бесперабойнай і беспамылковай працы.\n8.2. Звесткі і рэкамендацыі Праграмы носяць даведачны характар і могуць быць недакладнымі. Праграма не з’яўляецца антывірусам і не замяняе яго.",
+        "ru": "8.1. В максимальной степени, разрешённой применимым правом, Программа предоставляется «как есть», без каких-либо гарантий, явных или подразумеваемых, включая гарантии товарной пригодности, соответствия определённой цели, бесперебойной и безошибочной работы.\n8.2. Сведения и рекомендации Программы носят справочный характер и могут быть неточными. Программа не является антивирусом и не заменяет его."
+      }
+    },
+    {
+      "title": {
+        "en": "9. Limitation of Liability",
+        "be": "9. Абмежаванне адказнасці",
+        "ru": "9. Ограничение ответственности"
+      },
+      "text": {
+        "en": "9.1. To the maximum extent permitted by applicable law, the Licensor is not liable for any direct, indirect, incidental or consequential damages arising from the use of the Software or the inability to use it, including loss of data, loss of profits and interruption of business.\n9.2. The Agreement does not limit the rights of the User or the liability of the Licensor that may not be limited by law.",
+        "be": "9.1. У максімальнай ступені, дазволенай прымяняльным правам, Ліцэнзіяр не нясе адказнасці за прамыя, ускосныя, выпадковыя або наступныя страты, звязаныя з выкарыстаннем Праграмы або немагчымасцю яе выкарыстоўваць, у тым ліку за страту даных, страчаную выгаду і перапыненне дзейнасці.\n9.2. Пагадненне не абмяжоўвае правы Карыстальніка і адказнасць Ліцэнзіяра, якія не могуць быць абмежаваны паводле закона.",
+        "ru": "9.1. В максимальной степени, разрешённой применимым правом, Лицензиар не несёт ответственности за прямые, косвенные, случайные или последующие убытки, связанные с использованием Программы или невозможностью её использовать, включая потерю данных, упущенную выгоду и перерыв в деятельности.\n9.2. Соглашение не ограничивает права Пользователя и ответственность Лицензиара, которые не могут быть ограничены по закону."
+      }
+    },
+    {
+      "title": {
+        "en": "10. Intellectual Property",
+        "be": "10. Інтэлектуальная ўласнасць",
+        "ru": "10. Интеллектуальная собственность"
+      },
+      "text": {
+        "en": "10.1. The Software is protected by copyright. The Agreement does not transfer to the User any ownership of the Software, its name or its icon.\n10.2. Third-party components included in the Software are governed by their own licenses, which are supplied with the Software.",
+        "be": "10.1. Праграма ахоўваецца аўтарскім правам. Пагадненне не перадае Карыстальніку права ўласнасці на Праграму, яе назву і значок.\n10.2. Староннія кампаненты ў складзе Праграмы рэгулююцца ўласнымі ліцэнзіямі, якія пастаўляюцца разам з Праграмай.",
+        "ru": "10.1. Программа охраняется авторским правом. Соглашение не передаёт Пользователю право собственности на Программу, её название и значок.\n10.2. Сторонние компоненты в составе Программы регулируются собственными лицензиями, которые поставляются вместе с Программой."
+      }
+    },
+    {
+      "title": {
+        "en": "11. General Provisions",
+        "be": "11. Агульныя палажэнні",
+        "ru": "11. Общие положения"
+      },
+      "text": {
+        "en": "11.1. The Agreement and the License constitute the entire agreement between the User and the Licensor regarding the Software. If they conflict, the License prevails.\n11.2. If any provision of the Agreement is held invalid, the remaining provisions remain in effect.",
+        "be": "11.1. Пагадненне і Ліцэнзія складаюць поўную дамоўленасць паміж Карыстальнікам і Ліцэнзіярам адносна Праграмы. Пры супярэчнасці паміж імі дзейнічае Ліцэнзія.\n11.2. Калі якое-небудзь палажэнне Пагаднення будзе прызнана несапраўдным, астатнія палажэнні захоўваюць сілу.",
+        "ru": "11.1. Соглашение и Лицензия составляют полную договорённость между Пользователем и Лицензиаром относительно Программы. При противоречии между ними действует Лицензия.\n11.2. Если какое-либо положение Соглашения будет признано недействительным, остальные положения сохраняют силу."
+      }
+    },
+    {
+      "title": {
+        "en": "12. Contact",
+        "be": "12. Кантакты",
+        "ru": "12. Контакты"
+      },
+      "text": {
+        "en": "12.1. Inquiries regarding the Software and the Agreement are accepted at github.com/plotno-by/lad/issues. Inquiries are public and must not contain personal data.",
+        "be": "12.1. Звароты наконт Праграмы і Пагаднення прымаюцца на github.com/plotno-by/lad/issues. Звароты публічныя і не павінны ўтрымліваць асабістых даных.",
+        "ru": "12.1. Обращения по вопросам Программы и Соглашения принимаются на github.com/plotno-by/lad/issues. Обращения публичны и не должны содержать личных данных."
       }
     }
   ],
@@ -84,11 +156,24 @@
           "en": "To check for updates and download them, Lad contacts GitHub.",
           "be": "Каб праверыць і спампаваць абнаўленне, Lad звяртаецца да GitHub.",
           "ru": "Чтобы проверить и скачать обновление, Lad обращается к GitHub."
-        },
+        }
+      ],
+      "removed": []
+    },
+    {
+      "version": 3,
+      "attention": [
         {
-          "en": "To check the response time, Lad also contacts Yandex.",
-          "be": "Каб праверыць час водгуку, Lad звяртаецца і да Yandex.",
-          "ru": "Чтобы проверить время отклика, Lad обращается и к Yandex."
+          "en": "The Agreement has been restated in full. Please read it again.",
+          "be": "Пагадненне цалкам выкладзена ў новай рэдакцыі. Азнаёмцеся з ім нанава.",
+          "ru": "Соглашение полностью изложено в новой редакции. Ознакомьтесь с ним заново."
+        }
+      ],
+      "added": [
+        {
+          "en": "If the external IP address cannot be determined, the Software contacts Google, Apple, Wikipedia and Yandex to check the internet connection.",
+          "be": "Калі вызначыць знешні IP-адрас не ўдалося, Праграма звяртаецца да Google, Apple, Wikipedia і Yandex, каб праверыць падключэнне да інтэрнэту.",
+          "ru": "Если определить внешний IP-адрес не удалось, Программа обращается к Google, Apple, Wikipedia и Yandex, чтобы проверить подключение к интернету."
         }
       ],
       "removed": []

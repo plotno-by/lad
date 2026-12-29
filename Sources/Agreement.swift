@@ -2,7 +2,6 @@
  * @see https://developer.apple.com/documentation/foundation/jsondecoder
  * @see https://developer.apple.com/documentation/swiftui/view/scrollindicatorsflash(onappear:)
  * @see https://developer.apple.com/documentation/swiftui/view/accessibilitylabel(_:)
- * @see https://developer.apple.com/documentation/swiftui/view/interactivedismissdisabled(_:)
  */
 import SwiftUI
 
@@ -53,7 +52,7 @@ struct Agreement: Decodable {
     }
 }
 
-/** Dialog that shows the agreement until the user accepts it. */
+/** Agreement that fills the window until the user accepts it. */
 struct AgreementView: View {
     @ObservedObject var model: Model
     /** Version that the user accepted before. */
@@ -66,14 +65,14 @@ struct AgreementView: View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(isUpdate ? tr("The agreement has changed", "Пагадненне змянілася", "Соглашение изменилось") : tr("User agreement", "Карыстальніцкае пагадненне", "Пользовательское соглашение"))
-                    .typography(18, .semibold).accessibilityAddTraits(.isHeader)
+                    .typography(20, .semibold).accessibilityAddTraits(.isHeader)
                 HStack(spacing: 0) {
                     StudioLink()
                     Text(tr(" · Version \(agreement.version), effective from \(agreement.day)", " · Версія \(agreement.version), дзейнічае з \(agreement.day)", " · Версия \(agreement.version), действует с \(agreement.day)"))
                 }
                     .typography(12).foregroundStyle(Palette.muted)
             }
-            .padding(.horizontal, 24).padding(.top, 24).padding(.bottom, 20)
+            .inColumn().padding(.top, headerHeight + 16).padding(.bottom, 20)
             Palette.border.frame(height: 1)
             if isWhole {
                 text
@@ -89,10 +88,10 @@ struct AgreementView: View {
                 Button(tr("I agree", "Згодны", "Согласен"), action: model.acceptAgreement)
                     .buttonStyle(ControlStyle(isAccent: true)).keyboardShortcut(.return, modifiers: .command)
             }
-            .padding(.horizontal, 24).padding(.top, 16).padding(.bottom, 24)
+            .inColumn().padding(.vertical, 20)
         }
         .foregroundStyle(Palette.text)
-        .background(Palette.card)
+        .background(Palette.background)
     }
 
     private var isUpdate: Bool {
@@ -105,12 +104,12 @@ struct AgreementView: View {
             if isUpdate {
                 changes
             }
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 40) {
                 ForEach(agreement.sections.indices, id: \.self) { index in
                     section(index)
                 }
             }
-            .padding(.horizontal, 24).padding(.vertical, 32)
+            .inColumn().padding(.vertical, 32)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -118,13 +117,13 @@ struct AgreementView: View {
     /** Draws a section. */
     private func section(_ index: Int) -> some View {
         let paragraphs = agreement.sections[index].text.text.components(separatedBy: "\n")
-        return VStack(alignment: .leading, spacing: 4) {
-            Text(agreement.sections[index].title.text).typography(14, .semibold)
+        return VStack(alignment: .leading, spacing: 12) {
+            Text(agreement.sections[index].title.text).typography(18, .semibold)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 16) {
                 ForEach(paragraphs.indices, id: \.self) { position in
-                    Text(paragraphs[position]).typography(14)
+                    Text(paragraphs[position]).typography(16)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -139,8 +138,7 @@ struct AgreementView: View {
             changeList(tr("Added", "Дададзена", "Добавилось"), unseen.flatMap(\.added), symbol: "plus.circle.fill")
             changeList(tr("Removed", "Выдалена", "Удалилось"), unseen.flatMap(\.removed), symbol: "minus.circle.fill")
         }
-        .padding(.horizontal, 24).padding(.vertical, 20)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .inColumn().padding(.vertical, 20)
         .foregroundStyle(Palette.changesText)
         .background(Palette.changes)
     }
@@ -155,12 +153,19 @@ struct AgreementView: View {
                     Text(title).typography(14, .semibold).accessibilityAddTraits(.isHeader)
                     VStack(alignment: .leading, spacing: 8) {
                         ForEach(items.indices, id: \.self) { index in
-                            Text(items[index].text).typography(14).fixedSize(horizontal: false, vertical: true)
+                            Text(items[index].text).typography(16).fixedSize(horizontal: false, vertical: true)
                         }
                     }
                 }
             }
         }
+    }
+}
+
+extension View {
+    /** Puts a view into the column of the agreement, about 70 characters wide, in the middle of the window. */
+    fileprivate func inColumn() -> some View {
+        frame(maxWidth: 576, alignment: .leading).padding(.horizontal, 44).frame(maxWidth: .infinity)
     }
 }
 
