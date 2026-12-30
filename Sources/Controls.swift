@@ -84,6 +84,14 @@ extension View {
             }
         }
     }
+
+    /** Draws the card with a border and a shadow that all popups share. */
+    func popupSurface() -> some View {
+        foregroundStyle(Palette.text)
+            .background(Palette.card, in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Palette.border))
+            .shadow(color: .black.opacity(0.1), radius: 8, y: 8)
+    }
 }
 
 /** Symbol with its color, or a spinner while the section is being collected. */

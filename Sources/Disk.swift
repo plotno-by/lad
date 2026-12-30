@@ -352,9 +352,7 @@ func collectBackups() -> Report {
         let size = sizes[path] ?? 0
         return Row(title: title, detail: day ?? "", value: formatSize(size), size: size, keys: [path], removal: .item(path, .deviceBackup, size: size, title: tr("the backup of \(title)", "рэзервовую копію \(title)", "резервную копию \(title)"), isPhrase: true))
     }.sorted { $0.size! > $1.size! }
-    let total = report.rows.filter { !$0.isExcluded(in: excluded) }.compactMap(\.size).reduce(0, +)
-    report.size = total
-    report.verdict = total == 0 ? nothing : formatSize(total)
+    report.sumUp(without: excluded)
     return report
 }
 

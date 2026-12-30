@@ -102,6 +102,13 @@ struct Report {
     var access: Access?
     /** Tells what is missing without the permission, when its own text does not fit. */
     var gap: String?
+
+    /** Sums up the sizes of the rows that are not excluded and shows the sum as the state, or the given text when it is zero. */
+    mutating func sumUp(without excluded: Set<String>, empty: String = nothing) {
+        let total = rows.filter { !$0.isExcluded(in: excluded) }.compactMap(\.size).reduce(0, +)
+        size = total
+        verdict = total == 0 ? empty : formatSize(total)
+    }
 }
 
 /** Button of a report. */
@@ -340,9 +347,7 @@ func collectCleanable() -> Report {
             Row(title: (path as NSString).lastPathComponent, detail: kind.title, value: formatSize(sizes[path] ?? 0), size: sizes[path] ?? 0, keys: [path], removal: .item(path, .junk, size: sizes[path] ?? 0))
         }
     }.sorted { $0.size! > $1.size! }
-    let total = report.rows.filter { !$0.isExcluded(in: excluded) }.compactMap(\.size).reduce(0, +)
-    report.size = total
-    report.verdict = total == 0 ? tr("Nothing", "Нічога", "Ничего") : formatSize(total)
+    report.sumUp(without: excluded, empty: tr("Nothing", "Нічога", "Ничего"))
     return report
 }
 
@@ -359,9 +364,7 @@ func collectBuilds() -> Report {
         report.rows = paths.map { Row(title: shortPath($0), value: formatSize(sizes[$0] ?? 0), size: sizes[$0] ?? 0, keys: [$0], removal: .item($0, .build, size: sizes[$0] ?? 0, title: shortPath($0))) }
     }
     report.rows = (report.rows + oldModules()).sorted { $0.size! > $1.size! }
-    let total = report.rows.filter { !$0.isExcluded(in: excluded) }.compactMap(\.size).reduce(0, +)
-    report.size = total
-    report.verdict = total == 0 ? nothing : formatSize(total)
+    report.sumUp(without: excluded)
     report.notice = searchNotice
     return report
 }

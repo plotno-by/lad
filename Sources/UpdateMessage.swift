@@ -41,10 +41,7 @@ struct UpdateMessage: View {
         }
         .padding(16)
         .frame(width: 320, alignment: .leading)
-        .foregroundStyle(Palette.text)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Palette.border))
-        .shadow(color: .black.opacity(0.1), radius: 8, y: 8)
+        .popupSurface()
         .padding(16)
         .onChange(of: title, initial: true) { AccessibilityNotification.Announcement(title).post() }
     }

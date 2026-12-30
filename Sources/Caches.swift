@@ -184,8 +184,6 @@ func collectCaches() -> Report {
         let size = small.map(\.size).reduce(0, +)
         report.rows.append(Row(title: tr("Other apps", "Іншыя праграмы", "Другие программы"), value: formatSize(size), size: size, keys: small.flatMap(\.paths), isProcess: true, removal: Removal(kind: .file(.cache), title: tr("other apps", "іншых праграм", "других программ"), isPhrase: true, size: formatSize(size), paths: small.flatMap(\.paths))))
     }
-    let total = report.rows.filter { !$0.isExcluded(in: excluded) }.compactMap(\.size).reduce(0, +)
-    report.size = total
-    report.verdict = total == 0 ? nothing : formatSize(total)
+    report.sumUp(without: excluded)
     return report
 }
